@@ -31,3 +31,13 @@ python3 -m http.server 8767 --bind 127.0.0.1 --directory camera-distante
 ```
 
 Depois acesse `http://127.0.0.1:8767`.
+
+## Cinco minutos antes da aula
+
+Passada / riff de aquecimento pra Rhiannon: partes na ordem da música, 77 bpm, cord de violão.
+
+```bash
+python3 -m http.server 8768 --bind 127.0.0.1 --directory cinco-minutos
+```
+
+Depois acesse `http://127.0.0.1:8768`.
