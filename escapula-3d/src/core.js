@@ -204,7 +204,7 @@ const COST = [null,
   {W: 12.03, drop: 12.5, Dp: 9.07, xcc: 9.15, xa: 6.18, insp: 6.2, ka: 0.18, kl: 0.853, ke: 0.90, za: 2.72, da: 0.43, fl: 0.596, e1: 1.013, e2: 1.65, yp: [0.266, 0.629], ya: [0.3, 0.68]},
   {W: 10.72, drop: 12.18, Dp: 7.85, xcc: 10.01, xa: 4.92, insp: 5.8, ka: 0.40, kl: 1,  ke: 0.903, za: 3.07, da: 0.88, fl: 0.623, e1: 1.034, e2: 0.775, yp: [0.347, 0.706], ya: [-0.073, 0.644]},
   {W: 10.08, drop: 11.29, Dp: 3.25, xcc: 10.43, xa: 4.23, insp: 4.2, ka: 0.30, kl: 0,  ke: 1, za: 1.33, da: 0.22, e1: 0.5, py: 0.512, ez: 0.85},
-  {W: 8.4,  drop: 6.65, Dp: -1.4, xcc: 8.4,  xa: 5.5, insp: 3.0, ka: 0.30, kl: 0,    ke: 1, za: 1.7, da: 2.4, e1: 0.95, py: 0.59, ez: 0.9}];
+  {W: 8.6,  drop: 6.55, Dp: -1.9, xcc: 8.6,  xa: 5.5, insp: 3.0, ka: 0.30, kl: 0,    ke: 1, za: 1.7, da: 2.4, e1: 0.95, py: 0.59, ez: 1.45}];
 const RIB_T = [0, 0.10, 0.22, 0.33, 0.44, 0.55, 0.70, 0.85, 1];   // parâmetro t de cada ponto de controle
 const RIB_N = 96;                                                  // amostras da tabela densa por costela
 

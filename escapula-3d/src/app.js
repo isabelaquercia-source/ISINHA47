@@ -19,6 +19,7 @@
              · touch-action: o app só impõe `none` se o CSS da página não tiver escolhido outro valor
      Números · EVAPP.setMarkerSize({frac, minPx[, maxPx]} | null) — disco com tamanho fixo NA TELA
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
+             · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
      stats() · o pré-passo de profundidade do corpo translúcido não soma triângulos duas vezes
@@ -114,7 +115,7 @@ APP.three = {renderer, scene, camera};
    larga, o traço de contorno) é feito nos materiais (EV.mats, em core.js). O conjunto gira com o azimute da
    câmera, para a luz acompanhar quem olha. */
 const rig = new T.Group(); scene.add(rig);
-const hemi = new T.HemisphereLight(new T.Color(0.93, 0.91, 0.84), new T.Color(0.95, 0.88, 0.70), 0.44); scene.add(hemi);
+const hemi = new T.HemisphereLight(new T.Color(0.93, 0.91, 0.84), new T.Color(0.95, 0.88, 0.70), 0.42); scene.add(hemi);
 const key = new T.DirectionalLight(new T.Color(1.0, 0.99, 1.0), 0.94);
 key.position.set(32, 172, 86); key.castShadow = true;
 /* A penumbra larga (~1,6 cm) é feita no material (evShadow, em core.js): `shadow.radius` é a distância entre as
@@ -387,21 +388,29 @@ APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a
    à vista: (1) de costas: a normal para fora do tronco naquele ponto aponta para longe da câmera; (2) encoberto:
    uma passada extra e pequena grava a profundidade da cena (sem o corpo translúcido) numa textura, e o próprio
    sprite a consulta em 9 pontos em volta do seu centro — o que estiver mais de MK_GAP cm à frente da âncora
-   encobre; e se não houver superfície nenhuma até MK_FAR cm atrás dela, nem no centro nem num anel na borda do
-   disco (a âncora ficou solta sobre o fundo), também não há músculo à vista para marcar. A âncora de PERFIL, colada
-   à silhueta do seu músculo (o 4 visto de trás, no flanco), continua acesa. Tudo na GPU, sem ler pixels; o teste de profundidade comum
+   encobre (se for músculo com número, só a partir de MK_GAPM cm: a textura diz de quem é a superfície, e de
+   perfil a pele do próprio músculo já fica centímetros à frente da âncora); e se ali não houver superfície
+   nenhuma até MK_FAR cm atrás dela (a âncora ficou solta sobre o fundo), também não há músculo à vista para
+   marcar. A consulta é feita pelo ponto que fica MK_IN cm SOB a âncora, dentro do músculo: de frente dá no mesmo,
+   e de perfil (o 4 visto de trás, no flanco) o número continua aceso enquanto houver músculo à vista ali. Tudo na GPU, sem ler pixels; o teste de profundidade comum
    do sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a
    interface (as duas coisas se multiplicam). */
 const markers = new T.Group(); markers.visible = false; scene.add(markers);
 const markerList = [];
-const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_FAR = 6;
+const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_GAPM = 7, MK_FAR = 6, MK_IN = 0.9;
 let mkSize = null;                                                    // null = 1,5 cm · {frac, minPx, maxPx} = pixels na tela
 let MK_ZC = -2.1; try { MK_ZC = EV.mats.look.cage.value.z; } catch (e) { /* fica o padrão */ }   // z do eixo do tronco
-const mkDepthMat = new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking, side: T.DoubleSide});
+/* material da passada: profundidade LINEAR (0..1 = 0..far da câmera) nos canais RGB e, no alfa, de quem é a
+   superfície: 0 = músculo que tem número, 1 = osso e o resto (e o fundo) */
+const mkFar = {value: 900};
+const mkDepthMatOf = tag => new T.ShaderMaterial({side: T.DoubleSide, uniforms: {evFar: mkFar},
+  vertexShader: 'varying float vEvZ;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vEvZ = -mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float evFar;\nvarying float vEvZ;\nvoid main(){ vec3 e = fract(clamp(vEvZ / evFar, 0.0, 0.99999) * vec3(1.0, 255.0, 65025.0)); e.xy -= e.yz / 255.0; gl_FragColor = vec4(e, ' + tag + '); }'});
+const mkDepthMat = mkDepthMatOf('1.0'), mkDepthMatM = mkDepthMatOf('0.0');
 const mkRT = new T.WebGLRenderTarget(8, 8, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false});
 mkRT.texture.generateMipmaps = false;
-const mkU = {evDepth: {value: mkRT.texture}, evDP: {value: new T.Vector4(5, 900, MK_GAP, 0)}};   // perto, longe, folga à frente (cm), folga atrás (0 = desligado)
-const ghostGroups = [], ghostVis = [];                                // peças translúcidas (o corpo): não encobrem nada
+const mkU = {evDepth: {value: mkRT.texture}, evDP: {value: new T.Vector4(MK_GAPM, 900, MK_GAP, 0)}, evView: {value: camera.matrixWorldInverse}};   // evDP: folga à frente sobre músculo, longe, folga à frente sobre o resto (cm), folga atrás (0 = desligado)
+const mkGroups = [], mkKind = [], mkVis = [];                         // grupos das peças · 0 = translúcida (o corpo: não encobre nada), 1 = osso e o resto, 2 = músculo com número
 const _mv = new T.Vector3(), _mf = new T.Vector3(), _cc = new T.Color();
 function fitMarkerDepth(){
   const w = APP.quality < 1 ? 256 : 384, h = Math.max(8, Math.round(w * viewH / Math.max(1, viewW)));
@@ -420,40 +429,32 @@ function markerSprite(n){
   x.fillText(tx, S / 2 + (esq - dir) / 2, S / 2 + (asc - desc) / 2);
   const map = new T.CanvasTexture(cv); map.encoding = T.sRGBEncoding; map.anisotropy = 4;
   const mat = new T.SpriteMaterial({map, depthTest: false, depthWrite: false, transparent: true, toneMapped: false});
-  const fade = mat.userData.evFade = {value: 1};
+  const fade = mat.userData.evFade = {value: 1}, pt = mat.userData.evPt = {value: new T.Vector3()};
   mat.onBeforeCompile = sh => {
     const V0 = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', V1 = 'vec2 alignedPosition = ( position.xy - ( center - vec2( 0.5 ) ) ) * scale;';
     const F0 = 'outgoingLight = diffuseColor.rgb;';
     if (sh.vertexShader.indexOf(V0) < 0 || sh.vertexShader.indexOf(V1) < 0 || sh.fragmentShader.indexOf(F0) < 0){ mat.userData.evPlain = true; return; }
-    sh.uniforms.evDepth = mkU.evDepth; sh.uniforms.evDP = mkU.evDP; sh.uniforms.evFade = fade;
-    /* vEvM = (uv do centro do sprite na tela, profundidade do centro em cm); vEvR = passo das amostras (um quarto do
-       raio do disco). As 9 amostras de perto pesam 4 (centro), 2 (lados) e 1 (cantos): evF = quanto do centro está
-       ENCOBERTO (algo mais de MK_GAP à frente) e evS = quanto do centro cai sobre a superfície marcada. Um anel de 8
-       amostras na borda do disco (3 passos) diz se há superfície à vista ENCOSTADA na âncora (evW) — vale para a
-       âncora de perfil, que fica uns milímetros fora da silhueta do seu músculo; ali a superfície vizinha na tela
-       já está alguns centímetros à frente (a curva do flanco), por isso o anel aceita ±MK_FAR. */
-    sh.vertexShader = 'varying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
-      .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvEvM = vec3(evCl.xy / evCl.w * 0.5 + 0.5, -mvPosition.z);')
+    sh.uniforms.evDepth = mkU.evDepth; sh.uniforms.evDP = mkU.evDP; sh.uniforms.evFade = fade; sh.uniforms.evPt = pt; sh.uniforms.evView = mkU.evView;
+    /* vEvM = (uv na tela do ponto SOB a âncora — evPt, MK_IN cm para dentro do músculo —, profundidade da âncora em
+       cm); vEvR = passo das amostras (um quarto do raio do disco). As 9 amostras pesam 4 (centro), 2 (lados) e 1
+       (cantos): manda o que está sob o centro. Olhar pelo ponto de dentro não muda nada de frente (ele fica atrás
+       da âncora, no mesmo pixel) e resolve o perfil: a âncora flutua uns milímetros fora da silhueta do seu músculo
+       (o 4 visto de trás, no flanco) e o raio por ela não acharia superfície nenhuma. (evView = a matriz de vista
+       da câmera: o three.js não entrega `viewMatrix` aos sprites.) */
+    sh.vertexShader = 'uniform vec3 evPt;\nuniform mat4 evView;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
+      .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvec4 evC2 = projectionMatrix * evView * vec4(evPt, 1.0);\n\tvEvM = vec3(evC2.xy / evC2.w * 0.5 + 0.5, -mvPosition.z);')
       .replace(V1, V1 + '\n\tvEvR = 0.06 * scale * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) / evCl.w;');
     sh.fragmentShader = 'uniform sampler2D evDepth;\nuniform vec4 evDP;\nuniform float evFade;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n#include <packing>')
       .replace(F0, [
         'float evVis = 1.0;',
         'if (evDP.w > 0.5) {',
-        '  float evS = 0.0, evF = 0.0, evW = 0.0;',
+        '  float evS = 0.0;',
         '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {',
-        '    vec2 evO = vec2(float(i), float(j));',
-        '    float evK = (2.0 - abs(evO.x)) * (2.0 - abs(evO.y));',
-        '    float evD = -perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + evO * vEvR)), evDP.x, evDP.y);',
-        '    float evA = step(vEvM.z - evDP.z, evD);',
-        '    evF += (1.0 - evA) * evK;',
-        '    evS += evA * step(evD, vEvM.z + evDP.w) * evK;',
-        '    if (i != 0 || j != 0) {',
-        '      float evD2 = -perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + evO * vEvR * 3.0)), evDP.x, evDP.y);',
-        '      evW += step(vEvM.z - evDP.w, evD2) * step(evD2, vEvM.z + evDP.w) * evK;',
-        '    }',
+        '    vec4 evT = texture2D(evDepth, vEvM.xy + vec2(float(i), float(j)) * vEvR);',
+        '    float evD = dot(evT.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * evDP.y;',
+        '    evS += step(vEvM.z - mix(evDP.x, evDP.z, evT.a), evD) * step(evD, vEvM.z + evDP.w) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
         '  }',
-        '  evVis = (1.0 - smoothstep(0.30, 0.70, evF / 16.0)) * max(smoothstep(0.30, 0.70, evS / 16.0), smoothstep(0.10, 0.30, evW / 12.0));',
+        '  evVis = smoothstep(0.30, 0.70, evS / 16.0);',
         '}',
         'diffuseColor.a *= evVis * evFade;',
         F0].join('\n\t'));
@@ -481,6 +482,7 @@ function placeMarkers(){
         else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, p.y)); m.n.set(p.x / (a * a), 0, (p.z - MK_ZC) / 100); }
         if (m.n.lengthSq() < 1e-12) m.n.set(0, 0, 1);
         m.n.normalize();
+        m.pt.value.copy(p).addScaledVector(m.n, -MK_IN);            // o ponto sob a âncora, dentro do músculo
       }
     } catch (e) { m.on = false; }
     m.sprite.visible = m.on;
@@ -508,16 +510,21 @@ function markerDepthPass(){
   if (markers.visible) for (const m of markerList) if (m.sprite.visible && m.fade.value > 0 && !m.sprite.material.userData.evPlain){ need = true; break; }
   mkU.evDP.value.w = need ? MK_FAR : 0;
   if (!need) return;
-  mkU.evDP.value.x = camera.near; mkU.evDP.value.y = camera.far;
-  for (let i = 0; i < ghostGroups.length; i++){ ghostVis[i] = ghostGroups[i].visible; ghostGroups[i].visible = false; }
-  const au = renderer.shadowMap.autoUpdate, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
-  renderer.shadowMap.autoUpdate = false; markers.visible = false; scene.overrideMaterial = mkDepthMat;
+  mkU.evDP.value.y = mkFar.value = camera.far;
+  const au = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
+  for (let i = 0; i < mkGroups.length; i++) mkVis[i] = mkGroups[i].visible;
+  renderer.shadowMap.autoUpdate = false; markers.visible = false;
   renderer.setRenderTarget(mkRT); renderer.setClearColor(0xffffff, 1);
-  try { renderer.render(scene, camera); }
-  finally {
-    renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca);
+  try {
+    /* 1: ossos e o resto; 2: por cima, sem limpar (a mesma profundidade), os músculos que têm número */
+    for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i] && mkKind[i] === 1;
+    scene.overrideMaterial = mkDepthMat; renderer.render(scene, camera);
+    for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i] && mkKind[i] === 2;
+    scene.overrideMaterial = mkDepthMatM; renderer.autoClear = false; renderer.render(scene, camera);
+  } finally {
+    renderer.autoClear = ac; renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca);
     scene.overrideMaterial = null; markers.visible = true; renderer.shadowMap.autoUpdate = au;
-    for (let i = 0; i < ghostGroups.length; i++) ghostGroups[i].visible = ghostVis[i];
+    for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i];
   }
 }
 APP.setMarkers = on => { markers.visible = !!on; invalidate(); };
@@ -546,12 +553,12 @@ function buildPart(nome){
   try {
     const inst = EV.parts[nome]({THREE: T, EV, quality: APP.quality});
     if (!inst || !inst.group) throw new Error('a fábrica não devolveu {group}');
-    if (prepare(inst.group)) ghostGroups.push(inst.group);
+    mkGroups.push(inst.group); mkKind.push(prepare(inst.group) ? 0 : inst.markers && inst.markers.length ? 2 : 1);
     APP.parts[nome] = inst; order.push(nome); scene.add(inst.group);
     if (inst.update) inst.update(APP.state);
     for (const def of inst.markers || []){
       const sprite = markerSprite(def.n); markers.add(sprite);
-      markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade});
+      markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade, pt: sprite.material.userData.evPt});
     }
   } catch (e) {
     APP.errors.push(nome + ': ' + (e && (e.stack || e.message) || e).toString().split('\n').slice(0, 3).join(' | '));

@@ -156,11 +156,11 @@ EV.register('skull', ({THREE, EV, quality}) => {
   ]);
   /* raiz do processo zigomático do temporal + arco zigomático: barra chata (mais alta que grossa) solta da parede do
      crânio — por trás dela fica o vão escuro por onde passa o processo coronoide */
-  const arcoP = [[5.1, -4.75, -4.95], [5.6, -4.55, -3.9], [5.95, -4.27, -2.6], [5.95, -4.02, -1.0], [5.75, -3.87, 0.4], [5.5, -3.75, 2.0]];
+  const arcoP = [[5.1, -4.15, -4.95], [5.6, -4.1, -3.9], [5.95, -4.02, -2.6], [5.95, -3.95, -1.0], [5.75, -3.85, 0.4], [5.5, -3.75, 2.0]];   // quase nivelado (plano de Frankfurt)
   const arco = grp(0.3, [varrer(arcoP.map((p, i) => [p, [0, 1, 0], i === 0 ? 0.58 : 0.42, 0.3])), ell([5.2, -3.95, 0.2], [0.95, 0.45, 1.15])]);
   /* face */
   const arcSup = [[0, -7.75, -8.25], [1.45, -7.75, -7.65], [2.05, -7.75, -6.65], [2.4, -7.75, -5.3], [2.55, -7.75, -3.4]];   // arcada superior
-  const Z1 = [4.3, -1.75, -6.05], ZO = [4.45, -3.7, -5.95], ZJ = [5.1, -4.5, -4.95], Z5 = [5.1, -4.9, -4.75], Z4 = [3.95, -5.6, -5.75], Z3 = [3.6, -4.75, -6.75];
+  const Z1 = [4.3, -1.75, -6.05], ZO = [4.45, -3.7, -5.95], ZJ = [5.1, -4.05, -4.95], Z5 = [5.1, -4.9, -4.75], Z4 = [3.95, -5.6, -5.75], Z3 = [3.6, -4.75, -6.75];
   const face = grp(0.5, [
     grp(0.5, [                                                                            // linha média
       ell([0, -3.2, -6.0], [1.4, 2.0, 2.3]),                                              // entre as órbitas (etmoide)
@@ -209,18 +209,21 @@ EV.register('skull', ({THREE, EV, quality}) => {
      côndilo elipsoide sobre o colo, coronoide fino, incisura em "U". Corpo: barra varrida de seção elíptica, em
      parábola, com a borda inferior descendo para o mento. */
   const XR = (y, z) => 4.5 + 0.06 * (y + 5.2) + 0.2 * (z + 0.8);
-  const ZR = -0.65, noRamo = q => [XR(q[1], q[0] + ZR), q[1], q[0] + ZR];                     // contornos em (z, y); ZR desloca o ramo inteiro
+  /* contornos em (z, y); ZR desloca o ramo inteiro; cis() inclina-o abaixo do colo (0,12 cm para a frente por cm de
+     descida): o côndilo fica onde está e o ângulo vai ~0,65 cm para a frente — ângulo goníaco de ~115° em vez de ~108° */
+  const ZR = -0.65, cis = y => (y < -5.5 ? 0.12 * (-5.5 - y) : 0);
+  const noRamo = q => { const z = q[0] + ZR - cis(q[1]); return [XR(q[1], z), q[1], z]; };
   const ramoZY = [[0.02, -5.25], [0.08, -6.1], [0.05, -7.2], [-0.08, -8.4], [-0.3, -9.4], [-0.65, -10.15], [-1.15, -10.62], [-1.9, -10.9], [-2.8, -11.05],
     [-3.55, -10.9], [-3.75, -10.0], [-3.65, -8.9], [-3.3, -7.9], [-3.15, -6.9], [-3.15, -5.8], [-3.35, -4.85],
     [-2.8, -5.15], [-2.4, -5.38], [-1.95, -5.46], [-1.45, -5.42], [-1.05, -5.33], [-0.9, -5.25]];
   const ramo = poli(ramoZY.map(noRamo), 0.5);
   const bordaPost = chain([[-0.3, -5.5], [-0.26, -6.8], [-0.32, -8.0], [-0.55, -9.2], [-0.98, -9.98], [-1.55, -10.42], [-2.4, -10.68]].map(noRamo), [0.3, 0.34, 0.36, 0.38, 0.4, 0.4, 0.38]);
-  const mRamo = grp(0.25, [ramo, bordaPost, ell([XR(-10.2, -1.9) + 0.12, -10.2, -1.9], [0.34, 0.8, 0.8])]);    // + eversão do ângulo
+  const zEv = -1.9 - cis(-10.2), mRamo = grp(0.25, [ramo, bordaPost, ell([XR(-10.2, zEv) + 0.12, -10.2, zEv], [0.34, 0.8, 0.8])]);    // + eversão do ângulo
   const mCondilo = grp(0, [ell([XR(-4.95, -1.1), -4.95, -1.1], [1.0, 0.5, 0.52])]);
   /* estações do corpo: [borda inferior, crista alveolar] do ângulo até o mento (a barra passa 0,45 além de cada uma) */
   const est = [
-    [[3.8, -10.6, -2.85], [3.5, -9.85, -3.3]],
-    [[3.5, -10.95, -3.95], [2.95, -10.0, -4.0]],
+    [[3.72, -10.6, -3.35], [3.45, -9.85, -3.7]],
+    [[3.5, -10.95, -4.05], [2.95, -10.0, -4.1]],
     [[3.0, -11.25, -5.0], [2.55, -10.15, -4.7]],
     [[2.4, -11.5, -6.2], [2.3, -10.15, -5.75]],
     [[1.35, -11.72, -7.3], [1.55, -10.15, -7.2]],
@@ -416,25 +419,28 @@ EV.register('skull', ({THREE, EV, quality}) => {
       /* lat: 0 junto da linha média, 1 para os lados — na referência a sombra é funda sob a protuberância occipital e
          bem mais clara (e macia) entre ela e o mastoide */
       const v = y + 0.146 * z, sub = ss(-0.8, -0.97, ny), lat = ss(1.8, 3.0, ax);
-      const wl = ss(-3.4, -5.3, v) * ss(0.05, -0.5, ny) * tras * (1 - 0.46 * lat), esc = 0.62 + 0.14 * sub;
-      r *= mix(1, esc * 0.95, wl); gg *= mix(1, esc * 0.885, wl); b *= mix(1, esc * mix(1.55, 1.5, sub), wl) * (1 + 0.38 * lat * wl);
-      /* a nuca escurece aos poucos da altura da orelha para baixo (na referência a calota não fica clara até a linha nucal) */
-      const g1 = mix(1, 0.9, ss(1.0, -1.6, v) * tras); r *= g1; gg *= g1; b *= g1;
+      const kl = lat * (1 - 0.5 * sub), wl = ss(-3.0, -5.2, v) * ss(0.25, -0.45, ny) * tras, esc = mix(0.62 + 0.14 * sub, 1.05, kl);
+      r *= mix(1, esc * 0.95, wl); gg *= mix(1, esc * 0.885, wl); b *= mix(1, esc * mix(mix(1.55, 1.5, sub), 1.3, kl), wl);
+      /* a nuca escurece aos poucos da altura da orelha para baixo (na referência a calota não fica clara até a linha
+         nucal) e, para os lados, mais um pouco logo acima da linha: a dobra fica macia em vez de um degrau */
+      const g1 = mix(1, 0.9, ss(1.0, -1.6, v) * tras) * mix(1, 0.82, ss(-3.2, -4.8, v) * ss(-0.55, -0.35, ny) * tras * lat); r *= g1; gg *= g1; b *= g1;
       const fx = ss(0.05, -0.45, ny) * ss(-2.0, -3.2, v) * ss(-5.0, -3.9, v) * ss(0.5, 2.5, z) * (1.5 - 0.5 * lat);
       r *= 1 + 0.11 * fx; gg *= 1 + 0.12 * fx; b *= 1 + 0.2 * fx;
       /* (o material do osso escurece e esfria o que olha para baixo, MENOS onde a cor de vértice já vem azulada: um
          viés de 9% no azul, só atrás, deixa a sombra dali por conta desta pintura) */
       b *= 1 + 0.09 * ss(0.1, -0.08, ny) * tras;
+      const arc = ss(4.7, 5.2, ax) * ss(-4.95, -4.55, y) * ss(-3.3, -3.7, y) * ss(-5.4, -4.6, z) * ss(2.6, 1.4, z) * Math.max(ss(0.3, -0.3, ny), 0.55 * ss(0.75, 0.25, ny));   // de baixo: cheia; de lado: meia
+      r *= mix(1, 0.62, arc); gg *= mix(1, 0.585, arc); b *= mix(1, 0.8, arc);
       /* cavidades: profundidade abaixo da superfície "sem cavidades" */
       const cav = ss(0.1, 1.1, -solido(ax, y, z));
       /* debaixo da base, por dentro da arcada ou atrás da maxila */
       const sob = ss(4.9, 4.0, ax) * ss(-4.5, -5.6, y) * ss(1.3, -0.3, z) * ss(-8.5, -7.7, z);
       const boca = sob * Math.max(ss(0.95, 0.72, rho(ax, z)), ss(0.45, -0.15, fora(ax, z, nx, nz)), ss(-4.7, -4.0, z) * ss(4.2, 3.6, ax)) * mix(1, 0.7, ss(-2.0, -0.5, z));
       /* face de trás do zigomático / maxila e parede por trás do arco */
-      const tr = ss(0.0, 0.5, nz) * ss(-3.4, -4.4, z) * ss(-1.5, -2.3, y) * ss(1.8, 2.6, ax);
+      const tr = ss(-0.1, 0.4, nz) * ss(-3.4, -4.4, z) * ss(-1.3, -2.1, y) * ss(1.8, 2.6, ax);
       const vao = 0.85 * ss(-2.3, -2.9, y) * ss(-5.6, -4.6, y) * ss(-6.4, -5.7, z) * ss(-2.6, -3.8, z) * ss(5.6 + 0.1 * (z + 5), 5.2 + 0.1 * (z + 5), ax) * ss(3.3, 3.9, ax) * ss(-0.35, 0.05, nz);
       const e1 = Math.max(cav, boca), e2 = Math.max(tr, vao) * (1 - e1);
-      r *= mix(1, 0.30, e1) * mix(1, 0.48, e2); gg *= mix(1, 0.27, e1) * mix(1, 0.44, e2); b *= mix(1, 0.25, e1) * mix(1, 0.30, e2);
+      r *= mix(1, 0.30, e1) * mix(1, 0.37, e2); gg *= mix(1, 0.27, e1) * mix(1, 0.345, e2); b *= mix(1, 0.25, e1) * mix(1, 0.27, e2);
       C[i] = r; C[i + 1] = gg; C[i + 2] = b;
     }
   };
@@ -447,12 +453,13 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const k = ss(0.1, -0.5, fora(ax, z, nx, nz)) * ss(-5.0, -6.2, y) * ss(-12.7, -11.9, y);
       /* borda posterior do ramo e processo condilar: na sombra da base do crânio e do arco */
       /* e, como na referência, a metade de trás do ramo fica na sombra (oliva) e só a da frente apanha luz, apagando para o ângulo */
-      const k2 = (1 - k) * Math.max(0.45 * ss(-8.4, -6.2, y) * ss(-2.9, -1.6, z), 0.85 * ss(-6.9, -5.9, y) * ss(-2.6, -1.9, z), ss(0.25, 0.7, nz) * ss(0.75, 0.2, nx) * ss(-11.0, -9.8, y) * ss(-2.7, -1.7, z));
+      const zs = z + cis(y);                                             // z do ramo sem a inclinação
+      const k2 = (1 - k) * Math.max(0.45 * ss(-8.4, -6.2, y) * ss(-2.9, -1.6, zs), 0.85 * ss(-6.9, -5.9, y) * ss(-2.6, -1.9, zs), ss(0.25, 0.7, nz) * ss(0.75, 0.2, nx) * ss(-11.0, -9.8, y) * ss(-2.7, -1.7, zs));
       /* kp: faixa de trás do ramo (oliva escuro); ka: parte da frente, cinza, cada vez mais escura até o ângulo */
-      const kp = (1 - k) * ss(-2.35, -1.75, z) * ss(-5.2, -6.2, y), ka = 0.75 * (1 - k) * (1 - kp) * ss(-7.6, -9.6, y) * ss(-4.1, -3.5, z);
-      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.5, kp) * mix(1, 0.62, ka);
-      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.46, kp) * mix(1, 0.6, ka);
-      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.37, kp) * mix(1, 0.56, ka);
+      const kp = (1 - k) * ss(-2.35, -1.75, zs) * ss(-5.2, -6.2, y), ka = 0.95 * (1 - k) * (1 - kp) * ss(-7.6, -9.6, y) * ss(-4.1, -3.5, zs);
+      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.4, kp) * mix(1, 0.62, ka);
+      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.365, kp) * mix(1, 0.6, ka);
+      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.29, kp) * mix(1, 0.56, ka);
     }
   };
 

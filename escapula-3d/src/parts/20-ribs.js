@@ -211,7 +211,7 @@ EV.register('ribs', ({THREE, EV, quality}) => {
   /* cor de vértice ("luz assada", como na referência, onde cada fita tem a borda de cima clara e escurece para
      um cinza-lavanda embaixo): por fora depende de para onde a normal olha na vertical; por dentro do gradil e junto
      da coluna fica creme-acinzentada. Valores lineares que multiplicam a cor do material. */
-  const DENTRO = [0.88, 0.86, 0.78], MEIO = [0.56, 0.545, 0.54], BAIXO = [0.33, 0.30, 0.38];
+  const DENTRO = [0.88, 0.86, 0.78], MEIO = [0.80, 0.78, 0.76], BAIXO = [0.60, 0.555, 0.67];
   function tinge(cor, w, ny, fora, k){
     const u = ny >= 0 ? ss(0, 0.9, ny) : -ss(0, 0.62, -ny);
     for (let c = 0; c < 3; c++){
@@ -406,7 +406,7 @@ EV.register('ribs', ({THREE, EV, quality}) => {
   { const P = geoEst.attributes.normal.array, K = geoEst.attributes.color.array, kk = [0, 0, 0];
     for (let w = 0; w < P.length; w += 3){
       O.set(P[w], P[w + 1], P[w + 2]).applyQuaternion(e0.quat);
-      kk[0] = K[w]; kk[1] = K[w + 1]; kk[2] = K[w + 2];
+      kk[0] = K[w] * 0.93; kk[1] = K[w + 1] * 0.93; kk[2] = K[w + 2] * 0.92;   // um tom abaixo das costelas (a chapa da frente não pode ser o osso mais branco)
       tinge(K, w, clamp(O.y * 1.25 + 0.12, -1, 1), ss(-0.62, 0.22, -P[w + 2]), kk);
     } }
   const esterno = new THREE.Mesh(geoEst, EV.mats.bone());

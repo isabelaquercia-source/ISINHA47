@@ -181,16 +181,19 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
 
   /* ---- contorno da lâmina visto de trás: [x, y, hB (meia-espessura / raio da borda), wB (largura da faixa de
      borda), viés (deslocamento dorsal do centro da borda)], no sentido ângulo superior → borda superior → colo →
-     borda lateral → ângulo inferior → borda medial. A borda lateral e o ângulo inferior seguem a prancha. */
+     borda lateral → ângulo inferior → borda medial. A borda lateral e o ângulo inferior seguem a prancha.
+     O cordão da borda lateral (~8 mm) engrossa para o lado COSTAL (viés ≈ 0): na face dorsal ele sobe só ~2,5 mm em
+     rampa larga. Com o cordão levantado na face dorsal, a escápula esquerda (vista de raspão na prancha) ganhava
+     uma faixa clara ao longo da borda lateral que a referência não tem. */
   const borda = [
     [0.50, 3.40, 0.30, 0.6, 0], [0.95, 3.52, 0.30, 0.6, 0], [1.50, 3.48, 0.30, 0.55, 0], [2.10, 3.30, 0.30, 0.5, 0],   // ângulo superior arredondado
     [2.80, 2.92, 0.30, 0.5, 0], [3.60, 2.38, 0.30, 0.5, 0], [4.60, 1.78, 0.30, 0.5, 0], [5.60, 1.32, 0.31, 0.5, 0],   // borda superior, côncava
     [6.45, 1.08, 0.32, 0.5, 0],                                                                              // incisura da escápula
     [7.00, 1.20, 0.34, 0.6, -0.05], [7.75, 1.62, 0.42, 0.8, -0.15], [8.60, 1.45, 0.52, 1.0, -0.28], [9.05, 0.30, 0.60, 1.2, -0.30],
     [9.22, -0.90, 0.62, 1.3, -0.10], [9.22, -2.40, 0.62, 1.3, -0.10], [9.18, -3.45, 0.60, 1.3, 0.0],           // atrás da glenoide
-    [8.67, -4.28, 0.58, 1.6, 0.14], [7.95, -4.72, 0.56, 1.9, 0.22], [7.25, -5.38, 0.54, 2.1, 0.28], [6.58, -6.00, 0.52, 2.3, 0.30],
-    [5.90, -6.74, 0.50, 2.3, 0.30], [5.21, -7.48, 0.49, 2.3, 0.30], [4.52, -8.37, 0.48, 2.2, 0.30], [3.90, -9.48, 0.46, 2.0, 0.28],
-    [3.42, -10.85, 0.42, 1.7, 0.22], [3.01, -11.81, 0.38, 1.4, 0.16], [2.44, -12.67, 0.33, 1.1, 0.10], [1.77, -13.26, 0.29, 0.9, 0.05],
+    [8.67, -4.28, 0.56, 1.8, 0.06], [7.95, -4.72, 0.52, 2.2, 0.06], [7.25, -5.38, 0.48, 2.5, 0.05], [6.58, -6.00, 0.45, 2.7, 0.04],
+    [5.90, -6.74, 0.44, 2.8, 0.03], [5.21, -7.48, 0.43, 2.8, 0.03], [4.52, -8.37, 0.42, 2.6, 0.03], [3.90, -9.48, 0.41, 2.3, 0.03],
+    [3.42, -10.85, 0.39, 1.9, 0.03], [3.01, -11.81, 0.36, 1.5, 0.03], [2.44, -12.67, 0.32, 1.1, 0.02], [1.77, -13.26, 0.29, 0.9, 0.02],
     [1.17, -13.52, 0.27, 0.8, 0.02], [0.72, -13.36, 0.27, 0.8, 0]                                            // ângulo inferior: cunha de ponta fina
   ];
   {
@@ -233,14 +236,16 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
   /* ---- espinha: loft ao longo de x. Seção = quadrilátero arredondado [x, base de cima A (y, z), quina de cima da
      crista B (y, z), lábio de baixo C (y, z), base de baixo D (y, z), raio]. Perfis ao longo de x:
        EZT altura do alto da crista · ER raio · EYL y mais baixo do lábio (a linha de sombra da prancha) ·
-       EFL largura do topo plano da crista · ERA largura da rampa de cima · EUN recuo da base de baixo em relação
+       EFL largura do topo plano da crista · ERA avanço da base de cima em relação à quina de cima (positivo: rampa
+       para a fossa supraespinal, junto da raiz; negativo: a crista pende sobre a fossa — lábio de cima — e, vista de
+       trás, a face de cima some atrás da crista, que fica um volume só) · EUN recuo da base de baixo em relação
        ao lábio (negativo: a face de baixo aparece por trás; positivo: o lábio pende sobre a fossa) */
   const EX  = [-0.1,  0.6,   1.2,   2.4,   3.5,   4.6,   5.2,   5.8,  6.5,  7.3,  7.9,  8.6,  9.2];
   const EZT = [0.16,  0.27,  0.41,  0.74,  1.03,  1.28,  1.40,  1.47, 1.53, 1.58, 1.60, 1.61, 1.61];
   const ER  = [0.20,  0.25,  0.30,  0.38,  0.44,  0.50,  0.52,  0.54, 0.55, 0.55, 0.55, 0.53, 0.48];
   const EYL = [-0.45, -0.34, -0.28, -0.28, -0.30, -0.15, -0.03, 0.08, 0.20, 0.30, 0.33, 0.27, 0.22];
   const EFL = [0.50,  0.38,  0.28,  0.22,  0.22,  0.24,  0.26,  0.27, 0.27, 0.27, 0.27, 0.29, 0.30];
-  const ERA = [0.20,  0.25,  0.28,  0.30,  0.30,  0.30,  0.30,  0.30, 0.30, 0.30, 0.30, 0.30, 0.30];
+  const ERA = [0.20,  0.25,  0.28,  0.28,  0.15, -0.10, -0.25, -0.35, -0.35, -0.35, -0.35, -0.35, -0.30];
   const EUN = [-0.20, -0.22, -0.25, -0.26, -0.26, -0.26, -0.26, -0.26, -0.26, -0.26, -0.24, -0.20, -0.10];
   const ESP = EX.map((x, i) => {
     const r = ER[i], yC = EYL[i] + r, zC = EZT[i] - r - 0.06, yB = yC + EFL[i], zB = EZT[i] - r, yA = yB + ERA[i], yD = yC + EUN[i];
@@ -317,7 +322,7 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
     S.xform(S.ellipsoid([0, 0, 0], [0.80, 1.52, 0.98]), MG(GC, 0.80)), 0.16);
 
   /* ---- processo coracoide: sobe do alto do colo, dobra e segue para a frente e para fora (gancho de ponta gorda) */
-  const cor = [[8.75, -0.05, -1.95, 0.90], [8.66, 0.72, -2.80, 0.78], [8.90, 1.08, -3.50, 0.70], [9.42, 0.90, -4.15, 0.64], [10.05, 0.25, -4.48, 0.62], [10.60, -0.28, -4.40, 0.58]];
+  const cor = [[8.75, -0.05, -1.95, 0.90], [8.66, 0.45, -2.80, 0.78], [8.90, 0.62, -3.50, 0.68], [9.42, 0.55, -4.15, 0.64], [10.05, 0.20, -4.48, 0.62], [10.60, -0.28, -4.40, 0.58]];
   const corF = cor.slice(1).map((b, i) => S.capsule(cor[i], b, cor[i][3], b[3]));
   const coracoide = (x, y, z) => { let d = corF[0](x, y, z); for (let i = 1; i < corF.length; i++) d = smin(d, corF[i](x, y, z), 0.3); return d; };
 
@@ -384,7 +389,7 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
         const o = v * 3, ic = 1 / (cnt[v] || 1);
         if (quina[v]){ if (it === 1) grad(P[o], P[o + 1], P[o + 2], o); continue; }
         let x = P[o] + 0.55 * (acc[o] * ic - P[o]), y = P[o + 1] + 0.55 * (acc[o + 1] * ic - P[o + 1]), z = P[o + 2] + 0.55 * (acc[o + 2] * ic - P[o + 2]);
-        grad(x, y, z, o);
+        if (it === 0) grad(x, y, z, o);                                 // na 2ª passada o 1º passo usa a normal da 1ª (o 2º refaz)
         let d = EV.clamp(fEsc(x, y, z), -0.15, 0.15);
         x -= d * Nn[o]; y -= d * Nn[o + 1]; z -= d * Nn[o + 2];
         if (it === 1){                                                  // última passada: normal refeita no ponto e mais um passo
@@ -442,10 +447,10 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
            até y ≈ 0,52). u = distância em x até a borda medial */
         const xm = y > -4.5 ? 0.133 * y : y > -8.5 ? -0.6 - 0.025 * (y + 4.5) : y > -11.2 ? -0.5 - 0.13 * (y + 8.5) : -0.15 - 0.45 * (y + 11.2);
         const W = 3.4 + 0.8 * Math.max(0, -7 - y);
-        const kD = (0.18 * sst(-3.8, -7.0, y) + 0.14 * sst(-9.8, -13.0, y)) * sst(W, W - 2.4, x - xm) * sst(0.3, -1.8, te) * w;
-        r *= (1 - 0.20 * kS) * (1 - kD);
-        g *= (1 - 0.21 * kS) * (1 - 1.02 * kD);
-        b *= (1 - 0.15 * kS) * (1 - 0.90 * kD);
+        const kD = (0.24 * sst(-3.8, -7.0, y) + 0.18 * sst(-9.8, -13.0, y)) * sst(W, W - 2.4, x - xm) * sst(0.3, -1.8, te) * w;
+        r *= (1 - 0.28 * kS) * (1 - kD);
+        g *= (1 - 0.29 * kS) * (1 - 1.02 * kD);
+        b *= (1 - 0.22 * kS) * (1 - 0.90 * kD);
       }
       /* alto da crista e face de cima do acrômio: na prancha são o branco mais claro do osso */
       const kC = 1 + 0.10 * sst(0.9, 1.5, zr) * sst(0.2, 0.9, Nn[i + 1] + 0.6 * Nn[i + 2]);

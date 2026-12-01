@@ -119,7 +119,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
       spZ: [3.9, zt], tpX: [2.4, tp[0]], tpZ: null, zc: 2.72, rc: 0.74, disco: {rx: R * 0.98, rz: Rz, flat: 0.2, e: 1},
       /* o alto do processo articular superior fica na penumbra da vértebra de cima (que o abraça por dentro e por trás) */
       pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const x = Math.abs(pos[i]), y = pos[i + 1];
-        if (x > 1.1 && x < 2.7 && y > 0.3 && pos[i + 2] > 2.3){ const w = 0.32 * EV.smoothstep(0.3, 1.1, y) * EV.smoothstep(1.1, 1.5, x) * (1 - EV.smoothstep(2.3, 2.7, x)); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - 0.85 * w; } } }};
+        if (x > 1.1 && x < 2.7 && y > 0.2 && pos[i + 2] > 2.3){ const w = 0.5 * EV.smoothstep(0.2, 1.0, y) * EV.smoothstep(1.1, 1.5, x) * (1 - EV.smoothstep(2.3, 2.7, x)); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - 0.85 * w; } } }};
   }
 
   /* TORÁCICA (parametrizada: alta, média, baixa) */
@@ -191,10 +191,17 @@ EV.register('spine', ({THREE, EV, quality}) => {
     const sp = [0, 2.6], tp = [4.85, 0, 0.3];
     const massa = ell([2.2, 0, -0.2], [1.0, 0.7, 1.15]);
     const anterior = uni(0.2, cap([1.8, 0, -1.05], [0.9, 0, -1.6], 0.38, 0.34), cap([0.9, 0, -1.6], [0, 0, -1.8], 0.34), sph([0, -0.05, -1.86], 0.42));
-    /* arco posterior: fita mais alta que espessa (dois cordões empilhados), mais baixa junto das massas (o sulco da
-       artéria vertebral) e mais alta no tubérculo */
-    const arco = (ym, yl) => { const yk = 0.5 * (ym + yl); return uni(0.2, cap([2.3, yl, 0.9], [1.8, yk, 1.9], 0.3), cap([1.8, yk, 1.9], [0.85, ym, 2.3], 0.3, 0.28), cap([0.85, ym, 2.3], [0, ym, 2.3], 0.28)); };
-    const posterior = uni(0.3, arco(0.2, 0.08), arco(-0.38, -0.22), sph([0, -0.1, 2.32], 0.33));
+    /* arco posterior: UMA fita lisa, mais alta que espessa, ao longo de um arco de elipse (antes eram cordões em
+       linha quebrada: as emendas viravam calombos, que na luz rasante se liam como listras); mais baixa junto das
+       massas (o sulco da artéria vertebral), mais alta na linha média, com um tubérculo baixo */
+    const fita = (x, y, z) => {
+      const ea = 2.5, eb = 2.0, px = x / ea, pz = (z - 0.3) / eb, k0 = Math.sqrt(px * px + pz * pz), k1 = Math.sqrt(px * px / (ea * ea) + pz * pz / (eb * eb));
+      const d = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -eb, t = x > 2.3 ? 1 : x / 2.3;
+      const qx = Math.abs(d) - 0.26 + 0.2, qy = Math.abs(y + 0.09 - 0.02 * t) - (0.53 - 0.12 * t * t) + 0.2;
+      const dd = Math.min(Math.max(qx, qy), 0) + Math.sqrt((qx > 0 ? qx * qx : 0) + (qy > 0 ? qy * qy : 0)) - 0.2;
+      return Math.max(dd, 0.75 - z);                                                     // só a metade de trás do anel
+    };
+    const posterior = uni(0.22, fita, sph([0, -0.1, 2.3], 0.31));
     /* asa: duas barras (a de trás e a da frente) que saem da massa lateral com a altura do arco e afilam; o sulco
        raso entre elas marca o forame transversário */
     const asa = uni(0.3, cap([2.5, -0.02, 0.6], [4.5, -0.02, 0.38], 0.56, 0.3), cap([2.6, -0.05, -0.32], [4.48, -0.04, 0.16], 0.42, 0.27));
@@ -207,7 +214,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
          para a direita — na prancha a ponta esquerda ainda pega luz, o arco fica cinza-lavanda e a asa direita some
          na sombra */
       pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const w = EV.smoothstep(-0.2, 0.7, nor[i + 1]),
-        k = (0.85 - 0.12 * w) * (1 - 0.62 * EV.smoothstep(-1, 4.5, pos[i])); cor[i] *= k * 0.97; cor[i + 1] *= k * 0.96; cor[i + 2] *= k * 1.07; } }};
+        k = (0.64 - 0.08 * w - 0.1 * EV.smoothstep(-1.5, -3.5, pos[i])) * (1 - 0.64 * EV.smoothstep(0.5, 4.5, pos[i])); cor[i] *= k * 0.96; cor[i + 1] *= k * 0.95; cor[i + 2] *= k * 1.09; } }};
   }
 
   /* ÁXIS (C2): corpo com o dente, lâminas altas (quase tocam o arco do atlas), espinhoso grande e bífido */
@@ -221,7 +228,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
     const transverso = cap([1.3, -0.1, 0.05], [2.75, -0.3, 0.4], 0.3, 0.26);
     const f = sub(uni(0.25, corpoA, faceta, pilar, lamina, espinhoso, transverso), cap([0, -3, 1.45], [0, 3, 1.45], 0.7), 0.1);
     return {f: sim(f), min: [-3.6, -2.4, -1.8], max: [3.6, 2.95, 5.4], cell: 0.2, qe: 1.15, R, h, hb: hb + 0.3, sp, tp, aoR: 1.0, aoS: 1.4,
-      sombra: [1.5, 2.1, 0.2, 0.85, 0.48, [0.9, 0.92, 1.0]], spZ: [3.1, 4.8], tpX: [2.75, 3.0], tpZ: null, zc: 1.45, rc: 0.66, disco: {rx: R + 0.12, rz: 0.78, flat: 0, e: 0.75, topo: false}};
+      sombra: [1.5, 2.1, 0.45, 0.95, 0.34, [0.9, 0.92, 1.0]], spZ: [3.1, 4.8], tpX: [2.75, 3.0], tpZ: null, zc: 1.45, rc: 0.66, disco: {rx: R + 0.12, rz: 0.78, flat: 0, e: 0.75, topo: false}};
   }
 
   /* SACRO + CÓCCIX (referencial de S1: −Y desce ao longo do sacro, +Z dorsal; origem no centro do corpo de S1).
@@ -279,8 +286,8 @@ EV.register('spine', ({THREE, EV, quality}) => {
     /* cada forame posterior é um funil OBLÍQUO, que entra para a frente e para dentro (rumo ao canal): visto de três
        quartos por trás, o do lado de cá mostra o fundo escuro e o do lado de lá só a parede iluminada — como na
        referência, que deixa ver dois funis de um lado e nenhum do outro. Os anteriores são covas na face pélvica. */
-    const furos = [];
-    for (const [fx, fy, fr] of [[3.5, -2.3, 0.37], [3.15, -4.75, 0.37], [2.6, -6.85, 0.33], [1.9, -8.5, 0.27]]){
+    const furos = [], FUR = [[3.5, -2.3, 0.37], [3.15, -4.75, 0.37], [2.6, -6.85, 0.33], [1.9, -8.5, 0.27]];
+    for (const [fx, fy, fr] of FUR){
       const z0 = zd(fx, fy), zv = ZV(fy) - 0.022 * fx * fx, e = z0 - zv, d = Math.min(1.4, 0.4 * e), kx = d / 1.5;   // e = espessura do osso ali (os dois lados não se encontram)
       furos.push(lim(S.union(
         uni(0.2, cap([fx + 0.33, fy + 0.14, z0 + 0.5], [fx - 1.0 * kx, fy + 0.1, z0 - d], fr, fr * 0.8), cap([fx + 0.3, fy - 0.26, z0 + 0.5], [fx - 1.0 * kx, fy - 0.15, z0 - d], fr * 0.85, fr * 0.7)),
@@ -303,8 +310,9 @@ EV.register('spine', ({THREE, EV, quality}) => {
       /* cor pintada: penumbra na fossa atrás da face auricular (na prancha é uma mancha cinza sobre a asa) e fundo
          escuro nos funis dos forames posteriores (a oclusão do molde não chega a escurecê-los) */
       pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const x = Math.abs(pos[i]), y = pos[i + 1], z = pos[i + 2];
-        if (x > 4.6 && y < 0.2 && y > -4.4 && z > -0.5){ const dx = (x - 6.1) / 1.5, dy = (y + 2.2) / 1.9, r2 = dx * dx + dy * dy; if (r2 < 1){ const w = 0.36 * (1 - r2) * (1 - r2); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - 0.9 * w; } }
-        if (x > 1.0 && x < 4.4 && y < -1.4 && y > -9.4 && nor[i + 2] > -0.5){ const z0 = zd(x, y), e = z0 - (ZV(y) - 0.022 * x * x), d = z0 - z; if (d > 0.3 && d < 0.72 * e){ const w = 0.62 * EV.smoothstep(0.3, 0.75, d); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - w; } } } },
+        if (x > 4.0 && y < 0.9 && y > -3.2 && z > -1.9){ const dx = (x - 6.2) / 2.0, dy = (y + 1.2) / 1.9, r2 = dx * dx + dy * dy; if (r2 < 1){ const w = 0.5 * (1 - r2) * (1 - r2) * EV.smoothstep(-1.9, -0.7, z); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - 0.9 * w; } }
+        let funil = false; for (let q = 0; q < 4 && !funil; q++){ const ax = x - FUR[q][0] + 0.3, ay = y - FUR[q][1]; funil = ax * ax + ay * ay < 1.1; }   // só dentro dos funis (não nas faces laterais do ápice)
+        if (funil && nor[i + 2] > -0.5){ const z0 = zd(x, y), e = z0 - (ZV(y) - 0.022 * x * x), d = z0 - z; if (d > 0.3 && d < 0.72 * e){ const w = 0.8 * EV.smoothstep(0.2, 0.62, d); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - w; } } } },
       disco: {rx: 2.7, rz: 1.85, flat: 0.2, e: 1, base: false}, aoR: 2.2, aoS: 2.2, aoC: [0.38, 0.35, 0.31]};
   }
 
