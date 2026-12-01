@@ -3,12 +3,20 @@
    Os controles da página em volta do canvas. Conversa com o 3D só pela API `window.EVAPP` (src/app.js):
    câmera (getCamera/setCamera), estado (setState), visibilidade (setVisible), números, respiração e tinta.
    Nada aqui roda em laço contínuo: os quadros só são pedidos enquanto existe uma transição em curso.
+
+   Contrato novo do app, usado SE existir (senão vale a reserva que está aqui mesmo):
+     EVAPP.setMarkerSize({frac, minPx}) + EVAPP.markerSizeManaged  → reserva: ajustarMarcadores()
+     EVAPP.onCamera(fn)                                            → reserva: ouvintes de ponteiro/roda/teclado no canvas
+     EVAPP.setCamera(c, {animate, done})                           → reserva: a transição feita aqui (irPara)
+     EVAPP.orbit(daz, del) · EVAPP.zoom(k)                         → reserva: girar() + setCamera nas teclas
+     EVAPP.tintColors = {short, long}                              → reserva: --tint-red / --tint-blue do shell.html
+     malha.userData.n (2 | 3) e strain(state, n) em `rhomboids`    → reserva: separação pelos marcadores e strain médio
    ============================================================================ */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const plate = $('ev-plate'), canvas = $('ev-canvas');
-if (!plate || !canvas) return;
+const plate = $('ev-plate'), canvas = $('ev-canvas'), page = $('ev-page');
+if (!plate || !canvas || !page) return;
 const APP = window.EVAPP;
 const DEG = Math.PI / 180;
 const now = () => (window.performance && performance.now ? performance.now() : Date.now());
@@ -21,7 +29,7 @@ const calmo = () => { try { return matchMedia('(prefers-reduced-motion: reduce)'
    `rede` = o three.js nem chegou (a página foi aberta sem conexão); senão, o aparelho não abriu o WebGL. */
 function semTresD(rede){
   plate.classList.add('is-fail'); plate.removeAttribute('aria-busy');
-  $('ev-page').classList.add('no3d');
+  page.classList.add('no3d');
   $('ev-fail').hidden = false;
   if (rede){ $('ev-fail-tit').textContent = 'O modelo 3D não carregou.'; $('ev-fail-txt').textContent = 'Confira a conexão e abra a página de novo.'; }
   for (const id of ['ev-sec-keys', 'ev-sec-move']) $(id).hidden = true;                // sem modelo, não há o que mexer
@@ -42,6 +50,45 @@ function quadro(){
 }
 function animar(a){ anims.add(a); if (!raf) raf = requestAnimationFrame(quadro); return a; }
 
+/* ---------------------------------------------------------- gesto de um dedo
+   Numa coluna só (celular em pé) a prancha presa ocupa quase a tela inteira: se o canvas engolisse todo arraste, não
+   sobraria onde rolar a página. Ali o arraste que começa na VERTICAL rola a página (`pan-y`); o que começa na
+   horizontal gira o modelo e, depois de começado, o dedo pode subir e descer. Em duas colunas há a coluna do lado para
+   rolar e o arraste é todo do modelo. O app respeita o `touch-action` que a página escolhe (e o app antigo punha `none`
+   em linha no canvas): por isso a escolha é escrita aqui, no próprio canvas, e refeita quando o layout muda. */
+function duasColunas(){ try { return getComputedStyle(page).getPropertyValue('--cols').trim() === '2'; } catch (e) { return false; } }
+function gesto(){ const g = duasColunas() ? 'none' : 'pan-y'; if (canvas.style.touchAction !== g) canvas.style.touchAction = g; }
+gesto();
+window.addEventListener('resize', gesto);
+/* Com `pan-y` o navegador só decide que o dedo está rolando a página depois de alguns pixels, e até lá o app já teria
+   girado o modelo (uns 10° de inclinação a cada rolagem, e a "Vista original" aparecendo à toa). Aqui o começo do
+   toque fica retido (na fase de captura, antes do canvas): se os primeiros 10 px são mais verticais, é rolagem e o
+   app não vê o gesto; se são mais horizontais, o gesto é do modelo dali em diante, sem salto (o primeiro passo do app,
+   que cobriria o trecho retido, é desfeito). Se o navegador não assumir a rolagem (o dedo segue além de 28 px e os
+   eventos continuam chegando), o gesto volta para o modelo. Dois dedos (pinça): passa tudo. */
+const toquesCanvas = new Map();
+plate.addEventListener('pointerdown', e => {
+  if (e.target !== canvas || e.pointerType === 'mouse') return;                        // dedo ou caneta
+  const livre = toquesCanvas.size > 0 || canvas.style.touchAction !== 'pan-y';
+  if (toquesCanvas.size) for (const t of toquesCanvas.values()) t.modo = 'livre';
+  toquesCanvas.set(e.pointerId, {x: e.clientX, y: e.clientY, modo: livre ? 'livre' : '', desfaz: null});
+}, true);
+plate.addEventListener('pointermove', e => {
+  const t = toquesCanvas.get(e.pointerId); if (!t || t.modo === 'livre') return;
+  const dx = Math.abs(e.clientX - t.x), dy = Math.abs(e.clientY - t.y);
+  if (!t.modo && Math.max(dx, dy) >= 10) t.modo = dy > dx ? 'rola' : 'livre';
+  else if (t.modo === 'rola' && Math.max(dx, dy) > 28) t.modo = 'livre';
+  if (t.modo === 'livre'){ try { t.desfaz = APP.getCamera(); } catch (err) { t.desfaz = null; } return; }
+  e.stopPropagation();
+}, true);
+plate.addEventListener('pointermove', e => {                                            // depois do app: desfaz o salto do trecho retido
+  const t = toquesCanvas.get(e.pointerId); if (!t || !t.desfaz) return;
+  const c = t.desfaz; t.desfaz = null;
+  try { APP.setCamera(c); } catch (err) { /* fica o pequeno salto */ }
+});
+const fimToque = e => { toquesCanvas.delete(e.pointerId); };
+plate.addEventListener('pointerup', fimToque, true); plate.addEventListener('pointercancel', fimToque, true);
+
 /* ===================================================================== câmera */
 const CAMS = APP.cameras || {};
 const EL_MIN = -35, EL_MAX = 89, D_MIN = 35, D_MAX = 420;                              // os mesmos limites do arraste (app.js)
@@ -56,6 +103,16 @@ function perto(c, v){
     Math.hypot(c.target[0] - t[0], c.target[1] - t[1], c.target[2] - t[2]) < 0.8;
 }
 let pronto = false, camAnim = null, camAlvo = '';
+/* contrato novo de câmera: o próprio app faz a transição entre vistas (setCamera com {animate}) e avisa cada mudança */
+const camDoApp = typeof APP.onCamera === 'function' && APP.setCamera.length >= 2;
+const DO_APP = {};                                                                      // camAnim === DO_APP: a transição em curso é a do app
+
+/* O alvo da câmera escrito como deslocamento em relação ao EIXO DO CORPO (x = 0, z = 0), nos eixos da própria câmera:
+   d para a direita da tela, f para o fundo. Mudar o azimute guardando d e f gira o modelo em torno do próprio eixo — a
+   coluna fica no mesmo lugar da prancha, em vez de varrer a tela em volta de um alvo que está no ombro (o da vista
+   original). É assim que giram as setas do teclado e as transições entre vistas. */
+function desloc(c){ const a = c.az * DEG, ca = Math.cos(a), sa = Math.sin(a), t = c.target || [0, 0, 0]; return {d: t[0] * ca - t[2] * sa, f: t[0] * sa + t[2] * ca}; }
+function alvoDe(az, d, f, y){ const a = az * DEG, ca = Math.cos(a), sa = Math.sin(a); return [d * ca + f * sa, y, f * ca - d * sa]; }
 
 /* As vistas "De trás" e "De lado" do app centram o modelo, e a cabeça cairia por baixo da legenda do canto. Aqui o alvo
    da câmera desliza para o lado o bastante para a cabeça ficar à esquerda da legenda (o tamanho do modelo não muda).
@@ -93,11 +150,20 @@ function vista(nome){
   return (vistasCache[nome] = r);
 }
 
-/* Números legíveis: o app desenha os marcadores com tamanho fixo em centímetros; numa prancha estreita (celular) ou
-   com a câmera longe eles ficam com uns 9 px. Aqui eles só AUMENTAM, até o mínimo legível na tela, conforme o
-   tamanho real do canvas e a distância da câmera (de perto, voltam ao tamanho que o app deu). */
+/* Números legíveis. Contrato novo: o próprio app dimensiona os marcadores na tela (setMarkerSize: o disco mede
+   3,15% da largura do canvas, nunca menos de 19 px nem mais de 26) e avisa com markerSizeManaged. Reserva (app
+   antigo): ele desenha os marcadores com tamanho fixo em centímetros e, numa prancha estreita ou com a câmera longe,
+   eles ficam com uns 9 px; aqui eles só AUMENTAM, até o mesmo mínimo legível, conforme o tamanho real do canvas e a
+   distância da câmera. As duas coisas nunca rodam juntas. */
 const marcBase = new Map();
+let marcPedido = false;
+function marcadoresDoApp(){
+  if (typeof APP.setMarkerSize !== 'function') return false;
+  if (!marcPedido){ marcPedido = true; try { APP.setMarkerSize({frac: 0.0315, minPx: 19, maxPx: 26}); } catch (e) { /* fica a reserva */ } }
+  return !!APP.markerSizeManaged;
+}
 function ajustarMarcadores(){
+  if (marcadoresDoApp()) return;
   try {
     const lista = APP.markers, h = canvas.clientHeight;
     if (!lista || !lista.length || !h) return;
@@ -122,24 +188,41 @@ function sincVista(){
   ajustarMarcadores();
   for (const b of btnViews) b.setAttribute('aria-pressed', String(camAlvo === b.dataset.view || (!camAnim && perto(c, vista(b.dataset.view)))));
 }
-function pararCam(){ if (camAnim){ anims.delete(camAnim); camAnim = null; camAlvo = ''; } }
-/* Vai para uma vista nomeada interpolando az, el, fov, roll, alvo e o TAMANHO aparente (a distância sai dele e do fov:
-   assim o modelo não "respira" no meio do caminho quando a vista de chegada tem outra lente). */
+let vistaPedida = false;
+function pedirVista(){ if (vistaPedida) return; vistaPedida = true; animar(() => { vistaPedida = false; sincVista(); return false; }); }
+function pararCam(){
+  if (!camAnim) return;
+  if (camAnim === DO_APP){ try { APP.setCamera(APP.getCamera()); } catch (e) { /* o app para sozinho no arraste */ } }   // sem {animate}: fica onde está
+  else anims.delete(camAnim);
+  camAnim = null; camAlvo = '';
+}
+/* Vai para uma vista nomeada com transição. Com o contrato novo, a transição é do app. Reserva: interpola-se aqui
+   az, el, fov, roll, o deslocamento do alvo em relação ao eixo do corpo e o TAMANHO aparente (a distância sai dele e
+   do fov: assim o modelo não "respira" no meio do caminho quando a vista de chegada tem outra lente). */
 function irPara(nome){
   const v = vista(nome); if (!v) return;
   if (camAnim && camAlvo === nome) return;
   pararCam();
   const a = APP.getCamera(), dur = calmo() ? 0 : 650;
-  const daz = voltaAz(v.az - a.az), rollB = v.roll || 0;
-  const hA = a.dist * Math.tan(a.fov * DEG / 2), hB = v.dist * Math.tan(v.fov * DEG / 2), tB = v.target || [0, 0, 0];
+  if (!dur){ APP.setCamera(Object.assign({roll: 0}, v)); sincVista(); return; }
+  if (camDoApp){
+    const fim = () => { if (camAnim === DO_APP && camAlvo === nome){ camAnim = null; camAlvo = ''; } sincVista(); };
+    camAnim = DO_APP; camAlvo = nome;
+    APP.setCamera(Object.assign({roll: 0}, v), {animate: dur, done: fim});
+    setTimeout(fim, dur + 300);                                                         // se o app parar a transição por conta própria
+    sincVista(); return;
+  }
+  const daz = voltaAz(v.az - a.az), rollB = v.roll || 0, tB = v.target || [0, 0, 0];
+  const hA = a.dist * Math.tan(a.fov * DEG / 2), hB = v.dist * Math.tan(v.fov * DEG / 2);
+  const oA = desloc(a), oB = desloc({az: v.az, target: tB});
   const t0 = now();
   camAlvo = nome;
   camAnim = animar(t => {
-    const k = dur ? clamp((t - t0) / dur, 0, 1) : 1;
+    const k = clamp((t - t0) / dur, 0, 1);
     if (k >= 1){ APP.setCamera(Object.assign({roll: 0}, v)); camAnim = null; camAlvo = ''; sincVista(); return false; }
-    const e = ease(k), fov = lerp(a.fov, v.fov, e), h = hA * Math.pow(hB / hA, e);
-    APP.setCamera({az: a.az + daz * e, el: lerp(a.el, v.el, e), fov, dist: h / Math.tan(fov * DEG / 2), roll: lerp(a.roll || 0, rollB, e),
-      target: [lerp(a.target[0], tB[0], e), lerp(a.target[1], tB[1], e), lerp(a.target[2], tB[2], e)]});
+    const e = ease(k), fov = lerp(a.fov, v.fov, e), h = hA * Math.pow(hB / hA, e), az = a.az + daz * e;
+    APP.setCamera({az, el: lerp(a.el, v.el, e), fov, dist: h / Math.tan(fov * DEG / 2), roll: lerp(a.roll || 0, rollB, e),
+      target: alvoDe(az, lerp(oA.d, oB.d, e), lerp(oA.f, oB.f, e), lerp(a.target[1], tB[1], e))});
     sincVista();
   });
   sincVista();
@@ -147,7 +230,9 @@ function irPara(nome){
 btnRef.addEventListener('click', () => { irPara('ref'); canvas.focus({preventScroll: true}); });
 for (const b of btnViews) b.addEventListener('click', () => irPara(b.dataset.view));
 
-/* o arraste, a pinça e a roda são do app.js; aqui só se acompanha o resultado (e um arraste interrompe a transição) */
+/* o arraste, a pinça e a roda são do app.js; aqui só se acompanha o resultado (e um arraste interrompe a transição).
+   Se o app avisa as mudanças de câmera (onCamera), vale o aviso; os ouvintes abaixo ficam como reserva. */
+if (typeof APP.onCamera === 'function'){ try { APP.onCamera(pedirVista); } catch (e) { /* ficam os ouvintes */ } }
 let toques = 0, tap = {t: 0, x: 0, y: 0}, down = null;
 canvas.addEventListener('pointerdown', e => {
   pararCam(); toques++;
@@ -167,27 +252,36 @@ const soltou = e => {
 };
 canvas.addEventListener('pointerup', soltou); canvas.addEventListener('pointercancel', soltou);
 canvas.addEventListener('wheel', () => { pararCam(); sincVista(); }, {passive: true});
-/* o duplo clique do app.js pula direto para a vista; interceptado aqui (na captura, antes dele) para voltar com transição */
+/* o duplo clique é interceptado aqui (na captura, antes do app, que no contrato antigo pulava direto para a vista):
+   a volta passa por irPara, com transição e com os botões de vista em dia */
 plate.addEventListener('dblclick', e => { if (e.target === canvas){ e.stopPropagation(); irPara('ref'); } }, true);
 
-/* teclado no canvas: setas giram, + e − aproximam, 0 (ou Home) volta */
+/* teclado no canvas: setas giram (em torno do eixo do corpo), + e − aproximam, 0 (ou Home) volta */
+function girar(c, graus){ const o = desloc(c); c.az += graus; c.target = alvoDe(c.az, o.d, o.f, c.target[1]); }
 canvas.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  const c = APP.getCamera(); let mexeu = true;
+  let daz = 0, del = 0, zoom = 1;
   switch (e.key){
-    case 'ArrowLeft': c.az += 6; break;
-    case 'ArrowRight': c.az -= 6; break;
-    case 'ArrowUp': c.el = clamp(c.el + 4, EL_MIN, EL_MAX); break;
-    case 'ArrowDown': c.el = clamp(c.el - 4, EL_MIN, EL_MAX); break;
-    case '+': case '=': c.dist = clamp(c.dist / 1.1, D_MIN, D_MAX); break;
-    case '-': case '_': c.dist = clamp(c.dist * 1.1, D_MIN, D_MAX); break;
+    case 'ArrowLeft': daz = 6; break;
+    case 'ArrowRight': daz = -6; break;
+    case 'ArrowUp': del = 4; break;
+    case 'ArrowDown': del = -4; break;
+    case '+': case '=': zoom = 1 / 1.1; break;
+    case '-': case '_': zoom = 1.1; break;
     case '0': case 'Home': e.preventDefault(); irPara('ref'); return;
-    default: mexeu = false;
+    default: return;
   }
-  if (!mexeu) return;
   e.preventDefault(); pararCam();
-  c.roll = Math.abs(c.roll) < 0.3 ? 0 : c.roll * 0.6;                                  // como no arraste: a câmera se endireita
-  APP.setCamera(c); sincVista();
+  if (zoom !== 1 && typeof APP.zoom === 'function') APP.zoom(zoom);
+  else if (zoom === 1 && typeof APP.orbit === 'function') APP.orbit(daz, del);
+  else {                                                                                // reserva: o app só tem getCamera/setCamera
+    const c = APP.getCamera();
+    if (daz) girar(c, daz);
+    c.el = clamp(c.el + del, EL_MIN, EL_MAX); c.dist = clamp(c.dist * zoom, D_MIN, D_MAX);
+    c.roll = Math.abs(c.roll) < 0.3 ? 0 : c.roll * 0.6;                                // como no arraste: a câmera se endireita
+    APP.setCamera(c);
+  }
+  sincVista();
 });
 
 /* ============================================================ peças escondidas */
@@ -202,35 +296,48 @@ function aplicarVisiveis(){
   soUmRomboide();
 }
 
-/* Romboide menor × maior: a peça `rhomboids` traz as duas lâminas no mesmo grupo e não diz qual malha é qual.
-   Para o "ver só este" mostrar uma só, descobre-se a dona de cada número pelos marcadores (o ponto de cada um fica
-   sobre a sua lâmina): vale o par de geometrias que deixa os DOIS marcadores mais perto, e só se ganhar com folga
-   do par trocado. Se não der para separar com segurança, as duas aparecem juntas. */
+/* Romboide menor × maior: a peça `rhomboids` traz as duas lâminas (direita e esquerda de cada uma) no mesmo grupo.
+   Para o "ver só este" mostrar uma só:
+   1) se a peça marca as malhas (malha.userData.n = 2 ou 3), vale a marca;
+   2) senão, descobre-se a dona de cada número pelos marcadores, cujo ponto fica sobre a sua lâmina. As malhas que
+      compartilham os mesmos vértices são a mesma lâmina (a esquerda é a direita espelhada), e cada lâmina é medida
+      contra o marcador e contra o ESPELHO dele no plano mediano — assim o lado esquerdo entra junto. Uma lâmina só
+      ganha dono se um marcador estiver sobre ela (< 2,5 cm) e bem mais perto que o outro; se alguma ficar em dúvida,
+      as duas aparecem juntas (não se arrisca mostrar anatomia errada sob o nome de um músculo). */
 let romb = null;                                                                        // {2: [malhas], 3: [malhas]} · false = não separa
 function separarRomboides(){
   if (romb !== null) return romb;
   romb = false;
   try {
-    const malhas = [], geos = [], pt = {};
+    const grupo = APP.parts.rhomboids.group, malhas = [], r = {2: [], 3: []};
+    grupo.updateMatrixWorld(true);
+    grupo.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) malhas.push(o); });
+    for (const o of malhas){ const n = o.userData && o.userData.n; if (n === 2 || n === 3) r[n].push(o); }
+    if (r[2].length && r[3].length) return (romb = r);                                  // 1) a peça disse quem é quem
+    r[2].length = r[3].length = 0;
+    const pt = {};
     for (const m of APP.markers || []) if (m.part === 'rhomboids' && m.def && (m.def.n === 2 || m.def.n === 3)) pt[m.def.n] = m.def.pos(APP.state).clone();
-    APP.parts.rhomboids.group.updateMatrixWorld(true);
-    APP.parts.rhomboids.group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position){ malhas.push(o); if (geos.indexOf(o.geometry) < 0) geos.push(o.geometry); } });
-    if (!pt[2] || !pt[3] || geos.length < 2) return romb;
-    /* distância de cada marcador ao vértice mais próximo de cada geometria (em qualquer das malhas que a usam) */
-    const dist = n => geos.map(g => {
-      let d2 = Infinity;
-      for (const o of malhas){
-        if (o.geometry !== g) continue;
-        const q = o.worldToLocal(pt[n].clone()), a = g.attributes.position;
-        for (let i = 0; i < a.count; i++){ const d = (a.getX(i) - q.x) ** 2 + (a.getY(i) - q.y) ** 2 + (a.getZ(i) - q.z) ** 2; if (d < d2) d2 = d; }
-      }
-      return Math.sqrt(d2);
-    });
-    const d2 = dist(2), d3 = dist(3);
-    let melhor = null, soma = Infinity;
-    for (let a = 0; a < geos.length; a++) for (let b = 0; b < geos.length; b++) if (a !== b && d2[a] + d3[b] < soma){ soma = d2[a] + d3[b]; melhor = [a, b]; }
-    if (!melhor || soma > 5 || d2[melhor[1]] + d3[melhor[0]] < soma * 1.5) return romb;   // longe demais ou empate: não arrisca
-    romb = {2: malhas.filter(o => o.geometry === geos[melhor[0]]), 3: malhas.filter(o => o.geometry === geos[melhor[1]])};
+    if (!pt[2] || !pt[3]) return romb;
+    const laminas = [];
+    for (const o of malhas){
+      const a = o.geometry.attributes.position; let l = null;
+      for (const x of laminas) if (x.pos === a) l = x;
+      if (!l) laminas.push(l = {pos: a, malhas: [], d: {2: Infinity, 3: Infinity}});
+      l.malhas.push(o);
+    }
+    const q = new window.THREE.Vector3();
+    for (const l of laminas) for (const o of l.malhas) for (const n of [2, 3]) for (const lado of [1, -1]){
+      q.set(pt[n].x * lado, pt[n].y, pt[n].z); o.worldToLocal(q);
+      const a = l.pos; let d2 = Infinity;
+      for (let i = 0; i < a.count; i++){ const dx = a.getX(i) - q.x, dy = a.getY(i) - q.y, dz = a.getZ(i) - q.z, d = dx * dx + dy * dy + dz * dz; if (d < d2) d2 = d; }
+      l.d[n] = Math.min(l.d[n], Math.sqrt(d2));
+    }
+    for (const l of laminas){
+      const n = l.d[2] * 1.5 < l.d[3] ? 2 : l.d[3] * 1.5 < l.d[2] ? 3 : 0;
+      if (n && l.d[n] < 2.5) for (const o of l.malhas) r[n].push(o);
+      else if (Math.min(l.d[2], l.d[3]) < 2.5) return romb;                              // perto dos dois e sem dono claro
+    }
+    if (r[2].length && r[3].length) romb = r;
   } catch (e) { romb = false; }
   return romb;
 }
@@ -245,30 +352,52 @@ function soUmRomboide(){
   } catch (e) { /* fica como o app mostrou */ }
 }
 
-/* ============================================================ leitura ao vivo */
-function medir(peca, cache){
-  if (peca in cache) return cache[peca];
-  let s = null;
-  try { const p = APP.parts[peca]; if (p && p.strain){ s = Number(p.strain(APP.state)); if (!isFinite(s)) s = null; } } catch (e) { s = null; }
-  return (cache[peca] = s);
+/* ============================================================ leitura ao vivo
+   Quanto cada músculo encurtou ou alongou em relação ao repouso (comprimento das fibras, pela peça). Aparece em dois
+   lugares: na legenda completa ("agora: encurtado 12%") e, em forma curta, na legenda do canto da prancha
+   ("encurta 12%") — ali nos quatro músculos sempre que a escápula sai do repouso ou a cor está ligada, para a leitura
+   ficar junto do desenho enquanto a pessoa mexe num controle. Com a cor ligada, o disco do número toma a cor da tinta. */
+let tintOn = false;
+function strainPeca(peca, st, n){                       // n (2 ou 3) pede a leitura de UM romboide, quando a peça souber dar
+  try {
+    const p = APP.parts[peca]; if (!p || !p.strain) return null;
+    const s = Number(n ? p.strain(st, n) : p.strain(st));
+    return isFinite(s) ? s : null;
+  } catch (e) { return null; }
+}
+function strainDe(n, st, cache){
+  const peca = MUSC[n], umRomboide = peca === 'rhomboids', chave = umRomboide ? peca + n : peca;
+  if (chave in cache) return cache[chave];
+  return (cache[chave] = strainPeca(peca, st, umRomboide ? n : 0));
 }
 function frase(s){
   const pct = Math.min(99, Math.round(Math.abs(s) * 100));
-  return pct < 1 ? {txt: 'em repouso', cls: ''} : s < 0 ? {txt: 'encurtado ' + pct + '%', cls: 'is-short'} : {txt: 'alongado ' + pct + '%', cls: 'is-long'};
+  return pct < 1 ? {pct, txt: 'em repouso', curto: 'repouso', cls: ''} :
+    s < 0 ? {pct, txt: 'encurtado ' + pct + '%', curto: 'encurta ' + pct + '%', cls: 'is-short'} :
+    {pct, txt: 'alongado ' + pct + '%', curto: 'alonga ' + pct + '%', cls: 'is-long'};
 }
+const foraDoRepouso = st => Math.max(Math.abs(st.elev || 0), Math.abs(st.retr || 0), Math.abs(st.rot || 0)) > 0.005;
 const ultimo = {};
+const KEY = {};
+for (let n = 1; n <= 4; n++){ const b = $('ev-key-' + n); KEY[n] = {btn: b, num: b.querySelector('.num'), now: $('ev-key-now-' + n), leg: $('ev-now-' + n)}; }
 function leituras(){
-  const cache = {};
+  const st = APP.state, cache = {}, movido = foraDoRepouso(st), todas = movido || tintOn;
   for (let n = 1; n <= 4; n++){
-    const s = medir(MUSC[n], cache), f = s === null ? null : frase(s), assinatura = (f ? f.txt : '-') + (sel === n ? '*' : '');
+    const s = strainDe(n, st, cache), f = s === null ? null : frase(s);
+    const mostra = !!f && (sel ? sel === n : todas);                                     // na legenda do canto
+    const pinta = mostra && tintOn && f.pct >= 3 ? f.cls : '';                           // abaixo de 3% o músculo não é pintado
+    const assinatura = (f ? f.txt : '-') + '|' + (mostra ? 1 : 0) + '|' + pinta;
     if (ultimo[n] === assinatura) continue;
     ultimo[n] = assinatura;
-    const p = $('ev-now-' + n), k = $('ev-key-now-' + n);
-    p.hidden = !f; k.hidden = !f || sel !== n;
+    const k = KEY[n];
+    k.leg.hidden = !f; k.now.hidden = !mostra;
+    k.btn.classList.toggle('has-read', mostra);
+    k.num.className = 'num' + (pinta ? ' ' + pinta : '');
     if (!f) continue;
-    p.className = 'leg-now ' + f.cls; p.lastElementChild.textContent = f.txt;
-    k.className = 'key-now ' + f.cls; k.textContent = f.txt;
+    k.leg.className = 'leg-now ' + f.cls; k.leg.lastElementChild.textContent = f.txt;
+    k.now.className = 'key-now ' + f.cls; k.now.textContent = f.curto;
   }
+  plate.classList.toggle('is-moved', movido);
 }
 let leituraPedida = false;
 function pedirLeituras(){
@@ -306,7 +435,16 @@ chave('ev-t-breath', false, on => {
   if (on) respTimer = setInterval(leituras, 250);                                      // a respiração mexe nas leituras; só enquanto ligada
   else pedirLeituras();
 });
-chave('ev-t-tint', false, on => { APP.setTint(on); $('ev-tint-key').hidden = !on; });
+/* as amostras de cor da página seguem as cores finais da tinta, quando o app as publica (em sRGB) */
+function coresDaTinta(){
+  try {
+    const c = APP.tintColors, cor = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    if (!c) return;
+    if (cor(c.short)) page.style.setProperty('--tint-red', c.short);
+    if (cor(c.long)) page.style.setProperty('--tint-blue', c.long);
+  } catch (e) { /* ficam as amostras do shell.html */ }
+}
+chave('ev-t-tint', false, on => { tintOn = on; APP.setTint(on); coresDaTinta(); $('ev-tint-key').hidden = !on; leituras(); });
 
 /* ========================================================== mover a escápula */
 const EIXOS = {
@@ -319,10 +457,47 @@ const PRESETS = {
   shrug: {elev: 1, retr: 0.1, rot: 0.1},
   retract: {elev: 0, retr: 1, rot: 0},
   push: {elev: 0, retr: -1, rot: 0.25},
-  raise: {elev: 0.35, retr: -0.3, rot: 1}
+  raise: {elev: 0.35, retr: 0, rot: 1}
 };
+/* A frase viva embaixo dos atalhos: quem faz o movimento. Cada atalho tem a sua oração escrita à mão (quem encurta e
+   o que isso faz com a escápula; 1 elevador, 2 romboides, 4 serrátil); quem alonga é acrescentado a partir das
+   leituras. Antes de mostrar, a oração é conferida com o modelo: se a cinemática mudar e ela deixar de valer, entra a
+   frase montada só com as leituras — a página nunca diz o contrário do que o desenho mostra. Fora dos atalhos
+   (controles deslizantes) vale sempre a montada. */
+const DIZ = {
+  rest: {txt: 'Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.'},
+  shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2]},
+  retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2]},
+  push: {faz: 'O serrátil encurta e leva a escápula para a frente', curto: [4]},
+  raise: {faz: 'O serrátil encurta e gira a escápula para cima', curto: [4]}
+};
+const QUEM = {1: 'o elevador', 2: 'os romboides', 4: 'o serrátil'};
+const say = $('ev-move-say');
+function tres(st){ return {1: strainPeca('levator', st), 2: strainPeca('rhomboids', st), 4: strainPeca('serratus', st)}; }
+function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o serrátil alonga"
+  if (!quem.length) return '';
+  const n = quem.map(i => QUEM[i]);
+  return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (quem.length > 1 || quem[0] === 2 ? varios : um);
+}
+function dizer(st, nome){
+  if (!say) return;
+  let txt = DIZ.rest.txt;
+  if (nome !== 'rest'){
+    const d = DIZ[nome], s = tres(st), curtos = [], longos = [];
+    for (const i of [1, 2, 4]){ if (s[i] === null) continue; if (s[i] <= -0.03) curtos.push(i); else if (s[i] >= 0.03) longos.push(i); }
+    const alongam = oracao(longos, 'alonga', 'alongam');
+    if (d && d.curto.every(i => s[i] !== null && s[i] <= -0.02)) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
+    else {
+      const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
+      txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
+    }
+  }
+  if (say.textContent !== txt) say.textContent = txt;
+}
 const btnPresets = Array.from(document.querySelectorAll('[data-preset]'));
 for (const k in EIXOS){ EIXOS[k].el = $('ev-' + k); EIXOS[k].out = $('ev-' + k + '-out'); }
+const bate = (st, p) => Math.abs(st.elev - p.elev) < 0.006 && Math.abs(st.retr - p.retr) < 0.006 && Math.abs(st.rot - p.rot) < 0.006;
+function atalhoAtual(){ const st = APP.state; for (const nome in PRESETS) if (bate(st, PRESETS[nome])) return nome; return ''; }
 function sincControles(){
   const st = APP.state;
   for (const k in EIXOS){
@@ -333,16 +508,14 @@ function sincControles(){
     if (x.out.textContent !== txt) x.out.textContent = txt;
     x.el.setAttribute('aria-valuetext', txt);
   }
-  for (const b of btnPresets){
-    const p = PRESETS[b.dataset.preset];
-    b.setAttribute('aria-pressed', String(Math.abs(st.elev - p.elev) < 0.006 && Math.abs(st.retr - p.retr) < 0.006 && Math.abs(st.rot - p.rot) < 0.006));
-  }
+  for (const b of btnPresets) b.setAttribute('aria-pressed', String(bate(st, PRESETS[b.dataset.preset])));
 }
 let estAnim = null;
 function pararEstado(){ if (estAnim){ anims.delete(estAnim); estAnim = null; } }
-function moverPara(alvo){
+function moverPara(alvo, nome){
   pararEstado();
   const de = {elev: APP.state.elev, retr: APP.state.retr, rot: APP.state.rot}, dur = calmo() ? 0 : 700, t0 = now();
+  dizer(alvo, nome);                                                                    // a frase já fala do movimento que começa
   estAnim = animar(t => {
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
     APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)});
@@ -350,12 +523,17 @@ function moverPara(alvo){
     if (k >= 1){ estAnim = null; return false; }
   });
 }
-for (const b of btnPresets) b.addEventListener('click', () => moverPara(Object.assign({}, PRESETS[b.dataset.preset])));
+for (const b of btnPresets) b.addEventListener('click', () => moverPara(Object.assign({}, PRESETS[b.dataset.preset]), b.dataset.preset));
 /* no teclado cada seta anda 5% (o passo fino de 1% é para o arraste) e Page Up / Page Down andam 25% */
 const PASSOS = new Map([['ArrowRight', 0.05], ['ArrowUp', 0.05], ['ArrowLeft', -0.05], ['ArrowDown', -0.05], ['PageUp', 0.25], ['PageDown', -0.25]]);
+let dizerPedido = false;
+function pedirDizer(){
+  if (dizerPedido) return; dizerPedido = true;
+  animar(() => { dizerPedido = false; if (!estAnim) dizer(APP.state, atalhoAtual()); return false; });
+}
 for (const k in EIXOS){
   const el = EIXOS[k].el, min = EIXOS[k].min;
-  const mexer = v => { pararEstado(); const o = {}; o[k] = clamp(v, min, 1); APP.setState(o); sincControles(); pedirLeituras(); };
+  const mexer = v => { pararEstado(); const o = {}; o[k] = clamp(v, min, 1); APP.setState(o); sincControles(); pedirLeituras(); pedirDizer(); };
   el.addEventListener('input', () => mexer(Number(el.value) || 0));
   el.addEventListener('keydown', e => {
     const passo = PASSOS.get(e.key);
@@ -380,8 +558,9 @@ APP.ready.then(() => {
   progresso(1); faixa.classList.add('is-done');
   setTimeout(() => { faixa.hidden = true; }, calmo() ? 0 : 380);
   boxViews.hidden = false;
+  gesto(); coresDaTinta();
   APP.setMarkers(numerosOn()); aplicarVisiveis(); sincControles(); leituras(); sincVista();
-  const mudouTamanho = () => { vistasCache = {}; ajustarMarcadores(); sincVista(); };
+  const mudouTamanho = () => { vistasCache = {}; gesto(); ajustarMarcadores(); sincVista(); };
   if (window.ResizeObserver) new ResizeObserver(mudouTamanho).observe(canvas); else window.addEventListener('resize', mudouTamanho);
   canvas.addEventListener('webglcontextrestored', () => { try { APP.setState({}); APP.invalidate(); } catch (e) { /* o app redesenha no próximo quadro */ } });
 });

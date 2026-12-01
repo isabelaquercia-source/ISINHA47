@@ -3,9 +3,11 @@
 <style>
 /* Layout: uma prancha de atlas viva. No celular, uma coluna: cabeçalho curto e a prancha branca (a estrela, com a
    legenda numerada no canto como na referência), que fica presa no alto da tela enquanto as chaves, o movimento e a
-   legenda completa correm por baixo: dá para mexer num controle e ver a escápula se mover. No computador, a prancha
-   fica presa à esquerda e o resto corre à direita; no celular deitado, a legenda numerada sai de cima do desenho e
-   fica ao lado dele, no mesmo cartão. Só a prancha é cartão; o resto assenta direto no fundo. */
+   legenda completa correm por baixo: dá para mexer num controle e ver a escápula se mover — e, quando ela se move, a
+   legenda do canto mostra ao vivo quem encurta e quem alonga. No computador, a prancha fica presa à esquerda e o
+   resto corre à direita; em janela larga (e no celular deitado) a legenda numerada sai de cima do desenho e fica ao
+   lado dele, no mesmo cartão, com origem, inserção e ação como na página do atlas. Só a prancha é cartão; o resto
+   assenta direto no fundo. */
 :root{
   /* página (mesma família da Escápula Viva 2D) */
   --bg:#e7ebe9; --panel:#fbfcfb; --ink:#16252b; --muted:#55676d; --line:#cdd6d3;
@@ -48,6 +50,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
+  --cols:1;                                                                              /* o ui.js lê: 1 = uma coluna (arraste vertical rola a página) */
   --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 36px;
   --plate-w:max(calc(60vh * 876 / 1200),min(328px,calc(68vh * 876 / 1200)))}
@@ -77,28 +80,45 @@ h1{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   border:1px solid var(--plate-line);border-radius:14px;box-shadow:0 1px 2px var(--shadow),0 14px 30px -18px var(--shadow);
   width:min(100%,var(--plate-w));max-width:100%;container:plate / inline-size;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}                 /* arrastar o modelo não seleciona texto */
-#ev-canvas{display:block;width:100%;height:auto;aspect-ratio:876 / 1200;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
+/* um dedo na vertical rola a página (a prancha ocupa quase a tela toda no celular); na horizontal gira o modelo e,
+   depois de começar, o dedo pode subir e descer. O app respeita esta escolha; o ui.js a repete no próprio canvas e
+   retém o começo do toque, para a rolagem não inclinar o modelo. */
+#ev-canvas{display:block;width:100%;height:auto;aspect-ratio:876 / 1200;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}
 #ev-canvas:focus-visible{outline:2px solid var(--plate-accent);outline-offset:-5px;border-radius:11px}
 .plate :focus-visible{outline-color:var(--plate-accent)}
 
 /* a legenda numerada no canto de cima, à direita, onde ela fica na prancha de atlas */
-.key{position:absolute;top:4px;right:6px;width:min(50%,196px);margin:0;padding:0;list-style:none;display:grid}
+.key{position:absolute;top:4px;right:6px;width:min(50%,196px);margin:0;padding:0;list-style:none;display:grid;border-radius:10px}
 .key button{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:7px;align-items:center;align-content:center;width:100%;min-height:44px;
   padding:4px 6px;border:0;border-radius:10px;background:none;color:var(--plate-ink);text-align:left;cursor:pointer}
-.plate.is-away .key button{background:var(--plate-veil)}   /* fora da vista original o desenho pode passar por baixo */
+/* fora da vista original, ou com a escápula fora do repouso, o desenho passa por baixo da legenda (o acrômio sobe
+   até a 4ª linha): ela ganha um véu branco, em bloco, e deixa de se confundir com os números do desenho */
+.plate.is-away .key,.plate.is-moved .key{background:var(--plate-veil)}
 .num{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--num-bg);color:var(--num-fg);
   font-family:var(--body);font-size:15px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-.key .num{width:24px;height:24px;font-size:15px;background:var(--plate-num);color:var(--plate-num-fg)}
+.key .num{grid-row:1 / span 2;width:24px;height:24px;font-size:15px;background:var(--plate-num);color:var(--plate-num-fg)}   /* ao lado do nome e da leitura */
 .key-name{font-family:var(--display);font-stretch:condensed;font-weight:700;font-size:clamp(15px,2.5cqi,18px);line-height:1.14}   /* acompanha a prancha grande */
-.key-now{grid-column:2;font-size:15px;line-height:1.15;color:var(--plate-muted)}
+/* a leitura ao vivo de cada músculo ("encurta 17%"), embaixo do nome: aparece nos quatro quando a escápula sai do
+   repouso ou a cor está ligada — é o que se vê junto do desenho enquanto se mexe num controle */
+.key-now{grid-column:2;font-size:15px;line-height:1.15;color:var(--plate-muted);font-variant-numeric:tabular-nums}
 .key-now.is-short{color:var(--plate-short)} .key-now.is-long{color:var(--plate-long)}
+.key-oia{display:none} .key-oia abbr{text-decoration:none}                                                                  /* origem, inserção e ação: só com a legenda ao lado do desenho */
 .key button[aria-pressed="true"] .num{background:var(--plate-accent);color:var(--plate-on-accent)}
 .key.has-sel button[aria-pressed="false"]{color:var(--plate-muted)}
 .key.has-sel button[aria-pressed="false"] .num{background:var(--plate-dim)}
+/* com a cor ligada, o disco do número toma a cor com que o músculo está pintado: a legenda vira a chave das cores */
+.key button .num.is-short{background:var(--tint-red);color:var(--plate-num-fg)}
+.key button .num.is-long{background:var(--tint-blue);color:var(--plate-num-fg)}
+/* "Elevador da escápula" ocupa duas linhas na legenda estreita (celular, tablet em pé, celular deitado); quando a
+   leitura aparece, a segunda linha passa a ser a leitura e o nome fica só "Elevador" (o resto continua lá para o
+   leitor de tela): a legenda não cresce */
+@media (max-width:899px), (orientation:landscape) and (max-height:480px){
+  .key button.has-read .key-rest.opt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 /* prancha estreita: linhas de 40 px para a legenda não encostar no ombro (a área de toque continua com 44 px) */
 @container plate (max-width:345px){
   .key{right:4px}
-  .key button{position:relative;grid-template-columns:22px minmax(0,1fr);column-gap:6px;min-height:40px;padding:2px 3px}
+  .key button{position:relative;grid-template-columns:22px minmax(0,1fr);column-gap:5px;min-height:40px;padding:2px}
   .key button::after{content:"";position:absolute;inset:-2px 0}
   .key .num{width:22px;height:22px}
 }
@@ -118,11 +138,12 @@ h1{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .key button{grid-template-columns:27px minmax(0,1fr);column-gap:9px}
   .key .num{width:27px;height:27px;font-size:16px}
 }
-/* prancha pequena (celular de 320 px): os nomes quebram em duas linhas e a última linha pode encostar no ombro, então
-   cada nome ganha um véu branco. A legenda continua lá: sem ela os números do desenho não dizem nada. */
+/* prancha pequena (celular de 320 px): nomes de uma linha só ("Elevador", "Serrátil"; o nome inteiro continua lá
+   para o leitor de tela) e véu branco sempre, porque a legenda já chega perto do ombro. Ela continua lá: sem ela os
+   números do desenho não dizem nada. */
 @container plate (max-width:299px){
-  .key{top:2px;right:2px;width:min(52%,150px)}
-  .key button{background:var(--plate-veil)}
+  .key{top:2px;right:2px;width:min(56%,160px);background:var(--plate-veil)}
+  .key .key-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 /* prancha minúscula (celular pequeno deitado): nome nenhum cabe ao lado do desenho. Ficam os quatro números, que
    continuam sendo botões (o nome segue lá para o leitor de tela); os nomes estão na legenda completa. */
@@ -159,18 +180,21 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   background:var(--panel);color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;text-align:left;cursor:pointer}
 @media (hover:hover){ .chip:hover{border-color:var(--accent)} }
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.tog{gap:9px;padding-left:11px}
-/* o interruptor: trilho de 32 × 18 com o botão (um degradê radial) que corre da esquerda (desligado) para a direita */
-.tog::before{content:"";flex:none;width:32px;height:18px;border-radius:9px;
+.tog{gap:8px;padding-left:11px;padding-right:12px}
+/* o interruptor: trilho de 30 × 18 com o botão (um degradê radial) que corre da esquerda (desligado) para a direita */
+.tog::before{content:"";flex:none;width:30px;height:18px;border-radius:9px;
   background:radial-gradient(circle closest-side,var(--panel) 68%,transparent 76%) 0 50% / 18px 18px no-repeat var(--muted);transition:background-position .16s,background-color .16s}
 .tog[aria-pressed="true"]{background:var(--panel);border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
 .tog[aria-pressed="true"]::before{background-color:var(--accent);background-position:100% 50%}
-.keys{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:8px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}                 /* a 1ª coluna só com a largura do seu nome mais longo: sobra para "Cor: encurta e alonga" numa linha */
 .tint-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:15px;color:var(--muted)}
 .tint-key span{display:inline-flex;align-items:center;gap:7px}
 .tint-key i{width:16px;height:9px;border-radius:2px}
 .tint-key .r{background:var(--tint-red)} .tint-key .b{background:var(--tint-blue)}
+.note{margin:0;font-size:15px;line-height:1.4;color:var(--muted);max-width:56ch;text-wrap:pretty}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
+/* a frase viva do movimento: quem faz o quê. Reserva duas linhas para os controles não pularem quando ela muda. */
+.say{margin:0;min-height:2.8em;font-size:16px;line-height:1.4;color:var(--ink);max-width:56ch;text-wrap:pretty}
 
 /* controles deslizantes */
 .sliders{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:4px}
@@ -208,6 +232,12 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 .leg dl{margin:0 0 0 37px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px}
 .leg dt{font-size:15px;color:var(--muted);padding-top:1px}
 .leg dd{margin:0;max-width:52ch;text-wrap:pretty}
+.gl{color:var(--muted)}                                                                 /* a explicação, entre parênteses, de um termo do atlas */
+.lt-wide,.gloss{display:none}                                                           /* só com a legenda dentro da prancha (janela larga) */
+.gloss{margin:0;grid-template-columns:minmax(0,1fr);gap:10px}
+.gloss div{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.gloss dt{font-weight:600}
+.gloss dd{margin:0;color:var(--muted);max-width:52ch;text-wrap:pretty}
 
 /* rodapé */
 .foot{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
@@ -219,7 +249,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 .no3d .side :is(button,input){scroll-margin-top:16px}
 
 /* tablet em pé: a mesma coluna, mais estreita e centrada */
-@media (min-width:600px){ .page > :not(.plate-col){width:100%;max-width:640px;margin-inline:auto} .keys{grid-template-columns:repeat(2,minmax(0,1fr));max-width:430px} }
+@media (min-width:600px){ .page > :not(.plate-col){width:100%;max-width:640px;margin-inline:auto} .keys{grid-template-columns:auto auto;justify-content:start} }   /* onde sobra largura, cada chave com a largura do seu nome */
 /* coluna estreita (celular deitado): uma chave por linha, e o "ver só este" desce para baixo do nome do músculo */
 @container side (max-width:300px){
   .keys{grid-template-columns:minmax(0,1fr)}
@@ -232,7 +262,8 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 
 /* ------------------------------------------- computador (e celular deitado) */
 @media (min-width:900px), (min-width:600px) and (orientation:landscape) and (max-height:560px), (min-width:480px) and (min-aspect-ratio:3/2) and (max-height:400px){
-  .page{--pw:min(50vw,calc(86vh * 876 / 1200));grid-template-columns:var(--pw) minmax(0,540px);grid-template-rows:auto 1fr;justify-content:center;align-items:start;column-gap:44px;row-gap:22px;padding-block:22px 44px}
+  .page{--cols:2;--pw:min(50vw,calc(86vh * 876 / 1200));grid-template-columns:var(--pw) minmax(0,540px);grid-template-rows:auto 1fr;justify-content:center;align-items:start;column-gap:44px;row-gap:22px;padding-block:22px 44px}
+  #ev-canvas{touch-action:none}                                                         /* há uma coluna inteira para rolar: o arraste é todo do modelo */
   .page > :not(.plate-col){max-width:none;margin-inline:0}
   .plate-col{grid-column:1;grid-row:1 / span 2;top:calc(env(safe-area-inset-top,0px) + 22px);margin:0;padding:0;background:none}
   .plate-col::after{display:none}
@@ -255,6 +286,42 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .key{position:static;width:auto;padding:4px 4px 0 0}
 }
 @media (max-width:599px) and (min-aspect-ratio:3/2) and (max-height:400px){ .page{column-gap:22px} }   /* celular pequeno deitado */
+/* janela larga: a prancha vira a página do atlas — o desenho e, AO LADO dele no mesmo cartão branco, a legenda
+   numerada com origem (O:), inserção (I:) e ação (A:). Por cima do desenho esse texto não cabe legível. Na vista
+   original os 12% da direita do desenho são papel em branco: a coluna da legenda avança sobre eles (--ov), para ficar
+   perto do desenho como na referência. A legenda completa da coluna dá lugar às "palavras da legenda". */
+@media (min-width:1280px) and (min-height:780px){
+  .page{--kw:clamp(280px,23vw,340px);--ov:.12;
+    --pw:min(calc((100vw - var(--kw) - var(--gl) - var(--gr) - 40px - 400px) / (1 - var(--ov))),calc(86vh * 876 / 1200));
+    grid-template-columns:calc(var(--pw) * (1 - var(--ov)) + var(--kw)) minmax(0,540px);column-gap:40px}
+  .plate{display:grid;grid-template-columns:calc(var(--pw) * (1 - var(--ov))) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:start}
+  .plate.is-fail{display:block}
+  #ev-canvas{grid-row:1 / span 2;width:var(--pw);max-width:none}
+  .key{position:relative;top:auto;right:auto;z-index:1;width:auto;grid-column:2;grid-row:1 / span 2;align-content:start;gap:8px;padding:8px 12px 6px 4px;
+    max-height:calc(var(--pw) * 1200 / 876);overflow-y:auto;overscroll-behavior:contain}
+  .views{right:calc(var(--kw) + 10px)}                                                  /* no canto do desenho, não em cima da legenda */
+  .key button{position:relative;grid-template-columns:27px minmax(0,1fr);column-gap:9px;min-height:40px;padding:1px 6px}
+  .key button::after{content:"";position:absolute;inset:-2px 0}                          /* alvo de toque de 44 px */
+  .key .num{grid-row:1}
+  .key-name{font-size:18px;line-height:1.2}
+  /* aqui a leitura fica sempre à vista ("agora: repouso"), como na legenda completa: nada pula quando ela muda */
+  .key .key-now,.key .key-now[hidden]{display:block!important;font-size:14px;line-height:1.25}
+  .key-now:not(:empty)::before{content:"agora: ";color:var(--plate-muted)}
+  .key-oia{display:grid;gap:1px;margin:0 0 0 42px;font-size:14px;line-height:1.32;color:var(--plate-muted)}
+  .key-oia div{display:grid;grid-template-columns:2.3ch minmax(0,1fr)}                 /* recuo pendurado, como no atlas */
+  .key-oia dt{color:var(--plate-ink);font-weight:600}
+  .key-oia dd{margin:0;text-wrap:pretty}
+  .leg,.lt-narrow,.leg-intro{display:none}
+  .lt-wide{display:inline} .gloss{display:grid}
+  /* sem 3D a prancha só traz o aviso: a legenda completa volta para a coluna */
+  .no3d .leg{display:grid} .no3d .lt-narrow{display:inline} .no3d .leg-intro{display:block}
+  .no3d .lt-wide,.no3d .gloss{display:none}
+}
+/* janela larga e alta: sobra pé na coluna da legenda, e os botões de vista saem de cima do desenho */
+@media (min-width:1280px) and (min-height:860px){
+  .key{grid-row:1;max-height:calc(var(--pw) * 1200 / 876 - 62px)}
+  .views{position:static;z-index:1;grid-column:2;grid-row:2;justify-self:end;align-self:end;padding:8px 12px 12px}
+}
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{transition:none!important;animation:none!important} }
 </style>
 
@@ -262,7 +329,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   <header class="top">
     <p class="eyebrow">Escápula Viva</p>
     <h1>Prancha 3D</h1>
-    <p class="hint" id="ev-hint"><span class="touch">Arraste para girar. Dois dedos para aproximar. Toque duas vezes para voltar.</span><span class="mouse">Arraste para girar. Role para aproximar. Clique duas vezes para voltar.</span></p>
+    <p class="hint" id="ev-hint"><span class="touch">Arraste para os lados para girar. Dois dedos para aproximar. Toque duas vezes para voltar.</span><span class="mouse">Arraste para girar. Role para aproximar. Clique duas vezes para voltar.</span></p>
   </header>
 
   <div class="plate-col">
@@ -271,10 +338,22 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         aria-label="Prancha anatômica 3D: costas com a escápula, o elevador da escápula, os romboides e o serrátil anterior. Arraste para girar; no teclado, setas giram, mais e menos aproximam e zero volta à vista original."></canvas>
 
       <ol class="key" id="ev-key" aria-label="Músculos numerados na prancha">
-        <li><button type="button" id="ev-key-1" data-muscle="1" aria-pressed="false"><span class="num" aria-hidden="true">1</span><span class="key-name">Elevador da escápula</span><span class="key-now" id="ev-key-now-1" hidden></span></button></li>
-        <li><button type="button" id="ev-key-2" data-muscle="2" aria-pressed="false"><span class="num" aria-hidden="true">2</span><span class="key-name">Romboide menor</span><span class="key-now" id="ev-key-now-2" hidden></span></button></li>
-        <li><button type="button" id="ev-key-3" data-muscle="3" aria-pressed="false"><span class="num" aria-hidden="true">3</span><span class="key-name">Romboide maior</span><span class="key-now" id="ev-key-now-3" hidden></span></button></li>
-        <li><button type="button" id="ev-key-4" data-muscle="4" aria-pressed="false"><span class="num" aria-hidden="true">4</span><span class="key-name">Serrátil anterior</span><span class="key-now" id="ev-key-now-4" hidden></span></button></li>
+        <li><button type="button" id="ev-key-1" data-muscle="1" aria-pressed="false"><span class="num" aria-hidden="true">1</span><span class="key-name">Elevador<span class="key-rest opt"> da escápula</span></span><span class="key-now" id="ev-key-now-1" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Processos transversos de C1&nbsp;a&nbsp;C4.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Parte de cima da borda medial da escápula.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Eleva a escápula.</dd></div></dl></li>
+        <li><button type="button" id="ev-key-2" data-muscle="2" aria-pressed="false"><span class="num" aria-hidden="true">2</span><span class="key-name">Romboide menor</span><span class="key-now" id="ev-key-now-2" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Processos espinhosos de C7&nbsp;e&nbsp;T1, ligamento nucal.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Parte de cima da borda medial da escápula.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Aproxima a escápula da coluna (retração) e gira a escápula para baixo.</dd></div></dl></li>
+        <li><button type="button" id="ev-key-3" data-muscle="3" aria-pressed="false"><span class="num" aria-hidden="true">3</span><span class="key-name">Romboide maior</span><span class="key-now" id="ev-key-now-3" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Processos espinhosos de T2&nbsp;a&nbsp;T5.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Borda medial da escápula.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Aproxima a escápula da coluna (retração); abre o peito.</dd></div></dl></li>
+        <li><button type="button" id="ev-key-4" data-muscle="4" aria-pressed="false"><span class="num" aria-hidden="true">4</span><span class="key-name">Serrátil<span class="key-rest"> anterior</span></span><span class="key-now" id="ev-key-now-4" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Costelas 1&nbsp;a&nbsp;9.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Face da frente da escápula, junto à borda medial.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Leva a escápula para a frente sobre as costelas, segura a escápula ao empurrar e gira a escápula para o braço subir.</dd></div></dl></li>
       </ol>
 
       <button type="button" class="pill back-ref" id="ev-view-ref" hidden>Vista original</button>
@@ -299,9 +378,10 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip tog" id="ev-t-num" aria-pressed="true">Números</button>
         <button type="button" class="chip tog" id="ev-t-body" aria-pressed="true">Corpo</button>
         <button type="button" class="chip tog" id="ev-t-breath" aria-pressed="false">Respirar</button>
-        <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false">Encurta e alonga</button>
+        <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false">Cor: encurta e alonga</button>
       </div>
       <p class="tint-key" id="ev-tint-key" hidden><span><i class="r"></i>vermelho: encurta</span><span><i class="b"></i>azul: alonga</span></p>
+      <p class="note" id="ev-tint-note">Em geral, quem encurta está puxando a escápula; quem alonga está sendo esticado.</p>
     </section>
 
     <section class="sec" id="ev-sec-move" aria-labelledby="ev-move-h">
@@ -313,6 +393,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip" id="ev-p-push" data-preset="push" aria-pressed="false">Empurrar à frente</button>
         <button type="button" class="chip" id="ev-p-raise" data-preset="raise" aria-pressed="false">Braço para cima</button>
       </div>
+      <p class="say" id="ev-move-say" role="status">Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.</p>
       <div class="sliders">
         <div class="sl">
           <label for="ev-elev">Subir e descer</label><output id="ev-elev-out" for="ev-elev">repouso</output>
@@ -333,21 +414,33 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
     </section>
 
     <section class="sec" id="ev-sec-leg" aria-labelledby="ev-leg-h">
-      <h2 id="ev-leg-h">Legenda</h2>
+      <h2 id="ev-leg-h"><span class="lt-narrow">Legenda</span><span class="lt-wide">Palavras da legenda</span></h2>
+      <p class="note leg-intro">Origem: onde o músculo nasce, o ponto mais fixo. Inserção: onde ele prende e puxa. C são as vértebras do pescoço; T, as do tórax.</p>
+      <dl class="gloss" id="ev-gloss">
+        <div><dt>Origem (O:) e inserção (I:)</dt><dd>A origem é onde o músculo nasce, o ponto mais fixo. A inserção é onde ele prende e puxa.</dd></div>
+        <div><dt>Ação (A:)</dt><dd>O que acontece quando o músculo encurta. Clique num nome da prancha para ver só aquele músculo.</dd></div>
+        <div><dt>C1 a C7, T1 a T12</dt><dd>As vértebras do pescoço (C) e as do tórax (T), contadas de cima para baixo.</dd></div>
+        <div><dt>Processos transversos</dt><dd>As pontas laterais das vértebras.</dd></div>
+        <div><dt>Processos espinhosos</dt><dd>As pontas que se sentem no meio das costas.</dd></div>
+        <div><dt>Ligamento nucal</dt><dd>A faixa firme no meio da nuca.</dd></div>
+        <div><dt>Borda medial</dt><dd>A beirada da escápula voltada para a coluna.</dd></div>
+        <div><dt>Retração</dt><dd>As escápulas se aproximam da coluna, uma da outra.</dd></div>
+        <div><dt>Girar para baixo</dt><dd>O encaixe do ombro aponta para baixo, o contrário de erguer o braço.</dd></div>
+      </dl>
       <ol class="leg" id="ev-leg">
         <li class="leg-item">
           <button type="button" class="leg-head" id="ev-leg-1" data-muscle="1" aria-pressed="false"><span class="num" aria-hidden="true">1</span><span class="leg-name">Elevador da escápula</span><span class="leg-act">ver só este</span></button>
           <p class="leg-now" id="ev-now-1">agora: <b>em repouso</b></p>
-          <dl><dt>Origem</dt><dd>Processos transversos de C1&nbsp;a&nbsp;C4.</dd>
-            <dt>Inserção</dt><dd>Parte de cima da borda medial da escápula.</dd>
+          <dl><dt>Origem</dt><dd>Processos transversos <span class="gl">(as pontas laterais das vértebras)</span> de C1&nbsp;a&nbsp;C4.</dd>
+            <dt>Inserção</dt><dd>Parte de cima da borda medial da escápula <span class="gl">(a beirada voltada para a coluna)</span>.</dd>
             <dt>Ação</dt><dd>Eleva a escápula.</dd></dl>
         </li>
         <li class="leg-item">
           <button type="button" class="leg-head" id="ev-leg-2" data-muscle="2" aria-pressed="false"><span class="num" aria-hidden="true">2</span><span class="leg-name">Romboide menor</span><span class="leg-act">ver só este</span></button>
           <p class="leg-now" id="ev-now-2">agora: <b>em repouso</b></p>
-          <dl><dt>Origem</dt><dd>Processos espinhosos de C7&nbsp;e&nbsp;T1 e ligamento nucal.</dd>
+          <dl><dt>Origem</dt><dd>Processos espinhosos <span class="gl">(as pontas que se sentem no meio das costas)</span> de C7&nbsp;e&nbsp;T1 e ligamento nucal <span class="gl">(a faixa firme no meio da nuca)</span>.</dd>
             <dt>Inserção</dt><dd>Parte de cima da borda medial da escápula.</dd>
-            <dt>Ação</dt><dd>Aproxima a escápula da coluna (retração) e gira a escápula para baixo.</dd></dl>
+            <dt>Ação</dt><dd>Aproxima a escápula da coluna (retração) e gira a escápula para baixo <span class="gl">(o encaixe do ombro aponta para baixo, o contrário de erguer o braço)</span>.</dd></dl>
         </li>
         <li class="leg-item">
           <button type="button" class="leg-head" id="ev-leg-3" data-muscle="3" aria-pressed="false"><span class="num" aria-hidden="true">3</span><span class="leg-name">Romboide maior</span><span class="leg-act">ver só este</span></button>

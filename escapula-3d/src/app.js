@@ -8,6 +8,20 @@
    Extras: EVAPP.setBreathing(bool) · setMarkers(bool) · setTint(bool) · invalidate() ·
            EVAPP.cameras (vistas nomeadas) · EVAPP.three {renderer, scene, camera}
            window.EV_QUALITY (0.3..1), se definido ANTES deste script, força ctx.quality (para testar o celular)
+   Acréscimos da rodada de acabamento (o que já existia continua igual quando eles não são usados):
+     Câmera  · o arraste gira em torno do EIXO DO CORPO (a coluna fica no mesmo lugar da tela), não do alvo
+             · EVAPP.orbit(daz, del) — o mesmo giro, em graus, para teclado e botões · EVAPP.zoom(k)
+             · EVAPP.setCamera(c, {animate: ms | true, done?: fn}) — vai até lá em transição suave
+             · EVAPP.onCamera(fn) → fn(câmera, origem) a cada mudança ('drag', 'pinch', 'wheel', 'orbit', 'zoom',
+               'set', 'anim'); devolve a função que cancela. Não avisa durante shot().
+             · EVAPP.getCamera().target é "vivo": acompanha az/el/roll do objeto devolvido (ver a função)
+             · pinça: aproxima em torno do ponto entre os dedos e o arrasta junto; duplo clique volta em transição
+             · touch-action: o app só impõe `none` se o CSS da página não tiver escolhido outro valor
+     Números · EVAPP.setMarkerSize({frac, minPx[, maxPx]} | null) — disco com tamanho fixo NA TELA
+             · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
+     Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
+     Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
+     stats() · o pré-passo de profundidade do corpo translúcido não soma triângulos duas vezes
    Sem WebGL: EVAPP.errors recebe 'webgl: …', `ready` resolve e todos os métodos existem como no-op.
    ============================================================================ */
 (() => {
@@ -29,10 +43,14 @@ const CAMS = {
   top:   {az: 0, el: 89, dist: 150, target: [0, 36, -2], fov: 28}
 };
 
+/* cores da tinta de encurtado/alongado, em sRGB, como aparecem sobre o músculo à meia-luz (EVAPP.tintColors):
+   short/long = tinta plena (|strain| ≥ 20%); shortSoft/longSoft = tinta leve (3%) */
+const TINT_HEX = {short: '#a81c2e', long: '#2f60cc', shortSoft: '#c8402f', longSoft: '#8aa2cf'};
+
 const APP = window.EVAPP = {
   timings: {}, errors: [], parts: {}, cameras: CAMS,
   state: {elev: 0, retr: 0, rot: 0, breath: 0},
-  quality: 1
+  quality: 1, tintColors: TINT_HEX
 };
 let resolveReady; APP.ready = new Promise(ok => { resolveReady = ok; });
 
@@ -51,7 +69,8 @@ try {
 } catch (e) {
   APP.errors.push('webgl: ' + (e && e.message || e));
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
-  for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate']) APP[k] = () => {};
+  for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom']) APP[k] = () => {};
+  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0];
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
   APP.markers = []; APP.breathing = false; APP.three = null; APP.noWebGL = true;
@@ -60,14 +79,14 @@ try {
 }
 renderer.outputEncoding = T.sRGBEncoding;
 /* Curva de tons própria (THREE.CustomToneMapping): linear até o joelho K e, dali em diante, um ombro exponencial
-   que tende a 1 sem nunca chegar — o marfim iluminado fica quase branco sem estourar no fundo da prancha e o
-   meio-tom sai como o material o definiu (cada EV.mats traz o seu ganho e a sua compressão; o ACES acinzentava
-   o osso). */
+   que tende a 1 sem nunca chegar — o meio-tom sai como o material o definiu (cada EV.mats traz o seu ganho; o ACES
+   acinzentava o osso) e o osso iluminado chega ao branco de verdade (#fe nas cristas) sem degrau: com K = 0,80 a
+   lâmina da escápula (≈0,9 linear) fica em #f1 e só o que passa de ~1,1 encosta no branco do fundo. */
 const TONE_STUB = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 if (T.ShaderChunk.tonemapping_pars_fragment.indexOf(TONE_STUB) >= 0){
   T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace(TONE_STUB, [
     'vec3 CustomToneMapping( vec3 color ) {',
-    '  const float K = 0.55;',
+    '  const float K = 0.80;',
     '  color = max(color * toneMappingExposure, vec3(0.0));',
     '  vec3 ombro = K + (1.0 - K) * (1.0 - exp(-(color - K) / (1.0 - K)));',
     '  return mix(color, ombro, step(vec3(K), color));',
@@ -84,29 +103,65 @@ const camera = new T.PerspectiveCamera(28, 876 / 1200, 5, 900);
 APP.three = {renderer, scene, camera};
 
 /* ---------------------------------------------------------------------- luzes
-   Estúdio suave, como na referência: luz principal de cima e um pouco da ESQUERDA da câmera, com sombra de
-   contato macia; céu claro e chão bege amplos; um preenchimento fraco vindo da própria câmera e outro lateral,
-   pela esquerda. As intensidades somam o mesmo que antes sobre uma superfície de frente para a câmera — o corpo
-   fantasma (que não passa pela curva de tons) depende delas. O que dá o aspecto de atlas (o que olha para baixo
-   esfria, o lado de dentro do gradil escurece, o brilho largo de porcelana, o traço de contorno) é feito nos
-   materiais (EV.mats, em core.js). O conjunto gira com o azimute da câmera, para a luz acompanhar quem olha. */
+   Estúdio suave, como na referência: luz principal ALTA (~56° de elevação) e um pouco à DIREITA de quem olha —
+   o que olha para cima (crista da espinha da escápula, acrômio, alto das costelas) é o mais claro, a espinha
+   projeta sombra macia na lâmina, o crânio e o pescoço sombreiam o elevador de trás e o lado esquerdo fica na
+   penumbra. A principal é NEUTRA e o ambiente é amplo e QUENTE (céu marfim, chão claro e amarelado — o estúdio é
+   branco: as faces de baixo não escurecem muito): o que está na luz sai branco e as sombras saem oliva, como na
+   prancha; o lilás das faces de baixo vem do material. Dois preenchimentos mínimos, da câmera e pela esquerda.
+   O corpo translúcido tem luz própria (não depende destas). O que dá o aspecto de atlas (o que olha para baixo
+   esfria, o lado de dentro do gradil escurece, o branco de porcelana das cristas, o lado sem luz oliva, a sombra
+   larga, o traço de contorno) é feito nos materiais (EV.mats, em core.js). O conjunto gira com o azimute da
+   câmera, para a luz acompanhar quem olha. */
 const rig = new T.Group(); scene.add(rig);
-const hemi = new T.HemisphereLight(new T.Color(1.0, 0.99, 0.96), new T.Color(0.60, 0.57, 0.52), 0.50); scene.add(hemi);
-const key = new T.DirectionalLight(new T.Color(1.0, 0.96, 0.88), 0.95);
-key.position.set(-30, 96, 110); key.castShadow = true;
-/* mapa de sombra PEQUENO de propósito: com o filtro PCF suave cada texel (~0,15 cm) vira penumbra — a sombra de
-   contato sai macia, de estúdio (nunca dura nem preta), e custa menos que o mapa de 2048² */
-const SM = APP.quality < 1 ? 512 : 640;
+const hemi = new T.HemisphereLight(new T.Color(0.93, 0.91, 0.84), new T.Color(0.95, 0.88, 0.70), 0.36); scene.add(hemi);
+const key = new T.DirectionalLight(new T.Color(1.0, 0.99, 1.0), 1.0);
+key.position.set(32, 172, 86); key.castShadow = true;
+/* A penumbra larga (~1,6 cm) é feita no material (evShadow, em core.js): `shadow.radius` é a distância entre as
+   amostras em texels do mapa (a penumbra mede 3 × radius texels), a mesma em centímetros no computador (1024²) e
+   no celular (512²). A caixa da sombra cobre 92 cm de largura. */
+const SM = APP.quality < 1 ? 512 : 1024;
 key.shadow.mapSize.set(SM, SM);
 const sc = key.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 52; sc.bottom = -52; sc.near = 20; sc.far = 360;
-key.shadow.bias = -0.0005; key.shadow.normalBias = 0.16;
-const fill = new T.DirectionalLight(new T.Color(1.0, 0.98, 0.96), 0.10); fill.position.set(8, 12, 120);     // da própria câmera
-const back = new T.DirectionalLight(new T.Color(1.0, 0.97, 0.92), 0.14); back.position.set(-112, 26, 38);   // lateral esquerda: abre o lado que a principal não alcança
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.16; key.shadow.radius = 1.6 / 3 / (92 / SM);
+const fill = new T.DirectionalLight(new T.Color(1.0, 0.98, 0.96), 0.05); fill.position.set(8, 12, 120);     // da própria câmera
+const back = new T.DirectionalLight(new T.Color(1.0, 0.97, 0.92), 0.03); back.position.set(-112, 26, 38);   // lateral esquerda, quase nada: o lado sem luz do OSSO é aberto no material (`side`)
 for (const l of [key, fill, back]){ l.target.position.set(0, 32, 0); rig.add(l); rig.add(l.target); }
 rig.position.set(0, 0, 0);
 
-/* --------------------------------------------------------------------- câmera */
+/* --------------------------------------------------------------------- câmera
+   cam: azimute / elevação / distância em torno de `target`, mais o giro (roll).
+   ÓRBITA EM TORNO DO EIXO DO CORPO: girar (arraste, EVAPP.orbit, setas) move a câmera E o alvo juntos, como um
+   corpo rígido, em torno de um pivô no eixo do corpo (x = 0, z = 0, na altura do alvo). O pivô fica parado na tela:
+   a coluna não sai do lugar, venha a vista de onde vier. (Na 'ref' o alvo está 14 cm fora do eixo, sobre o ombro
+   direito, para a legenda caber ao lado; girar em torno DELE fazia o modelo varrer a prancha de um lado ao outro.)
+   `piv` guarda a altura do pivô e o deslocamento do alvo na base da câmera (direita, cima, para trás); quem mexe
+   no alvo por fora da órbita (setCamera, zoom no ponteiro) chama syncPiv(). */
 const cam = {az: 0, el: 0, dist: 100, target: new T.Vector3(), fov: 28, roll: 0};
+const piv = {y: 0, d: 0, h: 0, f: 0};
+const EL_MIN = -35, EL_MAX = 89, D_MIN = 35, D_MAX = 420;
+const _bR = new T.Vector3(), _bU = new T.Vector3(), _bC = new T.Vector3();
+/* base da câmera só pelos ângulos — a mesma que lookAt + rotateZ produzem em applyCam */
+function camBasis(az, el, roll){
+  const a = az * DEG, e = el * DEG, ro = (roll || 0) * DEG, sa = Math.sin(a), ca = Math.cos(a), se = Math.sin(e), ce = Math.cos(e), sr = Math.sin(ro), cr = Math.cos(ro);
+  const ux = -se * sa, uy = ce, uz = -se * ca;                      // "cima" sem giro = (para trás) × (direita)
+  _bC.set(sa * ce, se, ca * ce);
+  _bR.set(ca * cr + ux * sr, uy * sr, -sa * cr + uz * sr);
+  _bU.set(-ca * sr + ux * cr, uy * cr, sa * sr + uz * cr);
+}
+function syncPiv(){
+  camBasis(cam.az, cam.el, cam.roll);
+  const x = cam.target.x, z = cam.target.z;
+  piv.y = cam.target.y;
+  piv.d = x * _bR.x + z * _bR.z; piv.h = x * _bU.x + z * _bU.z; piv.f = x * _bC.x + z * _bC.z;
+}
+/* alvo que deixa o pivô `p` no mesmo ponto da tela com outros ângulos (escreve em `out`: Vector3 ou array) */
+function pivTarget(p, az, el, roll, out){
+  camBasis(az, el, roll);
+  const x = p.d * _bR.x + p.h * _bU.x + p.f * _bC.x, y = p.y + p.d * _bR.y + p.h * _bU.y + p.f * _bC.y, z = p.d * _bR.z + p.h * _bU.z + p.f * _bC.z;
+  if (out.isVector3) out.set(x, y, z); else { out[0] = x; out[1] = y; out[2] = z; }
+  return out;
+}
 function camFrom(c){
   if (typeof c === 'string'){ if (!CAMS[c]) throw new Error('EVAPP: câmera desconhecida ' + c); c = CAMS[c]; }
   return c || {};
@@ -119,10 +174,10 @@ function applyCam(){
   camera.fov = cam.fov; camera.near = Math.max(2, cam.dist * 0.08); camera.far = cam.dist + 500;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   rig.rotation.y = a; rig.updateMatrixWorld(true);
+  faceMarkers();
 }
-APP.setCamera = c => {
-  const nomeada = typeof c === 'string';
-  c = camFrom(c);
+/* aplica já (sem transição) uma câmera nomeada ou um objeto parcial */
+function setCamNow(c, nomeada){
   /* roll: vale o declarado; uma vista nomeada ou um objeto que define a direção (az/el) sem roll sai reto —
      assim {az, el, dist, target, fov} dá a mesma imagem aqui e em shot(), venha de que vista vier */
   if (c.roll !== undefined) cam.roll = c.roll;
@@ -131,26 +186,133 @@ APP.setCamera = c => {
   if (c.el !== undefined) cam.el = c.el;
   if (c.dist !== undefined) cam.dist = c.dist;
   if (c.fov !== undefined) cam.fov = c.fov;
-  if (c.target) cam.target.set(c.target[0], c.target[1], c.target[2]);
+  const t = c.target;                                               // lido DEPOIS dos ângulos (ver getCamera: alvo vivo)
+  if (t) cam.target.set(t[0], t[1], t[2]);
+  syncPiv(); applyCam(); invalidate();
+}
+/* gira em torno do eixo do corpo: daz/del em graus; rollK multiplica o giro (a câmera se endireita ao girar) */
+function orbitBy(daz, del, rollK){
+  cam.az += daz; cam.el = EV.clamp(cam.el + del, EL_MIN, EL_MAX);
+  cam.roll *= rollK; if (Math.abs(cam.roll) < 0.02) cam.roll = 0;
+  pivTarget(piv, cam.az, cam.el, cam.roll, cam.target);
   applyCam(); invalidate();
-};
-APP.getCamera = () => ({az: cam.az, el: cam.el, dist: cam.dist, fov: cam.fov, roll: cam.roll, target: cam.target.toArray()});
+}
 
-/* ---------------------------------------------------------- tamanho da tela */
-let pixelRatio = 1;
+/* ouvintes de câmera: EVAPP.onCamera(fn) → fn(câmera, origem) a cada mudança; devolve a função que cancela.
+   O objeto `câmera` é sempre o mesmo, reescrito a cada aviso (copie o que for guardar). */
+const camListeners = [], camEvt = {az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]};
+let camQuiet = 0, camTelling = false;
+function camChanged(origem){
+  if (camQuiet || camTelling || !camListeners.length) return;
+  camTelling = true;
+  for (let i = 0; i < camListeners.length; i++){
+    camEvt.az = cam.az; camEvt.el = cam.el; camEvt.dist = cam.dist; camEvt.fov = cam.fov; camEvt.roll = cam.roll; cam.target.toArray(camEvt.target);
+    try { camListeners[i](camEvt, origem); } catch (e) { /* um ouvinte com erro não derruba a câmera */ }
+  }
+  camTelling = false;
+}
+APP.onCamera = fn => {
+  if (typeof fn !== 'function') return () => {};
+  camListeners.push(fn);
+  return () => { const i = camListeners.indexOf(fn); if (i >= 0) camListeners.splice(i, 1); };
+};
+
+/* transição de câmera (EVAPP.setCamera(c, {animate: ms})): interpola ângulos (azimute pelo caminho curto), lente,
+   TAMANHO aparente (a distância sai dele e do fov, para o modelo não "respirar" no caminho), o pivô e o
+   deslocamento do alvo na tela — a coluna desliza em linha reta de onde está para onde vai ficar. */
+let camAnim = null;
+const voltaAz = d => ((d % 360) + 540) % 360 - 180;
+const camPose = () => ({az: cam.az, el: cam.el, roll: cam.roll, fov: cam.fov, dist: cam.dist, size: cam.dist * Math.tan(cam.fov * DEG / 2),
+  y: piv.y, d: piv.d, h: piv.h, f: piv.f, target: cam.target.toArray()});
+function camRestore(p){
+  cam.az = p.az; cam.el = p.el; cam.roll = p.roll; cam.fov = p.fov; cam.dist = p.dist; cam.target.set(p.target[0], p.target[1], p.target[2]);
+  piv.y = p.y; piv.d = p.d; piv.h = p.h; piv.f = p.f;
+}
+function stopCamAnim(){ camAnim = null; }
+function stepCamAnim(t){
+  const A = camAnim, a = A.a, b = A.b, k = EV.clamp((t - A.t0) / A.ms, 0, 1);
+  if (k >= 1){ camAnim = null; camRestore(b); applyCam(); invalidate(); camChanged('anim'); if (A.done) A.done(); return; }
+  const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;
+  cam.az = a.az + A.daz * e; cam.el = EV.lerp(a.el, b.el, e); cam.roll = EV.lerp(a.roll, b.roll, e); cam.fov = EV.lerp(a.fov, b.fov, e);
+  cam.dist = a.size * Math.pow(b.size / a.size, e) / Math.tan(cam.fov * DEG / 2);
+  piv.y = EV.lerp(a.y, b.y, e); piv.d = EV.lerp(a.d, b.d, e); piv.h = EV.lerp(a.h, b.h, e); piv.f = EV.lerp(a.f, b.f, e);
+  pivTarget(piv, cam.az, cam.el, cam.roll, cam.target);
+  applyCam(); invalidate(); camChanged('anim');
+}
+/* EVAPP.setCamera(c[, {animate: ms | true}]): c = nome de vista ou {az, el, dist, target, fov, roll} (parcial). */
+APP.setCamera = (c, opts) => {
+  const nomeada = typeof c === 'string';
+  c = camFrom(c);
+  let ms = opts && opts.animate ? (opts.animate === true ? 650 : Number(opts.animate) || 0) : 0;
+  if (camQuiet) ms = 0;                                             // dentro de shot(): sempre imediato
+  stopCamAnim();
+  if (ms > 0){
+    const a = camPose();
+    setCamNow(c, nomeada);                                          // resolve o destino…
+    const b = camPose();
+    camRestore(a); applyCam();                                      // …e volta ao ponto de partida
+    camAnim = {a, b, daz: voltaAz(b.az - a.az), t0: now(), ms, done: opts && typeof opts.done === 'function' ? opts.done : null};
+    invalidate(); return;
+  }
+  setCamNow(c, nomeada); camChanged('set');
+};
+/* EVAPP.orbit(daz, del): gira em torno do eixo do corpo (graus; daz > 0 leva a câmera para a direita do corpo).
+   EVAPP.zoom(k): multiplica a distância (k < 1 aproxima), dentro dos limites do arraste. */
+APP.orbit = (daz, del) => { stopCamAnim(); orbitBy(Number(daz) || 0, Number(del) || 0, 0.6); camChanged('orbit'); };
+APP.zoom = k => { stopCamAnim(); cam.dist = EV.clamp(cam.dist * (Number(k) > 0 ? Number(k) : 1), D_MIN, D_MAX); applyCam(); invalidate(); camChanged('zoom'); };
+/* EVAPP.getCamera(): cópia da câmera. O campo `target` é VIVO: enquanto ninguém o sobrescrever, ele acompanha os
+   ângulos do próprio objeto — quem faz `c = getCamera(); c.az += 6; setCamera(c)` (as setas do teclado) gira em
+   torno do eixo do corpo, como o arraste, e não em torno do alvo. Lido sem mexer nos ângulos, é o alvo atual. */
+APP.getCamera = () => {
+  const o = {az: cam.az, el: cam.el, dist: cam.dist, fov: cam.fov, roll: cam.roll};
+  const p = {y: piv.y, d: piv.d, h: piv.h, f: piv.f};
+  let az = cam.az, el = cam.el, roll = cam.roll, val = cam.target.toArray();
+  Object.defineProperty(o, 'target', {enumerable: true, configurable: true,
+    get(){
+      const r = o.roll || 0;
+      if (o.az !== az || o.el !== el || r !== roll){
+        if (isFinite(o.az) && isFinite(o.el) && isFinite(r)) val = pivTarget(p, o.az, o.el, r, [0, 0, 0]);
+        az = o.az; el = o.el; roll = r;
+      }
+      return val;
+    },
+    set(v){ Object.defineProperty(o, 'target', {value: v, writable: true, enumerable: true, configurable: true}); }});
+  return o;
+};
+
+/* ---------------------------------------------------------- tamanho da tela
+   viewW × viewH: tamanho lógico da imagem (pixels de CSS); pixelRatio: densidade do buffer em uso.
+   Densidade em dois tempos (o desenho é sob demanda): PARADO, o quadro sai na densidade cheia — até 2,5× e até
+   PX_MAX pixels de buffer —, para contornos, fibras e números ficarem tão nítidos quanto o texto da página num
+   celular de DPR 3; EM MOVIMENTO (quadros seguidos: arraste, transição, respiração) cai para a econômica (1,5× em
+   celular e tablet, 2× no computador) e volta à cheia ~170 ms depois do último quadro. A troca redimensiona o
+   buffer e desenha no mesmo quadro, então não pisca. */
+let pixelRatio = 1, prFull = 1, prMove = 1, viewW = 876, viewH = 1200, lastDrawT = -1e9, settleId = 0;
+const PX_MAX = APP.quality < 1 ? 3.2e6 : 4.6e6, _sz = new T.Vector2();
 /* espessura do traço de contorno dos materiais (EV.mats.look.px), proporcional à altura do canvas em pixels reais:
    1,3 px na prancha de 1200 px de altura; nunca abaixo de 0,9 px, para não sumir em telas pequenas */
 function setLine(hpx){ if (EV.mats && EV.mats.look && EV.mats.look.px) EV.mats.look.px.value = Math.max(0.9, 1.3 * hpx / 1200); }
+function setDensity(pr){ if (pr === pixelRatio) return; pixelRatio = pr; renderer.setPixelRatio(pr); setLine(viewH * pr); }
 function fit(){
   const w = Math.max(2, canvas.clientWidth || 876), h = Math.max(2, canvas.clientHeight || Math.round(w * 1200 / 876));
-  pixelRatio = Math.min(window.devicePixelRatio || 1, APP.quality < 1 ? 1.5 : 2);
-  renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix(); setLine(h * pixelRatio); invalidate();
+  const dpr = window.devicePixelRatio || 1;
+  const emMov = pixelRatio < prFull;                                // estava na densidade econômica: continua nela até assentar
+  prFull = Math.min(dpr, 2.5, Math.max(1, Math.sqrt(PX_MAX / (w * h))));
+  prMove = Math.min(prFull, APP.quality < 1 ? 1.5 : 2);
+  viewW = w; viewH = h;
+  setDensity(emMov ? prMove : prFull);
+  if (pixelRatio < prFull && !settleId) settleId = setTimeout(settle, 170);
+  renderer.getSize(_sz); if (_sz.x !== w || _sz.y !== h) renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); setLine(h * pixelRatio); fitMarkerDepth(); faceMarkers(); invalidate();
 }
 
-/* -------------------------------------------------------------------- estado */
-let dirty = true;
-function invalidate(){ dirty = true; }
+/* -------------------------------------------------------------------- estado
+   Desenho sob demanda: invalidate() pede UM quadro; sem mudança não há laço rodando. */
+let dirty = true, rafId = 0, inFrame = false, lastAskT = -1e9;
+function invalidate(){
+  if (!dirty){ dirty = true; lastAskT = now(); }                     // hora do primeiro pedido depois do último desenho
+  if (!rafId && !inFrame) rafId = requestAnimationFrame(frame);
+}
 APP.invalidate = invalidate;
 const order = [];                                           // nomes das peças, na ordem de construção
 const updErr = {};
@@ -170,90 +332,221 @@ APP.setVisible = o => {
   placeMarkers(); invalidate();
 };
 
-/* tinge os músculos pelo alongamento: vermelho = encurtado, azul = esticado.
-   Materiais de EV.mats (têm userData.evTint) recebem a tinta MISTURADA no shader — o azul aparece azul mesmo sobre
-   a textura laranja. Outros materiais: emissive na cor da tinta + cor de base esmaecida. */
+/* tinge os músculos pelo alongamento das fibras (strain): carmim = encurtado, azul = alongado.
+   Materiais de EV.mats (têm userData.evTint) trocam de COR no shader conservando o claro-escuro (as fibras, as
+   sombras e o contorno continuam por baixo; a faixa de tendão, creme, fica sem tinta). Outros materiais: emissive
+   na cor da tinta + cor de base esmaecida.
+   A rampa nunca passa pelo roxo. Há duas coisas separadas: a QUANTIDADE de tinta, que entra depressa (nada até
+   1,5% — a respiração sozinha não tinge —, toda a 3%), e o TOM, que vai de um matiz claro (3%) ao profundo (20%
+   ou mais). Encurtando: laranja → vermelho-tomate → carmim. Alongando: o laranja primeiro perde a cor (cinza frio)
+   e só então entra o azul, de azul-acinzentado a azul forte; laranja e azul nunca se misturam direto (daria vinho). */
 let tintOn = false;
-/* o vermelho é um carmim (puxado para o magenta): um vermelho-alaranjado mal se distinguia do laranja do músculo */
-const TINT_RED = [0.88, 0.02, 0.085, 0.72], TINT_BLUE = [0.03, 0.20, 1.0, 0.80];          // r, g, b lineares + mistura máxima
-const _c0 = new T.Color();
+const _lin = h => { const c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
+const TINT_R0 = _lin(TINT_HEX.shortSoft), TINT_R1 = _lin(TINT_HEX.short), TINT_B0 = _lin(TINT_HEX.longSoft), TINT_B1 = _lin(TINT_HEX.long);
+const TINT_N = _lin('#86a3a6');                                                            // cinza frio da passagem laranja → azul
+const TINT_MAX = 0.97, TINT_S0 = 0.015, TINT_S1 = 0.03, TINT_S2 = 0.20;
+const _tint = [0, 0, 0, 0], _c0 = new T.Color();
+/* strain s (−1..1) → [r, g, b lineares, quantidade 0..1]. Devolve sempre o MESMO array (sem alocar). */
+function tintFor(s){
+  const a = Math.abs(s), deep = EV.smoothstep(TINT_S1, TINT_S2, a), lo = s < 0 ? TINT_R0 : TINT_B0, hi = s < 0 ? TINT_R1 : TINT_B1;
+  const n = s < 0 ? 0 : 1 - EV.smoothstep(TINT_S0 * 1.2, TINT_S1 * 1.07, a);              // quanto de cinza frio (só no alongamento)
+  for (let i = 0; i < 3; i++){ const c = lo[i] + (hi[i] - lo[i]) * deep; _tint[i] = c + (TINT_N[i] - c) * n; }
+  _tint[3] = TINT_MAX * EV.smoothstep(TINT_S0, TINT_S1, a);
+  return _tint;
+}
 function applyTint(){
   for (const n of order){
     const p = APP.parts[n]; if (!p || !p.tint) continue;
     let s = 0; if (tintOn && p.strain){ try { s = p.strain(APP.state) || 0; } catch (e) { s = 0; } }
-    const k = EV.clamp(Math.abs(s) / 0.22, 0, 1), c = s < 0 ? TINT_RED : TINT_BLUE;
+    const c = tintFor(isFinite(s) ? s : 0), k = c[3];
     for (const m of p.tint){
       if (!m) continue;
       const u = m.userData && m.userData.evTint;
-      if (u && u.value && u.value.isVector4){ u.value.set(c[0], c[1], c[2], k * c[3]); continue; }
+      if (u && u.value && u.value.isVector4){ u.value.set(c[0], c[1], c[2], k); continue; }
       if (!m.color) continue;
       const ud = m.userData || (m.userData = {});
       if (!ud.evBase) ud.evBase = {color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null};
-      m.color.copy(ud.evBase.color).multiplyScalar(1 - 0.55 * k);
-      if (m.emissive) m.emissive.copy(ud.evBase.emissive).lerp(_c0.setRGB(c[0] * 0.5, c[1] * 0.5, c[2] * 0.5), k);
+      m.color.copy(ud.evBase.color).multiplyScalar(1 - 0.7 * k);
+      if (m.emissive) m.emissive.copy(ud.evBase.emissive).lerp(_c0.setRGB(c[0] * 0.7, c[1] * 0.7, c[2] * 0.7), k);
     }
   }
 }
 APP.setTint = on => { tintOn = !!on; applyTint(); invalidate(); };
+APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a rampa, para testes e legendas
 
 /* ------------------------------------------------------- marcadores numerados
-   Como na prancha: disco cinza-azulado escuro (#4a4f57, ~95% opaco) com o número em branco, sem contorno claro.
-   O sprite mede 1,5 cm (o disco ocupa 87,5% dele: ~2,4% da largura da prancha na vista ref; a interface pode
-   aumentá-lo em telas pequenas). A textura tem 256 px com mipmaps, para ficar nítida em telas de alta densidade. */
+   Como na prancha: disco cinza-azulado escuro um pouco translúcido (o músculo aparece através dele), de borda
+   macia, com o algarismo branco e leve. O sprite mede 1,5 cm (o disco ocupa 96% dele: ~2,6% da largura da prancha
+   na vista ref) enquanto ninguém chamar EVAPP.setMarkerSize. A textura tem 256 px com mipmaps.
+   TAMANHO NA TELA — EVAPP.setMarkerSize({frac, minPx[, maxPx]}): o DISCO passa a medir max(minPx, frac × largura do
+   canvas) pixels de CSS, seja qual for a distância da câmera (refeito a cada mudança de câmera, de estado e de
+   tamanho; shot() usa a largura pedida). setMarkerSize(null) volta aos 1,5 cm. EVAPP.markerSizeManaged = true
+   avisa a interface de que este app sabe fazer isso (ela não precisa mexer em sprite.scale).
+   SOME O QUE NÃO SE VÊ — o número se apaga, com passagem suave, quando o ponto do músculo que ele marca não está
+   à vista: (1) de costas: a normal para fora do tronco naquele ponto aponta para longe da câmera; (2) encoberto:
+   uma passada extra e pequena grava a profundidade da cena (sem o corpo translúcido) numa textura, e o próprio
+   sprite a consulta em 9 pontos em volta do seu centro — o que estiver mais de MK_GAP cm à frente da âncora
+   encobre; e se ali não houver superfície nenhuma até MK_FAR cm atrás dela (a âncora ficou de perfil, solta sobre
+   o fundo), também não há músculo à vista para marcar. Tudo na GPU, sem ler pixels; o teste de profundidade comum
+   do sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a
+   interface (as duas coisas se multiplicam). */
 const markers = new T.Group(); markers.visible = false; scene.add(markers);
 const markerList = [];
+const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_FAR = 6;
+let mkSize = null;                                                    // null = 1,5 cm · {frac, minPx, maxPx} = pixels na tela
+let MK_ZC = -2.1; try { MK_ZC = EV.mats.look.cage.value.z; } catch (e) { /* fica o padrão */ }   // z do eixo do tronco
+const mkDepthMat = new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking, side: T.DoubleSide});
+const mkRT = new T.WebGLRenderTarget(8, 8, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false});
+mkRT.texture.generateMipmaps = false;
+const mkU = {evDepth: {value: mkRT.texture}, evDP: {value: new T.Vector4(5, 900, MK_GAP, 0)}};   // perto, longe, folga à frente (cm), folga atrás (0 = desligado)
+const ghostGroups = [], ghostVis = [];                                // peças translúcidas (o corpo): não encobrem nada
+const _mv = new T.Vector3(), _mf = new T.Vector3(), _cc = new T.Color();
+function fitMarkerDepth(){
+  const w = APP.quality < 1 ? 256 : 384, h = Math.max(8, Math.round(w * viewH / Math.max(1, viewW)));
+  if (mkRT.width !== w || mkRT.height !== h) mkRT.setSize(w, h);
+}
 function markerSprite(n){
-  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d');
-  x.beginPath(); x.arc(S / 2, S / 2, S * 0.4375, 0, 7); x.fillStyle = 'rgba(74,79,87,.95)'; x.fill();
-  x.fillStyle = '#fff'; x.font = '500 146px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const S = 256, R = S * MK_DISC / 2, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d');
+  const g = x.createRadialGradient(S / 2, S / 2, R - 9, S / 2, S / 2, R + 4);          // borda esfumada
+  g.addColorStop(0, 'rgba(66,80,88,.84)'); g.addColorStop(1, 'rgba(66,80,88,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(255,255,255,.95)'; x.font = '400 150px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   const tx = String(n), mt = x.measureText(tx);
   /* centra pelo desenho real do número (não pela caixa da fonte) */
-  const asc = mt.actualBoundingBoxAscent || 105, desc = mt.actualBoundingBoxDescent || 0;
+  const asc = mt.actualBoundingBoxAscent || 108, desc = mt.actualBoundingBoxDescent || 0;
   const esq = mt.actualBoundingBoxLeft || 0, dir = mt.actualBoundingBoxRight || mt.width;
   x.fillText(tx, S / 2 + (esq - dir) / 2, S / 2 + (asc - desc) / 2);
   const map = new T.CanvasTexture(cv); map.encoding = T.sRGBEncoding; map.anisotropy = 4;
-  const sp = new T.Sprite(new T.SpriteMaterial({map, depthTest: false, depthWrite: false, transparent: true, toneMapped: false}));
+  const mat = new T.SpriteMaterial({map, depthTest: false, depthWrite: false, transparent: true, toneMapped: false});
+  const fade = mat.userData.evFade = {value: 1};
+  mat.onBeforeCompile = sh => {
+    const V0 = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', V1 = 'vec2 alignedPosition = ( position.xy - ( center - vec2( 0.5 ) ) ) * scale;';
+    const F0 = 'outgoingLight = diffuseColor.rgb;';
+    if (sh.vertexShader.indexOf(V0) < 0 || sh.vertexShader.indexOf(V1) < 0 || sh.fragmentShader.indexOf(F0) < 0){ mat.userData.evPlain = true; return; }
+    sh.uniforms.evDepth = mkU.evDepth; sh.uniforms.evDP = mkU.evDP; sh.uniforms.evFade = fade;
+    /* vEvM = (uv do centro do sprite na tela, profundidade do centro em cm); vEvR = passo das amostras (um quarto do
+       raio do disco). As 9 amostras pesam 4 (centro), 2 (lados) e 1 (cantos): manda o que está sob o centro. */
+    sh.vertexShader = 'varying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
+      .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvEvM = vec3(evCl.xy / evCl.w * 0.5 + 0.5, -mvPosition.z);')
+      .replace(V1, V1 + '\n\tvEvR = 0.06 * scale * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) / evCl.w;');
+    sh.fragmentShader = 'uniform sampler2D evDepth;\nuniform vec4 evDP;\nuniform float evFade;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n#include <packing>')
+      .replace(F0, [
+        'float evVis = 1.0;',
+        'if (evDP.w > 0.5) {',
+        '  float evS = 0.0;',
+        '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {',
+        '    float evZ = unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + vec2(float(i), float(j)) * vEvR));',
+        '    float evD = -perspectiveDepthToViewZ(evZ, evDP.x, evDP.y);',
+        '    evS += step(vEvM.z - evDP.z, evD) * step(evD, vEvM.z + evDP.w) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
+        '  }',
+        '  evVis = smoothstep(0.30, 0.70, evS / 16.0);',
+        '}',
+        'diffuseColor.a *= evVis * evFade;',
+        F0].join('\n\t'));
+  };
+  mat.customProgramCacheKey = () => 'evmarker';
+  const sp = new T.Sprite(mat);
   sp.map = map;
-  sp.scale.set(1.5, 1.5, 1); sp.renderOrder = 999;
+  sp.scale.set(MK_CM, MK_CM, 1); sp.renderOrder = 999;
   return sp;
 }
+/* posição (depende do estado) e normal para fora do tronco de cada âncora */
 function placeMarkers(){
   for (const m of markerList){
     const g = APP.parts[m.part] && APP.parts[m.part].group;
-    m.sprite.visible = !g || g.visible;
-    try { const p = m.def.pos(APP.state); if (p) m.sprite.position.copy(p); } catch (e) { m.sprite.visible = false; }
+    m.on = !g || g.visible;
+    try {
+      const p = m.def.pos(APP.state);
+      if (p){ m.sprite.position.copy(p); m.n.set(p.x, 0, p.z - MK_ZC); if (m.n.lengthSq() < 1e-6) m.n.set(0, 0, 1); m.n.normalize(); }
+    } catch (e) { m.on = false; }
+    m.sprite.visible = m.on;
+  }
+  faceMarkers();
+}
+/* o que depende da câmera: tamanho na tela (se pedido) e o apagar de quem está de costas */
+function faceMarkers(){
+  if (!markerList.length) return;
+  camera.getWorldDirection(_mf);
+  const px = mkSize ? Math.min(mkSize.maxPx, Math.max(mkSize.minPx, mkSize.frac * viewW)) : 0;
+  const cmPorPx = 2 * Math.tan(cam.fov * DEG / 2) / viewH;            // a 1 cm de profundidade
+  for (const m of markerList){
+    const sp = m.sprite;
+    _mv.copy(sp.position).sub(camera.position);
+    if (px > 0){ const s = px / MK_DISC * cmPorPx * Math.max(1, _mv.dot(_mf)); sp.scale.set(s, s, 1); }
+    const face = -_mv.dot(m.n) / (_mv.length() || 1);
+    m.fade.value = EV.smoothstep(-0.14, -0.04, face);                 // de perfil (na silhueta) ainda vale; de costas, não
+    if (sp.material.userData.evPlain) sp.visible = m.on && face > -0.09;      // sem o shader próprio: liga/desliga
+  }
+}
+/* passada de profundidade para os marcadores (só quando há algum à mostra) */
+function markerDepthPass(){
+  let need = false;
+  if (markers.visible) for (const m of markerList) if (m.sprite.visible && m.fade.value > 0 && !m.sprite.material.userData.evPlain){ need = true; break; }
+  mkU.evDP.value.w = need ? MK_FAR : 0;
+  if (!need) return;
+  mkU.evDP.value.x = camera.near; mkU.evDP.value.y = camera.far;
+  for (let i = 0; i < ghostGroups.length; i++){ ghostVis[i] = ghostGroups[i].visible; ghostGroups[i].visible = false; }
+  const au = renderer.shadowMap.autoUpdate, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
+  renderer.shadowMap.autoUpdate = false; markers.visible = false; scene.overrideMaterial = mkDepthMat;
+  renderer.setRenderTarget(mkRT); renderer.setClearColor(0xffffff, 1);
+  try { renderer.render(scene, camera); }
+  finally {
+    renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca);
+    scene.overrideMaterial = null; markers.visible = true; renderer.shadowMap.autoUpdate = au;
+    for (let i = 0; i < ghostGroups.length; i++) ghostGroups[i].visible = ghostVis[i];
   }
 }
 APP.setMarkers = on => { markers.visible = !!on; invalidate(); };
+APP.setMarkerSize = o => {
+  const f = o ? Number(o.frac) || 0 : 0, mn = o ? Number(o.minPx) || 0 : 0, mx = o && Number(o.maxPx) > 0 ? Number(o.maxPx) : Infinity;
+  mkSize = f > 0 || mn > 0 ? {frac: f, minPx: mn, maxPx: mx} : null;
+  if (!mkSize) for (const m of markerList) m.sprite.scale.set(MK_CM, MK_CM, 1);
+  faceMarkers(); invalidate();
+};
+APP.markerSizeManaged = true;
 APP.markers = markerList;
 
 /* --------------------------------------------------- construção das peças */
 function prepare(group){
+  let ghost = false;
   group.traverse(o => {
     if (!o.isMesh) return;
     const ms = Array.isArray(o.material) ? o.material : [o.material];
     if (ms.some(m => m && m.vertexColors)) EV.mesh.ensureColor(o.geometry);          // sem `color` a malha sairia preta
-    if (ms.some(m => m && m.userData && m.userData.ghost)){ o.renderOrder = -10; o.castShadow = false; o.receiveShadow = false; }
+    if (ms.some(m => m && m.userData && m.userData.ghost)){ o.renderOrder = -10; o.castShadow = false; o.receiveShadow = false; ghost = true; }
   });
+  return ghost;                                                       // a peça tem malha translúcida (corpo fantasma)
 }
 function buildPart(nome){
   const t0 = now();
   try {
     const inst = EV.parts[nome]({THREE: T, EV, quality: APP.quality});
     if (!inst || !inst.group) throw new Error('a fábrica não devolveu {group}');
-    prepare(inst.group);
+    if (prepare(inst.group)) ghostGroups.push(inst.group);
     APP.parts[nome] = inst; order.push(nome); scene.add(inst.group);
     if (inst.update) inst.update(APP.state);
-    for (const def of inst.markers || []){ const sprite = markerSprite(def.n); markers.add(sprite); markerList.push({part: nome, def, sprite}); }
+    for (const def of inst.markers || []){
+      const sprite = markerSprite(def.n); markers.add(sprite);
+      markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade});
+    }
   } catch (e) {
     APP.errors.push(nome + ': ' + (e && (e.stack || e.message) || e).toString().split('\n').slice(0, 3).join(' | '));
   }
   APP.timings[nome] = Math.round(now() - t0);
 }
-/* Triângulos e malhas visíveis da cena (contados nas geometrias, sem a passada de sombra). */
+/* Triângulos e malhas visíveis da cena (contados nas geometrias, sem a passada de sombra). Uma malha que só
+   escreve profundidade (o pré-passo do corpo translúcido, colorWrite = false) redesenha uma geometria que já foi
+   contada: entra em drawCalls, mas não soma triângulos de novo. */
 APP.stats = () => {
   let tri = 0, calls = 0;
-  scene.traverseVisible(o => { if (o.isMesh && o.geometry){ const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; calls++; } });
+  scene.traverseVisible(o => {
+    if (!o.isMesh || !o.geometry) return;
+    calls++;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && m.colorWrite === false) return;
+    const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3;
+  });
   return {triangles: Math.round(tri), drawCalls: calls};
 };
 
@@ -266,12 +559,36 @@ function breathCurve(ms){
   const u = (ms % BREATH_PERIOD) / BREATH_PERIOD;
   return u < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * u / 0.4) : 0.5 + 0.5 * Math.cos(Math.PI * (u - 0.4) / 0.6);
 }
-function render(){ renderer.render(scene, camera); }
+function render(){ markerDepthPass(); renderer.render(scene, camera); }
+/* um quadro na tela: escolhe a densidade (cheia se o quadro vem sozinho, econômica se vem em rajada) e desenha */
+let wantFull = false;
+function draw(t){
+  /* em movimento: dedo ou botão arrastando, transição de câmera, respiração, ou um quadro logo depois do outro
+     (transições de estado que a interface anima chamando setState a cada quadro) */
+  const emRajada = !wantFull && prMove < prFull && (camAnim !== null || breathing || lastAskT - lastDrawT < 250);
+  wantFull = false;
+  setDensity(emRajada ? prMove : prFull);
+  if (emRajada && !settleId) settleId = setTimeout(settle, 170);
+  render();
+  lastDrawT = now();                                                 // FIM do desenho: quadros lentos seguidos também são rajada
+}
+function settle(){
+  settleId = 0;
+  if (pixelRatio >= prFull) return;
+  const t = now();
+  if (dirty || t - lastAskT < 150 || t - lastDrawT < 150 || camAnim !== null || breathing){ settleId = setTimeout(settle, 170); return; }   // ainda em movimento
+  wantFull = true; invalidate();                                     // parou: um quadro na densidade cheia
+}
+/* laço sob demanda: roda um quadro quando alguém chama invalidate() e continua só enquanto há animação */
 function frame(){
-  requestAnimationFrame(frame);
-  if (breathing && built){ APP.state.breath = breathCurve(now() - breathT0); applyState(); dirty = true; }
-  if (!dirty) return;
-  dirty = false; render();
+  rafId = 0; inFrame = true;
+  try {
+    const t = now();
+    if (camAnim) stepCamAnim(t);
+    if (breathing && built){ APP.state.breath = breathCurve(t - breathT0); applyState(); dirty = true; }
+    if (dirty){ dirty = false; draw(t); }
+  } finally { inFrame = false; }
+  if (dirty || camAnim || (breathing && built)) rafId = requestAnimationFrame(frame);
 }
 
 /* ---------------------------------------------------------------------- shot
@@ -280,32 +597,53 @@ function frame(){
 APP.shot = o => {
   o = o || {};
   const w = o.width || 876, h = o.height || 1200;
-  const keep = {cam: APP.getCamera(), state: Object.assign({}, APP.state), vis: order.map(n => APP.parts[n].group.visible), mk: markers.visible, size: renderer.getSize(new T.Vector2()), pr: renderer.getPixelRatio()};
-  renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; setLine(h);
-  APP.setCamera(o.cam || 'ref');
-  Object.assign(APP.state, {elev: 0, retr: 0, rot: 0, breath: 0}, o.state || {});   // no lugar: EVAPP.state é sempre o mesmo objeto
-  APP.setVisible({only: o.only, hide: o.hide});
-  markers.visible = !!o.markers;
-  applyState(); render();
-  const url = canvas.toDataURL('image/png');
-  /* restaura */
-  renderer.setPixelRatio(keep.pr); renderer.setSize(keep.size.x, keep.size.y, false); camera.aspect = keep.size.x / Math.max(1, keep.size.y); setLine(keep.size.y * keep.pr);
-  APP.setCamera(keep.cam);
-  for (const k in APP.state) if (!(k in keep.state)) delete APP.state[k];
-  Object.assign(APP.state, keep.state);
-  order.forEach((n, i) => { APP.parts[n].group.visible = keep.vis[i]; });
-  markers.visible = keep.mk; applyState(); invalidate();
+  const keep = {cam: camPose(), anim: camAnim, state: Object.assign({}, APP.state), vis: order.map(n => APP.parts[n].group.visible), mk: markers.visible,
+    size: renderer.getSize(new T.Vector2()), pr: renderer.getPixelRatio(), vw: viewW, vh: viewH};
+  camQuiet++;                                                        // a câmera da tela não muda: sem avisos nem transição
+  let url = '';
+  try {
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; setLine(h); viewW = w; viewH = h; fitMarkerDepth();
+    APP.setCamera(o.cam || 'ref');
+    Object.assign(APP.state, {elev: 0, retr: 0, rot: 0, breath: 0}, o.state || {});   // no lugar: EVAPP.state é sempre o mesmo objeto
+    APP.setVisible({only: o.only, hide: o.hide});
+    markers.visible = !!o.markers;
+    applyState(); render();
+    url = canvas.toDataURL('image/png');
+  } finally {
+    /* restaura */
+    renderer.setPixelRatio(keep.pr); renderer.setSize(keep.size.x, keep.size.y, false); camera.aspect = keep.size.x / Math.max(1, keep.size.y); setLine(keep.size.y * keep.pr);
+    viewW = keep.vw; viewH = keep.vh; fitMarkerDepth();
+    camRestore(keep.cam); camAnim = keep.anim; applyCam();
+    for (const k in APP.state) if (!(k in keep.state)) delete APP.state[k];
+    Object.assign(APP.state, keep.state);
+    order.forEach((n, i) => { APP.parts[n].group.visible = keep.vis[i]; });
+    markers.visible = keep.mk; applyState(); invalidate();
+    camQuiet--;
+  }
   return url;
 };
 
 /* ------------------------------------------------- órbita (arraste) e zoom */
-const ptr = new Map(); let pinch0 = 0, dist0 = 0;
-const EL_MIN = -35, EL_MAX = 89, D_MIN = 35, D_MAX = 420;
-canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
+const ptr = new Map(); let pinch0 = 0, dist0 = 0, pmx = 0, pmy = 0;
+/* o gesto no canvas é do app (touch-action: none), a não ser que a página tenha escolhido outro no CSS — com
+   `pan-y`, por exemplo, o arraste que começa na vertical rola a página e o que começa na horizontal gira */
+try { if (!window.getComputedStyle || getComputedStyle(canvas).touchAction === 'auto') canvas.style.touchAction = 'none'; } catch (e) { canvas.style.touchAction = 'none'; }
+canvas.style.cursor = 'grab';
+const _ray = new T.Vector3(), _hit = new T.Vector3(), _fwd = new T.Vector3();
+/* muda a distância deixando parado o ponto do plano do alvo que está sob (clientX, clientY) */
+function zoomAt(clientX, clientY, nd){
+  const k = nd / cam.dist, r = canvas.getBoundingClientRect();
+  _ray.set((clientX - r.left) / Math.max(1, r.width) * 2 - 1, -((clientY - r.top) / Math.max(1, r.height)) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+  camera.getWorldDirection(_fwd);
+  _hit.copy(camera.position).addScaledVector(_ray, cam.dist / Math.max(0.2, _ray.dot(_fwd)));
+  cam.target.sub(_hit).multiplyScalar(k).add(_hit); cam.dist = nd;
+}
+function pinchMid(){ let a = null, b = null; for (const v of ptr.values()){ if (!a) a = v; else b = v; } pmx = (a.x + b.x) / 2; pmy = (a.y + b.y) / 2; return Math.hypot(a.x - b.x, a.y - b.y); }
 canvas.addEventListener('pointerdown', e => {
+  stopCamAnim();                                                       // um toque interrompe a transição
   ptr.set(e.pointerId, {x: e.clientX, y: e.clientY});
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
-  if (ptr.size === 2){ const p = [...ptr.values()]; pinch0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); dist0 = cam.dist; }
+  if (ptr.size === 2){ pinch0 = pinchMid(); dist0 = cam.dist; }
   canvas.style.cursor = 'grabbing';
 });
 canvas.addEventListener('pointermove', e => {
@@ -313,36 +651,35 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (ptr.size === 1){
     const k = 180 / Math.max(240, canvas.clientWidth);                 // arrastar a largura inteira ≈ meia volta
-    cam.az -= dx * k; cam.el = EV.clamp(cam.el + dy * k, EL_MIN, EL_MAX);
-    cam.roll *= 0.9; if (Math.abs(cam.roll) < 0.02) cam.roll = 0;      // ao girar, a câmera se endireita aos poucos
-    applyCam(); invalidate();
+    orbitBy(-dx * k, dy * k, 0.9);                                      // em torno do eixo do corpo; a câmera se endireita aos poucos
+    camChanged('drag');
   } else if (ptr.size === 2 && pinch0 > 0){
-    const q = [...ptr.values()], d = Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y);
-    cam.dist = EV.clamp(dist0 * pinch0 / Math.max(8, d), D_MIN, D_MAX); applyCam(); invalidate();
+    /* pinça: aproxima em torno do ponto entre os dedos, e esse ponto acompanha os dedos (dá para passear pelo modelo) */
+    const ax = pmx, ay = pmy, d = pinchMid();
+    zoomAt(pmx, pmy, EV.clamp(dist0 * pinch0 / Math.max(8, d), D_MIN, D_MAX));
+    const s = 2 * cam.dist * Math.tan(cam.fov * DEG / 2) / Math.max(1, canvas.clientHeight);      // cm por pixel no plano do alvo
+    camBasis(cam.az, cam.el, cam.roll);
+    cam.target.addScaledVector(_bR, -(pmx - ax) * s).addScaledVector(_bU, (pmy - ay) * s);
+    syncPiv(); applyCam(); invalidate(); camChanged('pinch');
   }
 });
 const pointerUp = e => { ptr.delete(e.pointerId); pinch0 = 0; if (!ptr.size) canvas.style.cursor = 'grab'; };
 canvas.addEventListener('pointerup', pointerUp); canvas.addEventListener('pointercancel', pointerUp);
-const _ray = new T.Vector3(), _hit = new T.Vector3(), _fwd = new T.Vector3();
 canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  const nd = EV.clamp(cam.dist * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)), D_MIN, D_MAX), k = nd / cam.dist;
+  e.preventDefault(); stopCamAnim();
   /* zoom na direção do ponteiro: o ponto sob o cursor (no plano do alvo) fica parado */
-  const r = canvas.getBoundingClientRect();
-  _ray.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
-  camera.getWorldDirection(_fwd);
-  _hit.copy(camera.position).addScaledVector(_ray, cam.dist / Math.max(0.2, _ray.dot(_fwd)));
-  cam.target.sub(_hit).multiplyScalar(k).add(_hit); cam.dist = nd;
-  applyCam(); invalidate();
+  zoomAt(e.clientX, e.clientY, EV.clamp(cam.dist * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)), D_MIN, D_MAX));
+  syncPiv(); applyCam(); invalidate(); camChanged('wheel');
 }, {passive: false});
-canvas.addEventListener('dblclick', () => APP.setCamera('ref'));
+let calmo = false; try { calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* fica falso */ }
+canvas.addEventListener('dblclick', () => APP.setCamera('ref', {animate: calmo ? 0 : 650}));
 
 /* --------------------------------------------------------------------- início */
 let built = false;
 APP.setCamera('ref');
 fit();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas); else window.addEventListener('resize', fit);
-requestAnimationFrame(frame);
+window.addEventListener('resize', fit);                    // a densidade do aparelho pode mudar sem o canvas mudar de tamanho (zoom do navegador)
 /* constrói uma peça por tarefa (a página não trava e dá para mostrar progresso em EVAPP.onProgress) */
 const nomes = Object.keys(EV.parts);
 let ni = 0;

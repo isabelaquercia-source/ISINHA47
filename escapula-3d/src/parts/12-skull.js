@@ -2,12 +2,13 @@
    Tudo é escrito em cm no referencial local do crânio (+X direita, +Y para cima, +Z posterior, origem no centro da
    calota) e as malhas recebem EV.skull.center / quat / scale. Só o lado DIREITO é descrito: as SDFs são avaliadas
    em |x| e as malhas são geradas para x ≥ 0 e espelhadas (metade do custo).
-   As medidas vieram da prancha de referência (vista por trás e pela direita, de leve por baixo): arco zigomático,
-   margem lateral da órbita, ramo e borda inferior da mandíbula, mastoide e linha nucal caem onde ela os mostra. */
+   As medidas vieram da prancha de referência (vista por trás e pela direita, de leve por baixo): contorno da calota,
+   linha nucal, mastoide, arco zigomático, margem lateral da órbita, ramo e borda inferior da mandíbula caem onde
+   ela os mostra. */
 (() => {
 EV.register('skull', ({THREE, EV, quality}) => {
-  const S = EV.sdf, sk = EV.skull, T = THREE, i3 = [0, 1, 2];
-  const AO_R = 2.4, LAVANDA = [0.50, 0.47, 0.64];
+  const S = EV.sdf, sk = EV.skull, T = THREE, i3 = [0, 1, 2], ss = EV.smoothstep, mix = EV.lerp;
+  const AO_R = 2.4, LAVANDA = [0.50, 0.47, 0.64], CREME = [0.62, 0.56, 0.42];
   const agora = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   /* ---- primitivas com caixa envolvente (para os grupos saberem onde estão) ---- */
@@ -16,6 +17,7 @@ EV.register('skull', ({THREE, EV, quality}) => {
   const cap = (a, b, ra, rb) => { const m = Math.max(ra, rb === undefined ? ra : rb);
     return B(S.capsule(a, b, ra, rb), i3.map(i => Math.min(a[i], b[i]) - m), i3.map(i => Math.max(a[i], b[i]) + m)); };
   const pla = (a, b, c, t) => B(S.plate(a, b, c, t), i3.map(i => Math.min(a[i], b[i], c[i]) - t / 2), i3.map(i => Math.max(a[i], b[i], c[i]) + t / 2));
+  const cxa = (c, h, r) => B(S.box(c, h, r), i3.map(i => c[i] - h[i]), i3.map(i => c[i] + h[i]));        // caixa arredondada
   /* placa poligonal: polígono plano (pontos 3D coplanares, em ordem) com espessura t e bordas arredondadas (t/2).
      Equivale a um leque de S.plate coplanares, mas custa uma função só. */
   const poli = (pts, t) => {
@@ -23,7 +25,8 @@ EV.register('skull', ({THREE, EV, quality}) => {
     for (let i = 0; i < N; i++){ const a = pts[i], b = pts[(i + 1) % N];                  // normal de Newell
       n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
     const nl = Math.hypot(n[0], n[1], n[2]), nx = n[0] / nl, ny = n[1] / nl, nz = n[2] / nl;
-    let ux = pts[1][0] - O[0], uy = pts[1][1] - O[1], uz = pts[1][2] - O[2]; const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul;
+    let ux = pts[1][0] - O[0], uy = pts[1][1] - O[1], uz = pts[1][2] - O[2]; const ud = ux * nx + uy * ny + uz * nz; ux -= ud * nx; uy -= ud * ny; uz -= ud * nz;
+    const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul;
     const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
     const X = new Float64Array(N), Y = new Float64Array(N), IE = new Float64Array(N);
     for (let i = 0; i < N; i++){ const dx = pts[i][0] - O[0], dy = pts[i][1] - O[1], dz = pts[i][2] - O[2]; X[i] = dx * ux + dy * uy + dz * uz; Y[i] = dx * vx + dy * vy + dz * vz; }
@@ -98,101 +101,138 @@ EV.register('skull', ({THREE, EV, quality}) => {
     for (let i = 0; i + 1 < pts.length; i++) o.push(cap(pts[i], pts[i + 1], rr(i), rr(i + 1))); return grp(0, o); };
   const quad = (a, b, c, d, t) => [pla(a, b, c, t), pla(a, c, d, t)];
   const AP = [0, 0, 1];
-
-  /* =============================================================== CRÂNIO */
-  /* neurocrânio: calota (não mexer: a silhueta bate com a referência), cantos da testa, massa do temporal (parede
-     lateral baixa, de onde sai o mastoide) e assoalho occipital */
-  const calota = ell([0, 0.3, 0.5], [7.3, 6.6, 9.2]);
-  const testa = grp(0, [ell([2.4, 0.4, -4.7], [3.0, 4.0, 3.6])]);
-  const temporal = grp(0, [ell([4.3, -3.9, 2.0], [1.95, 2.6, 3.8])]);
-  const baseOcc = grp(0, [ell([0, -4.6, 2.3], [4.5, 2.35, 4.0])]);
-  /* fossa temporal: funda atrás da órbita, acima do arco zigomático */
-  const fossa = grp(0, [ell([6.6, -3.4, -4.3], [2.2, 2.3, 3.2])]);
-  /* occipital: a escama fica mais cheia e vertical até a linha nucal e dobra para baixo dali (a dobra suave da nuca;
-     na linha média ela faz a protuberância occipital externa, discreta) */
-  const nucal = grp(0, [ell([0, -1.8, 3.4], [6.2, 3.6, 5.9])]);
-  /* processo mastoide: cone chato (largo de frente para trás), rombudo, apontando para baixo e um pouco para a frente */
-  const mastoide = grp(0, [varrer([[[5.3, -4.6, 2.4], AP, 1.6, 1.0], [[5.15, -6.75, 1.85], AP, 0.72, 0.56]])]);
-  /* base: côndilos occipitais, parte basilar e lâminas pterigoides */
-  const base = grp(0.4, [
-    ell([1.95, -6.7, 0.75], [0.72, 0.5, 1.15]),
-    cap([0, -6.2, -0.6], [0, -5.3, -3.2], 1.15),
-    pla([1.6, -5.2, -3.6], [2.6, -7.9, -2.7], [1.6, -8.0, -3.9], 0.42)
-  ]);
-  /* raiz do processo zigomático do temporal + arco zigomático (barra chata, mais alta que grossa) */
-  const arcoP = [[5.3, -4.55, -4.9], [5.85, -4.35, -3.9], [6.2, -4.15, -2.6], [6.2, -4.1, -1.0], [5.95, -4.05, 0.5], [5.6, -3.8, 2.2]];
-  const arco = grp(0.3, [varrer(arcoP.map(p => [p, [0, 1, 0], 0.56, 0.34])), ell([5.3, -4.1, 0.3], [1.0, 0.45, 1.2])]);
-  /* face */
-  const arcSup = [[0, -7.75, -8.25], [1.45, -7.75, -7.65], [2.05, -7.75, -6.65], [2.4, -7.75, -5.3], [2.55, -7.75, -3.4]];   // arcada superior
-  const Z1 = [4.6, -1.9, -6.25], ZJ = [5.3, -3.9, -5.1], Z5 = [5.4, -5.0, -4.6], Z4 = [4.15, -5.95, -5.9], Z3 = [3.85, -4.8, -6.9], ZO = [4.7, -4.0, -6.1];
-  const face = grp(0.5, [
-    grp(0.5, [                                                                            // linha média
-      ell([0, -3.2, -6.0], [1.45, 2.0, 2.3]),                                             // entre as órbitas (etmoide)
-      chain([[0, -1.2, -8.1], [1.5, -1.15, -8.05], [3.3, -1.0, -7.45], [4.55, -1.55, -6.35]], 0.55),   // glabela e arco superciliar
-      cap([1.1, -2.0, -7.85], [1.45, -4.9, -8.0], 0.5),                                   // processo frontal da maxila
-      cap([0, -1.9, -7.95], [0, -3.8, -8.6], 0.55)                                        // ossos nasais
-    ]),
-    grp(0.5, [                                                                            // órbita e zigomático
-      grp(0.2, quad([4.6, -1.6, -6.25], [4.7, -4.3, -6.05], [3.5, -4.4, -3.9], [3.5, -1.7, -4.1], 0.45)),   // parede lateral da órbita
-      grp(0.2, quad([1.6, -4.75, -7.6], [4.6, -4.7, -6.2], [3.5, -4.5, -4.0], [1.6, -4.4, -4.3], 0.5)),       // assoalho da órbita
-      cap([4.57, -1.6, -6.3], ZO, 0.42),                                                  // margem lateral da órbita
-      chain([ZO, Z3, [1.9, -4.8, -7.7]], 0.45),                                           // margem infraorbital
-      grp(0.2, [pla(Z1, ZJ, ZO, 0.6), pla(ZJ, Z5, ZO, 0.6), pla(ZO, Z5, Z4, 0.6), pla(ZO, Z4, Z3, 0.6)]),     // zigomático (placa)
-      ell([3.4, -5.2, -6.1], [1.45, 1.0, 1.25]),                                          // processo zigomático da maxila
-      cap([4.15, -5.8, -5.8], [3.0, -6.7, -5.2], 0.45)                                    // pilar zigomático-maxilar
-    ]),
-    grp(0.5, [ell([0, -5.7, -5.9], [3.0, 2.2, 2.6]), chain(arcSup, 0.58)])                // corpo da maxila + processo alveolar
-  ]);
-  /* cavidades (subtraídas no fim) e septo nasal (somado depois delas) */
-  const orbita = grp(0, [cap([3.6, -3.0, -8.4], [1.75, -3.3, -4.2], 1.85, 0.8)]);
-  const piriforme = grp(0, [ell([0, -5.8, -8.3], [1.15, 1.4, 2.0]), ell([0, -4.8, -8.3], [0.75, 1.2, 1.6])]);
-  const palato = grp(0, [ell([0, -8.5, -5.5], [1.6, 1.2, 3.0])]);
-  const forame = grp(0, [ell([0, -6.6, 1.7], [1.5, 2.2, 1.8])]);
-  const meato = grp(0, [cap([6.8, -4.9, 1.15], [4.6, -4.8, 0.9], 0.42)]);
-  const septo = grp(0, [pla([0, -4.4, -7.9], [0, -7.0, -8.0], [0, -5.6, -5.9], 0.44)]);
-  /* A raiz é escrita "achatada" (sem empilhar S.smooth / S.sub): metade das chamadas por avaliação.
-     une(a, b, k) e tira(a, b, k) são a união suave e a subtração suave do core, para dois valores. */
+  /* une(a, b, k) e tira(a, b, k): união suave e subtração suave do core, para dois valores */
   const une = (a, b, k) => { const h = k - (a > b ? a - b : b - a); return (a < b ? a : b) - (h > 0 ? h * h * 0.25 / k : 0); };
   const tira = (a, b, k) => { const q = -b, h = k - (a > q ? a - q : q - a); return (a > q ? a : q) + (h > 0 ? h * h * 0.25 / k : 0); };
+
+  /* o atlas no referencial do crânio (marcos do core; a malha dele é da peça `spine`): topo das massas laterais e
+     centro do anel. Os côndilos occipitais descem até encostar nesse plano. */
+  const c1 = EV.spine.v('C1'), qInv = sk.quat.clone().invert();
+  const paraLocal = v => v.clone().sub(sk.center).applyQuaternion(qInv).multiplyScalar(1 / sk.scale);
+  const atl = paraLocal(c1.pos), yAt = atl.y + 0.5 * c1.height / sk.scale, zAt = atl.z;
+
+  /* =============================================================== CRÂNIO */
+  /* calota em "ovo": o elipsoide da fundação (7,3 × 6,6 × 9,2), com a meia-largura caindo de 7,3 (atrás, onde a
+     silhueta já batia com a referência) para 6,3 na testa — a constrição pós-orbital de um crânio de verdade (na
+     vista de referência o contorno direito, que é a têmpora, sobrava 0,8 cm). Distância de 1ª ordem com o gradiente
+     certo (a largura depende de z) e um 2º passo a partir do pé estimado, como no elipsoide do core. */
+  const calota = (() => {
+    const CY = 0.3, CZ = 0.5, RY = 6.6, RZ = 9.2, R0 = 7.3, DR = 1.0, ZA = 0.5, ZB = -7.5, iy2 = 1 / (RY * RY), iz2 = 1 / (RZ * RZ);
+    let gx = 0, gy = 0, gz = 0;
+    const passo = (x, y, z) => {
+      let t = (z - ZA) / (ZB - ZA); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const rx = R0 - DR * t * t * (3 - 2 * t), drx = -DR * 6 * t * (1 - t) / (ZB - ZA), ix2 = 1 / (rx * rx), dy = y - CY, dz = z - CZ;
+      const a = x * x * ix2, k0 = Math.sqrt(a + dy * dy * iy2 + dz * dz * iz2);
+      gx = x * ix2; gy = dy * iy2; gz = dz * iz2 - a * drx / rx;
+      const k1 = Math.sqrt(gx * gx + gy * gy + gz * gz);
+      return k1 < 1e-9 ? -RY : k0 * (k0 - 1) / k1;
+    };
+    return (x, y, z) => {
+      const d = passo(x, y, z);
+      if (d <= 0) return d < -RY ? -RY : d;
+      const il = d / Math.sqrt(gx * gx + gy * gy + gz * gz);
+      return d + passo(x - gx * il, y - gy * il, z - gz * il);
+    };
+  })();
+  /* cantos da testa, massa do temporal (parede lateral baixa, de onde sai o mastoide) */
+  const testa = grp(0, [ell([1.8, 0.6, -5.2], [2.4, 3.8, 3.2])]);
+  const temporal = grp(0, [ell([4.3, -3.9, 2.2], [1.95, 2.6, 3.6])]);
+  /* fossa temporal: rasa e ampla (um prato de ~0,5 cm de fundo atrás da órbita), não uma cratera */
+  const fossa = grp(0, [ell([8.0, -3.3, -4.3], [3.1, 2.3, 3.6])]);
+  /* occipital: a escama fica cheia até a linha nucal; dali o plano nucal desce inclinado para a frente até a borda
+     de trás do forame magno (assoalho largo e quase plano: de trás, a base não mostra "lóbulos" nem vão) */
+  const nucal = grp(0, [ell([0, -2.6, 3.2], [5.6, 4.4, 5.6])]);
+  const assoalho = grp(0, [ell([0, yAt + 1.94, 2.5], [5.4, 1.9, 4.6])]);
+  /* linha nucal superior (com a protuberância occipital externa no meio): uma crista suave onde a escama vira plano nucal */
+  const crista = grp(0, [chain([[0, -5.7, 6.95], [2.5, -5.9, 6.3], [4.3, -6.15, 4.8], [5.2, -6.1, 3.2]], [0.5, 0.45, 0.4, 0.35])]);
+  /* processo mastoide: cone chato (largo de frente para trás), rombudo, apontando para baixo e um pouco para a frente */
+  const mastoide = grp(0, [varrer([[[5.3, -4.6, 2.4], AP, 1.6, 1.0], [[5.15, -6.9, 1.85], AP, 0.72, 0.56]])]);
+  /* base: côndilos occipitais (apoiados no atlas), parte basilar e processos pterigoides (lâminas lateral e medial) */
+  const base = grp(0.35, [
+    ell([2.0, yAt + 0.42, zAt + 0.2], [0.8, 0.6, 1.25]),
+    cap([0, -6.25, zAt - 1.15], [0, -5.3, -3.3], 1.15),
+    grp(0.15, quad([2.3, -5.2, -4.3], [3.5, -5.2, -2.7], [3.65, -7.4, -2.8], [2.45, -7.9, -4.2], 0.46)),
+    grp(0.15, quad([1.35, -5.2, -4.3], [1.4, -5.2, -3.15], [1.45, -7.9, -3.3], [1.4, -8.15, -4.2], 0.44))
+  ]);
+  /* raiz do processo zigomático do temporal + arco zigomático: barra chata (mais alta que grossa) solta da parede do
+     crânio — por trás dela fica o vão escuro por onde passa o processo coronoide */
+  const arcoP = [[5.1, -4.75, -4.95], [5.6, -4.55, -3.9], [5.95, -4.27, -2.6], [5.95, -4.02, -1.0], [5.75, -3.87, 0.4], [5.5, -3.75, 2.0]];
+  const arco = grp(0.3, [varrer(arcoP.map((p, i) => [p, [0, 1, 0], i === 0 ? 0.58 : 0.42, 0.3])), ell([5.2, -3.95, 0.2], [0.95, 0.45, 1.15])]);
+  /* face */
+  const arcSup = [[0, -7.75, -8.25], [1.45, -7.75, -7.65], [2.05, -7.75, -6.65], [2.4, -7.75, -5.3], [2.55, -7.75, -3.4]];   // arcada superior
+  const Z1 = [4.3, -1.75, -6.05], ZO = [4.45, -3.7, -5.95], ZJ = [5.1, -4.5, -4.95], Z5 = [5.1, -4.9, -4.75], Z4 = [3.95, -5.6, -5.75], Z3 = [3.6, -4.75, -6.75];
+  const face = grp(0.5, [
+    grp(0.5, [                                                                            // linha média
+      ell([0, -3.2, -6.0], [1.4, 2.0, 2.3]),                                              // entre as órbitas (etmoide)
+      chain([[0, -1.2, -8.1], [1.5, -1.15, -8.0], [3.1, -1.05, -7.3], [4.25, -1.6, -6.1]], 0.5),   // glabela e arco superciliar
+      cap([1.05, -2.0, -7.8], [1.4, -4.9, -7.95], 0.48),                                  // processo frontal da maxila
+      cap([0, -1.9, -7.95], [0, -3.8, -8.6], 0.5)                                         // ossos nasais
+    ]),
+    grp(0.4, [                                                                            // órbita e zigomático
+      grp(0.2, quad([4.3, -1.6, -6.0], [4.4, -4.3, -5.9], [3.4, -4.4, -3.9], [3.4, -1.7, -4.1], 0.45)),   // parede lateral da órbita
+      grp(0.2, quad([1.6, -4.75, -7.5], [4.3, -4.7, -6.1], [3.4, -4.5, -4.0], [1.6, -4.4, -4.3], 0.5)),     // assoalho da órbita
+      cap([4.28, -1.6, -6.08], ZO, 0.4),                                                  // margem lateral da órbita
+      chain([ZO, Z3, [1.8, -4.75, -7.6]], 0.42),                                          // margem infraorbital
+      grp(0.2, [pla(Z1, ZJ, ZO, 0.55), pla(ZJ, Z5, ZO, 0.55), pla(ZO, Z5, Z4, 0.55), pla(ZO, Z4, Z3, 0.55)]),     // zigomático (placa)
+      ell([3.2, -5.1, -6.2], [1.3, 0.9, 1.15]),                                           // processo zigomático da maxila
+      cap([3.95, -5.4, -5.7], [3.0, -6.6, -5.3], 0.42)                                    // pilar zigomático-maxilar
+    ]),
+    grp(0.5, [ell([0, -5.7, -5.9], [3.05, 2.2, 2.6]), chain(arcSup, 0.58)])               // corpo da maxila + processo alveolar
+  ]);
+  /* cavidades (subtraídas no fim), septo e espinha nasal (somados depois delas) */
+  const orbita = grp(0.5, [cxa([2.72, -3.1, -7.9], [1.62, 1.5, 1.6], 1.15), cap([2.7, -3.1, -7.2], [1.75, -3.3, -4.2], 1.4, 0.7)]);
+  const piriforme = grp(0, [ell([0, -5.75, -8.3], [1.12, 1.25, 2.0]), ell([0, -4.8, -8.3], [0.7, 1.2, 1.6])]);
+  const palato = grp(0, [ell([0, -8.5, -5.5], [1.6, 1.2, 3.0])]);
+  const forame = grp(0, [ell([0, -6.9, zAt + 1.0], [1.45, 2.4, 1.75])]);
+  const meato = grp(0, [cap([6.8, -4.55, 1.15], [4.6, -4.45, 0.9], 0.42)]);
+  const septo = grp(0.2, [pla([0, -4.5, -7.55], [0, -6.85, -7.8], [0, -5.6, -5.6], 0.36), cap([0, -6.95, -8.0], [0, -6.9, -8.72], 0.26, 0.15)]);
   const solido = (x, y, z) => {                                       // crânio sem as cavidades (x ≥ 0)
-    let d = calota(x, y, z);
-    d = une(d, testa(x, y, z), 1.0); d = une(d, temporal(x, y, z), 1.2); d = une(d, baseOcc(x, y, z), 1.0);
-    d = tira(d, fossa(x, y, z), 0.7); d = une(d, nucal(x, y, z), 0.7);
-    d = une(d, mastoide(x, y, z), 0.6); d = une(d, base(x, y, z), 0.6); d = une(d, face(x, y, z), 0.6);
-    return une(d, arco(x, y, z), 0.4);
+    let d = une(calota(x, y, z), testa(x, y, z), 1.0);
+    if (y > 3.95) return d;                                           // no alto da calota não há mais nada por perto
+    d = une(d, temporal(x, y, z), 1.2);
+    d = tira(d, fossa(x, y, z), 1.2); d = une(d, nucal(x, y, z), 0.8); d = une(d, assoalho(x, y, z), 1.4); d = une(d, crista(x, y, z), 0.8);
+    d = une(d, mastoide(x, y, z), 0.6); d = une(d, base(x, y, z), 0.5); d = une(d, face(x, y, z), 0.6);
+    return une(d, arco(x, y, z), 0.35);
   };
   const fCranio = (x, y, z) => {
     if (x < 0) x = -x;
     let d = solido(x, y, z);
-    d = tira(d, orbita(x, y, z), 0.3); d = tira(d, piriforme(x, y, z), 0.25); d = tira(d, palato(x, y, z), 0.3);
+    if (y > 0.8) return d;                                            // as cavidades ficam todas abaixo disto
+    d = tira(d, orbita(x, y, z), 0.14); d = tira(d, piriforme(x, y, z), 0.2); d = tira(d, palato(x, y, z), 0.3);
     d = tira(d, forame(x, y, z), 0.3); d = tira(d, meato(x, y, z), 0.2);
-    return une(d, septo(x, y, z), 0.15);
+    return une(d, septo(x, y, z), 0.12);
   };
 
   /* ============================================================= MANDÍBULA
-     Ramo largo e chato (placa poligonal); corpo em parábola até o mento (barra varrida de seção elíptica). */
-  /* estações do corpo: [borda inferior, crista alveolar] do ângulo até o mento */
+     Ramo: placa poligonal num plano oblíquo (mais largo em cima — os côndilos ficam mais afastados que os ângulos —
+     e convergindo para a frente), com a borda posterior engrossada; ângulo goníaco aberto (~118°) e arredondado;
+     côndilo elipsoide sobre o colo, coronoide fino, incisura em "U". Corpo: barra varrida de seção elíptica, em
+     parábola, com a borda inferior descendo para o mento. */
+  const XR = (y, z) => 4.5 + 0.06 * (y + 5.2) + 0.2 * (z + 0.8);
+  const ZR = -0.65, noRamo = q => [XR(q[1], q[0] + ZR), q[1], q[0] + ZR];                     // contornos em (z, y); ZR desloca o ramo inteiro
+  const ramoZY = [[0.02, -5.25], [0.08, -6.1], [0.05, -7.2], [-0.08, -8.4], [-0.3, -9.4], [-0.65, -10.15], [-1.15, -10.62], [-1.9, -10.9], [-2.8, -11.05],
+    [-3.55, -10.9], [-3.75, -10.0], [-3.65, -8.9], [-3.3, -7.9], [-3.15, -6.9], [-3.15, -5.8], [-3.35, -4.85],
+    [-2.8, -5.15], [-2.4, -5.38], [-1.95, -5.46], [-1.45, -5.42], [-1.05, -5.33], [-0.9, -5.25]];
+  const ramo = poli(ramoZY.map(noRamo), 0.5);
+  const bordaPost = chain([[-0.3, -5.5], [-0.26, -6.8], [-0.32, -8.0], [-0.55, -9.2], [-0.98, -9.98], [-1.55, -10.42], [-2.4, -10.68]].map(noRamo), [0.3, 0.34, 0.36, 0.38, 0.4, 0.4, 0.38]);
+  const mRamo = grp(0.25, [ramo, bordaPost, ell([XR(-10.2, -1.9) + 0.12, -10.2, -1.9], [0.34, 0.8, 0.8])]);    // + eversão do ângulo
+  const mCondilo = grp(0, [ell([XR(-4.95, -1.1), -4.95, -1.1], [1.0, 0.5, 0.52])]);
+  /* estações do corpo: [borda inferior, crista alveolar] do ângulo até o mento (a barra passa 0,45 além de cada uma) */
   const est = [
-    [[4.9, -11.7, -1.7], [4.85, -10.0, -2.2]],
-    [[4.25, -11.75, -2.9], [3.4, -9.75, -3.4]],
-    [[3.25, -11.75, -4.3], [2.5, -10.15, -4.3]],
-    [[2.6, -11.75, -5.7], [2.3, -10.15, -5.5]],
-    [[1.45, -11.7, -7.15], [1.6, -10.15, -7.1]],
-    [[0, -11.65, -7.55], [0, -10.15, -7.85]]
+    [[3.8, -10.6, -2.85], [3.5, -9.85, -3.3]],
+    [[3.5, -10.95, -3.95], [2.95, -10.0, -4.0]],
+    [[3.0, -11.25, -5.0], [2.55, -10.15, -4.7]],
+    [[2.4, -11.5, -6.2], [2.3, -10.15, -5.75]],
+    [[1.35, -11.72, -7.3], [1.55, -10.15, -7.2]],
+    [[0, -11.8, -7.7], [0, -10.15, -7.95]]
   ];
   /* o caminho é suavizado (Catmull-Rom) e vira uma barra varrida de seção elíptica (alta e fina) */
   const NB = 10, cL = EV.curve(est.map(e => EV.V(...e[0]))), cU = EV.curve(est.map(e => EV.V(...e[1]))), secs = [];
   for (let i = 0; i <= NB; i++){ const a = cL.at(i / NB), b = cU.at(i / NB); secs.push([[i === NB ? 0 : a.x, a.y, a.z], [i === NB ? 0 : b.x, b.y, b.z]]); }
   const meio = e => i3.map(i => (e[0][i] + e[1][i]) / 2), sobe = e => i3.map(i => e[1][i] - e[0][i]), alt = e => Math.hypot(...sobe(e)) / 2 + 0.45;
-  const corpo = varrer(secs.map((e, i) => [meio(e), sobe(e), alt(e), 0.5 + 0.06 * i / NB]));
-  /* ramo: placa poligonal num plano oblíquo (os ramos convergem para a frente); contorno em (z, y): côndilo, borda
-     posterior, ângulo aberto e arredondado, borda inferior, borda anterior, processo coronoide e incisura */
-  const ramoZY = [[-0.8, -5.3], [-0.5, -6.8], [-0.35, -8.2], [-0.35, -9.6], [-0.6, -10.5], [-1.15, -11.2], [-1.85, -11.65], [-2.6, -11.8],
-    [-2.9, -10.6], [-2.85, -9.0], [-2.9, -7.2], [-3.3, -4.9], [-2.85, -5.6], [-2.5, -6.15], [-2.1, -6.35], [-1.75, -6.1], [-1.5, -5.4]];
-  const ramo = poli(ramoZY.map(q => [5.15 + 0.22 * (q[0] + 0.35), q[1], q[0]]), 0.6);
-  const mRamo = grp(0, [ramo]), mCondilo = grp(0, [ell([5.0, -4.95, -1.2], [1.0, 0.48, 0.5])]), mCorpo = grp(0, [corpo]);
+  const mCorpo = grp(0, [varrer(secs.map((e, i) => [meio(e), sobe(e), alt(e), 0.52 + 0.06 * i / NB]))]);
   const mBorda = chain(secs.map(e => e[0]), 0.5);                                 // borda inferior (grossa)
-  const mMento = grp(0, [ell([0, -11.6, -7.72], [1.2, 0.75, 0.42])]);             // protuberância mentual
+  const mMento = grp(0.3, [ell([0, -11.75, -7.95], [1.0, 0.72, 0.4]), ell([0.95, -12.02, -7.72], [0.5, 0.36, 0.4])]);   // protuberância e tubérculos mentuais
   const fMand = (x, y, z) => {
     if (x < 0) x = -x;
     let d = une(mRamo(x, y, z), mCondilo(x, y, z), 0.3);
@@ -200,13 +240,23 @@ EV.register('skull', ({THREE, EV, quality}) => {
     return une(d, mMento(x, y, z), 0.3);
   };
 
+  /* --------------------------------------------------- "dentro da boca" (cor)
+     ρ da arcada dentária (superelipse): 1 sobre a linha dos dentes, < 1 por dentro (lingual), > 1 por fora; `fora`
+     devolve quanto a normal (nx já com o sinal do lado, nz) aponta para fora da arcada (vestibular) — atrás do
+     último molar "fora" é simplesmente lateral. */
+  const PA = 2.3, rho = (ax, z) => Math.pow(Math.pow(ax / 2.55, PA) + (z < -3.4 ? Math.pow((-3.4 - z) / 4.85, PA) : 0), 1 / PA);
+  const fora = (ax, z, nx, nz) => { const gx = Math.pow(ax / 2.55, PA - 1) / 2.55, gz = z < -3.4 ? -Math.pow((-3.4 - z) / 4.85, PA - 1) / 4.85 : 0, l = Math.hypot(gx, gz);
+    return l < 1e-6 ? -nz : (nx * gx + nz * gz) / l; };
+
   /* ================================================================ DENTES
-     Coroas como superelipsoides ("caixas" arredondadas) ao longo das arcadas; uma malha só. */
+     Coroas como superelipsoides ("caixas" arredondadas) ao longo das arcadas; uma malha só. Cada dente tem um pouco
+     de irregularidade (altura, giro, posição); as faces linguais e oclusais ficam na sombra da boca. */
   const arcInf = [[0, -10.15, -7.9], [1.35, -10.15, -7.4], [1.95, -10.15, -6.5], [2.3, -10.15, -5.3], [2.5, -10.15, -3.6]];
   const dentes = () => {
     const NU = Math.max(6, Math.round(8 * quality)), NV = Math.max(4, Math.round(6 * quality)), E = 0.55;
     const pos = [], nor = [], col = [], idx = [];
     const pw = (v, e) => (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e);
+    let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647 - 0.5; };   // −0,5 … 0,5, sempre igual
     /* c = centro da coroa, t = tangente da arcada, n = normal para fora (vestibular), dir = −1 superior / +1 inferior */
     const dente = (c, t, n, w, d, h, dir, tipo) => {
       const base = pos.length / 3;
@@ -215,14 +265,16 @@ EV.register('skull', ({THREE, EV, quality}) => {
         for (let u = 0; u <= NU; u++){
           const th = 2 * Math.PI * u / NU, cx = cr * Math.cos(th), cz = cr * Math.sin(th);
           const s = EV.clamp((cy * dir + 1) / 2, 0, 1), s2 = s * s;                   // 0 na raiz, 1 na ponta
-          const ka = tipo === 1 ? EV.lerp(1, 0.55, s2) : 1, kb = tipo === 0 ? EV.lerp(1, 0.42, s2) : tipo === 1 ? EV.lerp(1, 0.6, s2) : EV.lerp(1, 0.88, s2);
+          const ka = tipo === 1 ? mix(1, 0.55, s2) : 1, kb = tipo === 0 ? mix(1, 0.42, s2) : tipo === 1 ? mix(1, 0.6, s2) : mix(1, 0.88, s2);
           const a = pw(cx, E) * w / 2 * ka, b = pw(cz, E) * d / 2 * kb, y = pw(cy, E) * h / 2;
           pos.push(c[0] + t[0] * a + n[0] * b, c[1] + y, c[2] + t[2] * a + n[2] * b);
           const na = pw(cx, 2 - E) / (w * ka), nb = pw(cz, 2 - E) / (d * kb), ny = pw(cy, 2 - E) / h;
           const nx = t[0] * na + n[0] * nb, nz = t[2] * na + n[2] * nb, il = 1 / (Math.hypot(nx, ny, nz) || 1);
           nor.push(nx * il, ny * il, nz * il);
-          const g = EV.lerp(0.74, 1, EV.smoothstep(0.05, 0.5, s));                    // mais escuro junto da gengiva
-          col.push(g, g * 0.985, g * 0.95);
+          const g = mix(0.74, 1, ss(0.05, 0.5, s));                                   // mais escuro junto da gengiva
+          /* sombra da boca: face lingual (normal contra a vestibular) e face oclusal */
+          const k = Math.max(ss(0.3, -0.5, (nx * n[0] + nz * n[2]) * il), 0.55 * ss(0.5, 0.95, ny * il * dir));
+          col.push(g * mix(1, 0.34, k), g * 0.985 * mix(1, 0.32, k), g * 0.95 * mix(1, 0.27, k));
         }
       }
       for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++){
@@ -231,7 +283,7 @@ EV.register('skull', ({THREE, EV, quality}) => {
       }
     };
     /* larguras do incisivo central ao 3º molar; tipo: 0 incisivo (cunha), 1 canino (ponta), 2 pré-molar/molar */
-    const L = [0.86, 0.68, 0.78, 0.70, 0.68, 1.0, 0.96, 0.84], TP = [0, 0, 1, 2, 2, 2, 2, 2];
+    const L = [0.84, 0.64, 0.76, 0.68, 0.66, 1.04, 0.98, 0.86], TP = [0, 0, 1, 2, 2, 2, 2, 2];
     const arcada = (pts, dir, yBase, o) => {
       const P = pts.slice().reverse().map(p => EV.V(p[0], 0, p[2])).concat(pts.slice(1).map(p => EV.V(-p[0], 0, p[2])));   // direita (atrás) → frente → esquerda
       const cv = EV.curve(P), half = cv.length / 2, soma = L.reduce((a, b) => a + b, 0) * o.w, k = Math.min(1, half * 0.985 / soma);
@@ -241,12 +293,15 @@ EV.register('skull', ({THREE, EV, quality}) => {
           const w = L[i] * o.w * k, sm = s + w / 2; s += w;
           const tt = 0.5 - lado * sm / cv.length, p = cv.at(tt), tg = cv.tangent(tt);
           const n = [tg.z, 0, -tg.x]; if (n[0] * p.x + n[2] * (p.z + 5) < 0){ n[0] = -n[0]; n[2] = -n[2]; }     // para fora da arcada
-          dente([p.x, yBase + dir * o.h[i] / 2, p.z], [tg.x, 0, tg.z], n, w * 0.93, o.d[i], o.h[i], dir, TP[i]);
+          /* irregularidade: giro em torno do eixo do dente, altura e posição */
+          const gi = 0.16 * rnd(), cg = Math.cos(gi), sg = Math.sin(gi), h = o.h[i] * (1 + 0.14 * rnd()), sai = 0.07 * rnd(), dy = 0.05 * rnd();
+          const t2 = [tg.x * cg + n[0] * sg, 0, tg.z * cg + n[2] * sg], n2 = [n[0] * cg - tg.x * sg, 0, n[2] * cg - tg.z * sg];
+          dente([p.x + n[0] * sai, yBase + dy + dir * h / 2, p.z + n[2] * sai], t2, n2, w * 1.02, o.d[i], h, dir, TP[i]);
         }
       }
     };
-    arcada(arcSup, -1, -8.22, {w: 1, h: [1.02, 0.92, 1.0, 0.82, 0.8, 0.78, 0.76, 0.72], d: [0.66, 0.6, 0.78, 0.9, 0.9, 1.08, 1.08, 1.0]});
-    arcada(arcInf, 1, -9.86, {w: 0.94, h: [0.96, 0.96, 0.98, 0.82, 0.8, 0.8, 0.78, 0.74], d: [0.56, 0.56, 0.72, 0.8, 0.82, 1.0, 1.0, 0.95]});
+    arcada(arcSup, -1, -8.3, {w: 1, h: [0.98, 0.88, 0.98, 0.76, 0.74, 0.7, 0.68, 0.62], d: [0.64, 0.58, 0.76, 0.88, 0.88, 1.06, 1.06, 0.98]});
+    arcada(arcInf, 1, -9.82, {w: 0.94, h: [0.9, 0.9, 0.95, 0.8, 0.8, 0.84, 0.82, 0.76], d: [0.54, 0.54, 0.7, 0.78, 0.8, 0.98, 0.98, 0.92]});
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
     g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
@@ -257,36 +312,18 @@ EV.register('skull', ({THREE, EV, quality}) => {
   };
 
   /* ================================================================ MALHAS */
-  /* Cor de vértice por cima da oclusão do fromSDF:
-     · sombra lavanda nas faces viradas para baixo (base do crânio, nuca, embaixo do arco e da mandíbula), larga e
-       macia como na referência;
-     · `fundo(x, y, z)` → 0..1: escurece o interior das cavidades (órbitas, nariz, forame magno, boca). */
-  const pintar = (geom, forca, fundo, tom, y0, y1) => {
-    const pos = geom.attributes.position.array, nor = geom.attributes.normal.array, cor = geom.attributes.color.array;
-    for (let i = 0; i < nor.length; i += 3){
-      /* (a calota é um elipsoide: a nuca já "olha" um pouco para baixo bem acima da linha nucal; y0..y1 seguram a
-         sombra até a altura em que ela começa na referência) */
-      const w = EV.smoothstep(0.02, -0.7, nor[i + 1]) * forca * (y0 === undefined ? 1 : EV.smoothstep(y0, y1, pos[i + 1]));
-      /* o material do osso (core) também escurece e esfria o que olha para baixo, MENOS onde a cor de vértice já vem
-         azulada: um viés de 9% no azul em tudo o que olha para baixo deixa essa sombra por conta desta pintura (sem
-         ele a calota ganhava uma faixa escura acima da linha nucal e uma faixa clara na transição) */
-      let r = EV.lerp(1, 0.87, w), g = EV.lerp(1, 0.83, w), b = EV.lerp(1, 1.5, w) * (1 + 0.09 * EV.smoothstep(0.1, -0.08, nor[i + 1]));
-      if (fundo){ const d = fundo(pos[i], pos[i + 1], pos[i + 2], nor[i], nor[i + 1], nor[i + 2]); r *= EV.lerp(1, tom[0], d); g *= EV.lerp(1, tom[1], d); b *= EV.lerp(1, tom[2], d); }
-      cor[i] *= r; cor[i + 1] *= g; cor[i + 2] *= b;
-    }
-  };
   /* As SDFs são simétricas: cada malha é gerada só para x ≥ 0 (a grade começa três células antes do plano mediano, com
      um plano de nós exatamente em x = 0) e depois espelhada — metade do custo. Os triângulos que cruzam o plano ficam
      uma vez só; os que caem inteiros no lado esquerdo saem (voltam como espelho dos do lado direito). As três
      camadas de folga garantem que as duas passadas de alisamento das normais dão o mesmo resultado dos dois lados
-     da emenda. */
+     da emenda. A oclusão sai em CINZA (cor = 1 − oclusão/2): a pintura de cada malha decide o tom dela. */
   const meia = (f, mn, mx, cell, aoR) => {
-    const g = EV.mesh.fromSDF(f, {min: [-3 * cell, mn[1], mn[2]], max: mx, cell, ao: true, aoRadius: aoR, aoColor: LAVANDA});
+    const g = EV.mesh.fromSDF(f, {min: [-3 * cell, mn[1], mn[2]], max: mx, cell, ao: true, aoRadius: aoR, aoColor: [0.5, 0.5, 0.5]});
     /* As normais vêm do gradiente da SDF e "tremem" nas placas finas e nos vincos (viram de um vértice para o outro):
-       vistas de raspão, o traço de contorno do material do osso saía rabiscado. Duas passadas de média com os vizinhos
-       acalmam as normais sem mexer na forma. */
+       vistas de raspão, o traço de contorno do material do osso saía rabiscado. Três passadas de média com os
+       vizinhos acalmam as normais sem mexer na forma. */
     const N = g.attributes.normal.array, I = g.index.array, A = new Float32Array(N.length);
-    for (let p = 0; p < 2; p++){
+    for (let p = 0; p < 3; p++){
       A.fill(0);
       for (let t = 0; t < I.length; t += 3){
         const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
@@ -306,40 +343,124 @@ EV.register('skull', ({THREE, EV, quality}) => {
       pos[m * 3] = -P[v * 3]; pos[m * 3 + 1] = P[v * 3 + 1]; pos[m * 3 + 2] = P[v * 3 + 2];
       nor[m * 3] = -Nm[v * 3]; nor[m * 3 + 1] = Nm[v * 3 + 1]; nor[m * 3 + 2] = Nm[v * 3 + 2];
       cor[m * 3] = C[v * 3]; cor[m * 3 + 1] = C[v * 3 + 1]; cor[m * 3 + 2] = C[v * 3 + 2]; }
-    const idx = new (nt > 65535 ? Uint32Array : Uint16Array)(I.length * 2); let ni = 0;
+    const idx = new Uint32Array(I.length * 2); let ni = 0;
     for (let t = 0; t < I.length; t += 3){
       const a = I[t], b = I[t + 1], c = I[t + 2], esq = (P[a * 3] < -EPS ? 1 : 0) + (P[b * 3] < -EPS ? 1 : 0) + (P[c * 3] < -EPS ? 1 : 0);
       if (esq === 3) continue;
       idx[ni++] = a; idx[ni++] = b; idx[ni++] = c;
       if (esq === 0){ idx[ni++] = par[a]; idx[ni++] = par[c]; idx[ni++] = par[b]; }
     }
+    return {pos, nor, cor, idx: idx.subarray(0, ni)};
+  };
+  /* Enxugar a malha onde ela é lisa: os vértices são agrupados em blocos de `h` cm; num bloco em que todas as
+     normais concordam (cosseno ≥ cosT com a média) os vértices viram um só (posição, normal e cor médias) e os
+     triângulos que degeneram saem. Calota, testa e as faces chatas da mandíbula ficam com ~1/4 dos triângulos; onde
+     há relevo (órbitas, base, arco, bordas) nada muda. A grade de blocos é simétrica em x, e só se juntam vértices —
+     a malha continua fechada. */
+  const enxugar = (m, h, cosT) => {
+    const P = m.pos, N = m.nor, C = m.cor, I = m.idx, nv = P.length / 3, ih = 1 / h;
+    const bloco = new Map(), deV = new Int32Array(nv), sx = [], cnt = [];
+    for (let v = 0; v < nv; v++){
+      const k = (Math.floor(P[v * 3] * ih) + 512) + (Math.floor(P[v * 3 + 1] * ih) + 512) * 1024 + (Math.floor(P[v * 3 + 2] * ih) + 512) * 1048576;
+      let b = bloco.get(k); if (b === undefined){ b = cnt.length; bloco.set(k, b); cnt.push(0); sx.push(0, 0, 0); }
+      deV[v] = b; cnt[b]++; sx[b * 3] += N[v * 3]; sx[b * 3 + 1] += N[v * 3 + 1]; sx[b * 3 + 2] += N[v * 3 + 2];
+    }
+    const nb = cnt.length, liso = new Uint8Array(nb).fill(1);
+    for (let b = 0; b < nb; b++){ const l = Math.hypot(sx[b * 3], sx[b * 3 + 1], sx[b * 3 + 2]); if (cnt[b] < 2 || l < 1e-6) liso[b] = 0; else { sx[b * 3] /= l; sx[b * 3 + 1] /= l; sx[b * 3 + 2] /= l; } }
+    for (let v = 0; v < nv; v++){ const b = deV[v]; if (liso[b] && N[v * 3] * sx[b * 3] + N[v * 3 + 1] * sx[b * 3 + 1] + N[v * 3 + 2] * sx[b * 3 + 2] < cosT) liso[b] = 0; }
+    /* novo índice de cada vértice: um por bloco liso, o próprio nos demais */
+    const novo = new Int32Array(nv), doBloco = new Int32Array(nb).fill(-1); let nn = 0;
+    for (let v = 0; v < nv; v++){ const b = deV[v]; if (liso[b]){ if (doBloco[b] < 0) doBloco[b] = nn++; novo[v] = doBloco[b]; } else novo[v] = nn++; }
+    const pos = new Float32Array(nn * 3), nor = new Float32Array(nn * 3), cor = new Float32Array(nn * 3), w = new Float32Array(nn);
+    for (let v = 0; v < nv; v++){ const n = novo[v] * 3; w[novo[v]]++; for (let j = 0; j < 3; j++){ pos[n + j] += P[v * 3 + j]; nor[n + j] += N[v * 3 + j]; cor[n + j] += C[v * 3 + j]; } }
+    for (let n = 0; n < nn; n++){ const k = 1 / w[n], a = n * 3, l = Math.hypot(nor[a], nor[a + 1], nor[a + 2]) || 1;
+      for (let j = 0; j < 3; j++){ pos[a + j] *= k; cor[a + j] *= k; nor[a + j] /= l; } }
+    const idx = new (nn > 65535 ? Uint32Array : Uint16Array)(I.length); let ni = 0;
+    for (let t = 0; t < I.length; t += 3){
+      const a = novo[I[t]], b = novo[I[t + 1]], c = novo[I[t + 2]];
+      if (a === b || b === c || a === c) continue;
+      /* um triângulo que virou do avesso ao juntar os vértices volta para o lado da normal */
+      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2], ux = pos[b * 3] - ax, uy = pos[b * 3 + 1] - ay, uz = pos[b * 3 + 2] - az, vx = pos[c * 3] - ax, vy = pos[c * 3 + 1] - ay, vz = pos[c * 3 + 2] - az;
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+      const d = fx * (nor[a * 3] + nor[b * 3] + nor[c * 3]) + fy * (nor[a * 3 + 1] + nor[b * 3 + 1] + nor[c * 3 + 1]) + fz * (nor[a * 3 + 2] + nor[b * 3 + 2] + nor[c * 3 + 2]);
+      idx[ni++] = a; if (d < 0){ idx[ni++] = c; idx[ni++] = b; } else { idx[ni++] = b; idx[ni++] = c; }
+    }
+    return {pos, nor, cor, idx: idx.slice(0, ni)};
+  };
+  const geometria = m => {
     const o = new T.BufferGeometry();
-    o.setAttribute('position', new T.BufferAttribute(pos, 3)); o.setAttribute('normal', new T.BufferAttribute(nor, 3)); o.setAttribute('color', new T.BufferAttribute(cor, 3));
-    o.setIndex(new T.BufferAttribute(idx.slice(0, ni), 1));
+    o.setAttribute('position', new T.BufferAttribute(m.pos, 3)); o.setAttribute('normal', new T.BufferAttribute(m.nor, 3)); o.setAttribute('color', new T.BufferAttribute(m.cor, 3));
+    o.setIndex(new T.BufferAttribute(m.idx, 1));
     o.computeBoundingSphere();
     return o;
   };
+
+  /* ------------------------------------------------------------------ cor do crânio
+     · oclusão: creme-oliva na face (como os outros ossos), lavanda atrás; nenhuma na escama occipital acima da
+       linha nucal (ali a referência é lisa e clara);
+     · sombra lavanda pintada só atrás e por baixo (plano nucal, base, mastoide) — larga e macia, começando na
+       linha nucal; na face, o que olha para baixo fica por conta do material do osso;
+     · faixa logo acima da linha nucal: a nuca já olha um pouco para baixo e a luz a deixava cáqui-escura; um
+       reforço frio devolve o cinza claro e neutro da referência;
+     · cavidades (órbitas, nariz, forame magno, meato) e tudo o que fica debaixo da base e por dentro da arcada
+       (palato, coanas, pterigoides, parte basilar): sombra funda, castanho-oliva;
+     · face de trás do esqueleto da face (zigomático e maxila vistos por trás) e parede por trás do arco: penumbra. */
+  const pintarCranio = g => {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array;
+    for (let i = 0; i < P.length; i += 3){
+      const x = P[i], y = P[i + 1], z = P[i + 2], ax = x < 0 ? -x : x, nx = x < 0 ? -N[i] : N[i], ny = N[i + 1], nz = N[i + 2];
+      const occ = (1 - C[i]) * 2, tras = ss(-1.2, 1.2, z), escama = ss(0.5, 2.5, z) * ss(-6.3, -5.4, y);
+      const ko = occ * (1 - 0.9 * escama);
+      let r = 1 - ko * (1 - mix(CREME[0], LAVANDA[0], tras)), gg = 1 - ko * (1 - mix(CREME[1], LAVANDA[1], tras)), b = 1 - ko * (1 - mix(CREME[2], LAVANDA[2], tras));
+      /* v = altura "como a vista de referência a vê" (a linha nucal sobe para os lados, como num crânio de verdade) */
+      const v = y + 0.146 * z, sub = ss(-0.8, -0.97, ny), wl = ss(-3.9, -5.3, v) * ss(0.05, -0.5, ny) * tras, esc = 0.57 + 0.18 * sub;
+      r *= mix(1, esc * 0.95, wl); gg *= mix(1, esc * 0.885, wl); b *= mix(1, esc * mix(1.55, 1.35, sub), wl);
+      const fx = ss(0.05, -0.45, ny) * ss(-2.0, -3.2, v) * ss(-5.0, -3.9, v) * ss(0.5, 2.5, z);
+      r *= 1 + 0.22 * fx; gg *= 1 + 0.24 * fx; b *= 1 + 0.42 * fx;
+      /* (o material do osso escurece e esfria o que olha para baixo, MENOS onde a cor de vértice já vem azulada: um
+         viés de 9% no azul, só atrás, deixa a sombra dali por conta desta pintura) */
+      b *= 1 + 0.09 * ss(0.1, -0.08, ny) * tras;
+      /* cavidades: profundidade abaixo da superfície "sem cavidades" */
+      const cav = ss(0.1, 1.1, -solido(ax, y, z));
+      /* debaixo da base, por dentro da arcada ou atrás da maxila */
+      const sob = ss(4.9, 4.0, ax) * ss(-4.5, -5.6, y) * ss(1.3, -0.3, z) * ss(-8.5, -7.7, z);
+      const boca = sob * Math.max(ss(0.95, 0.72, rho(ax, z)), ss(0.45, -0.15, fora(ax, z, nx, nz)), ss(-4.7, -4.0, z) * ss(4.2, 3.6, ax));
+      /* face de trás do zigomático / maxila e parede por trás do arco */
+      const tr = ss(0.0, 0.5, nz) * ss(-3.4, -4.4, z) * ss(-1.5, -2.3, y) * ss(1.8, 2.6, ax);
+      const vao = 0.85 * ss(-2.3, -2.9, y) * ss(-5.6, -4.6, y) * ss(-6.4, -5.7, z) * ss(-2.6, -3.8, z) * ss(5.6 + 0.1 * (z + 5), 5.2 + 0.1 * (z + 5), ax) * ss(3.3, 3.9, ax) * ss(-0.35, 0.05, nz);
+      const e1 = Math.max(cav, boca), e2 = Math.max(tr, vao) * (1 - e1);
+      r *= mix(1, 0.30, e1) * mix(1, 0.48, e2); gg *= mix(1, 0.27, e1) * mix(1, 0.44, e2); b *= mix(1, 0.25, e1) * mix(1, 0.30, e2);
+      C[i] = r; C[i + 1] = gg; C[i + 2] = b;
+    }
+  };
+  /* mandíbula: oclusão creme; face lingual (de dentro da boca) na sombra, castanho-oliva como na referência */
+  const pintarMand = g => {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array;
+    for (let i = 0; i < P.length; i += 3){
+      const x = P[i], y = P[i + 1], z = P[i + 2], ax = x < 0 ? -x : x, nx = x < 0 ? -N[i] : N[i], nz = N[i + 2];
+      const occ = (1 - C[i]) * 2;
+      const k = ss(0.1, -0.5, fora(ax, z, nx, nz)) * ss(-5.0, -6.2, y) * ss(-12.7, -11.9, y);
+      /* borda posterior do ramo e processo condilar: na sombra da base do crânio e do arco */
+      const k2 = (1 - k) * Math.max(0.45 * ss(-8.4, -6.2, y) * ss(-2.9, -1.6, z), 0.85 * ss(-6.9, -5.9, y) * ss(-2.6, -1.9, z), ss(0.25, 0.7, nz) * ss(0.75, 0.2, nx) * ss(-11.0, -9.8, y) * ss(-2.7, -1.7, z));
+      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2); C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2); C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2);
+    }
+  };
+
   /* as peças finas (arco zigomático, placas da órbita, ramo) quebram com células grandes: a malha engrossa com a raiz
-     da qualidade (0,6 → células 1,29× maiores, em vez de 1,67×) */
-  const QM = Math.sqrt(quality);
+     da qualidade (0,6 → células 1,29× maiores, em vez de 1,67×); o que é liso é enxugado depois */
+  const QM = Math.sqrt(quality), COS_LISO = Math.cos(7 * Math.PI / 180);
   const group = new T.Group(), ms = {};
   const add = (geom, mat) => { const m = new T.Mesh(geom, mat || EV.mats.bone());
     m.position.copy(sk.center); m.quaternion.copy(sk.quat); m.scale.setScalar(sk.scale); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
 
   let t0 = agora();
-  const gCranio = meia(fCranio, [0, -9.4, -10.2], [8.2, 7.6, 10.4], 0.31 / QM, AO_R);
-  /* fundo do crânio: (1) profundidade abaixo da superfície "sem cavidades" = quão dentro de uma órbita, do nariz, do
-     forame magno ou do meato o vértice está; (2) a região atrás da maxila (coanas, lâminas pterigoides), que na
-     referência é a mancha escura entre a base do crânio e o ramo da mandíbula; (3) a fossa temporal, de leve */
-  const faringe = (x, y, z) => EV.smoothstep(4.0, 2.6, Math.abs(x)) * EV.smoothstep(-4.6, -5.6, y) * EV.smoothstep(-0.6, -1.8, z) * EV.smoothstep(-6.0, -4.6, z);
-  pintar(gCranio, 1.0, (x, y, z) => { const ax = x < 0 ? -x : x;
-    return Math.max(EV.smoothstep(0.1, 1.2, -solido(ax, y, z)), 0.8 * faringe(x, y, z), 0.3 * EV.smoothstep(0.35, 0.0, fossa(ax, y, z))); }, [0.30, 0.28, 0.36], -3.9, -5.4);
-  add(espelhar(gCranio)).name = 'cranio';
+  const cC = 0.31 / QM, gCranio = meia(fCranio, [0, -9.4, -10.2], [8.2, 7.6, 10.4], cC, AO_R);
+  pintarCranio(gCranio);
+  add(geometria(enxugar(espelhar(gCranio), 2 * cC, COS_LISO))).name = 'cranio';
   ms.cranio = Math.round(agora() - t0); t0 = agora();
-  const gMand = meia(fMand, [0, -13.2, -9.2], [6.6, -3.8, 1.4], 0.26 / QM, 1.8);
-  /* face lingual (de dentro da boca) mais escura e oliva, como na referência */
-  pintar(gMand, 0.85, (x, y, z, nx) => 0.92 * EV.smoothstep(0.1, -0.7, nx * (x < 0 ? -1 : 1)) * EV.smoothstep(-4.2, -6.0, y), [0.36, 0.33, 0.25]);
-  add(espelhar(gMand)).name = 'mandibula';
+  const cM = 0.26 / QM, gMand = meia(fMand, [0, -13.4, -9.2], [6.6, -3.8, 1.4], cM, 1.8);
+  pintarMand(gMand);
+  add(geometria(enxugar(espelhar(gMand), 2 * cM, COS_LISO))).name = 'mandibula';
   ms.mandibula = Math.round(agora() - t0); t0 = agora();
   add(dentes(), EV.mats.bone({color: EV.srgb(0xfbf6e6), roughness: 0.26})).name = 'dentes';
   ms.dentes = Math.round(agora() - t0);
