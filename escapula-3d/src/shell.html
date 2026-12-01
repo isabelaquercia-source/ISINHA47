@@ -297,7 +297,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .plate{display:grid;grid-template-columns:calc(var(--pw) * (1 - var(--ov))) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:start}
   .plate.is-fail{display:block}
   #ev-canvas{grid-row:1 / span 2;width:var(--pw);max-width:none}
-  .key{position:relative;top:auto;right:auto;z-index:1;width:auto;grid-column:2;grid-row:1 / span 2;align-content:start;gap:8px;padding:8px 12px 6px 4px;
+  .key{position:relative;top:auto;right:auto;z-index:1;width:auto;grid-column:2;grid-row:1 / span 2;align-content:start;gap:6px;padding:8px 12px 6px 4px;
     max-height:calc(var(--pw) * 1200 / 876);overflow-y:auto;overscroll-behavior:contain}
   .views{right:calc(var(--kw) + 10px)}                                                  /* no canto do desenho, não em cima da legenda */
   .key button{position:relative;grid-template-columns:27px minmax(0,1fr);column-gap:9px;min-height:40px;padding:1px 6px}
@@ -307,7 +307,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   /* aqui a leitura fica sempre à vista ("agora: repouso"), como na legenda completa: nada pula quando ela muda */
   .key .key-now,.key .key-now[hidden]{display:block!important;font-size:14px;line-height:1.25}
   .key-now:not(:empty)::before{content:"agora: ";color:var(--plate-muted)}
-  .key-oia{display:grid;gap:1px;margin:0 0 0 42px;font-size:14px;line-height:1.32;color:var(--plate-muted)}
+  .key-oia{display:grid;gap:1px;margin:0 0 0 42px;font-size:14px;line-height:1.3;color:var(--plate-muted)}
   .key-oia div{display:grid;grid-template-columns:2.3ch minmax(0,1fr)}                 /* recuo pendurado, como no atlas */
   .key-oia dt{color:var(--plate-ink);font-weight:600}
   .key-oia dd{margin:0;text-wrap:pretty}

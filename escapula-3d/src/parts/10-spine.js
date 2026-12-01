@@ -96,7 +96,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
       cap([1.14, -1.2, 3.5], c5 ? [1.75, -2.2, 3.3] : [1.3, -2.3, 3.4], 0.52, 0.42)),    // processo articular inferior
       sph([2.35, -0.85, 3.7], 0.85), 0.2);                                               // istmo (cintura entre os articulares)
     /* processo articular superior: baixo, encostado no pedículo, com o processo mamilar na borda de trás */
-    const sap = uni(0.35, cap([1.75, 0.3, 2.85], [1.95, 1.2, 3.12], 0.64, 0.42), sph([2.24, 0.85, 3.34], 0.25));
+    const sap = uni(0.4, cap([1.72, 0.25, 2.85], [1.9, 1.02, 3.1], 0.66, 0.5), sph([2.2, 0.8, 3.36], 0.24));
     /* espinhoso em machadinha: lâmina sagital que afina para trás (três barras verticais de raio decrescente), de
        modo que as faces laterais olham um pouco para trás e se fundem com a lâmina num plano só, largo e liso;
        borda posterior descendo num pequeno gancho e borda inferior côncava */
@@ -108,7 +108,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
       cap([0, y1 - 0.05, zt - 0.38], [0, y1 - (c5 ? 0.2 : 0.5), zt - 0.24], 0.38, c5 ? 0.3 : 0.25)),
       cap([-1, y1 - 1.0, zt - 1.35], [1, y1 - 1.0, zt - 1.35], 1.12), 0.15);
     /* transverso: espátula achatada que afila até a ponta */
-    const transverso = uni(0.4, cap([1.8, 0.56, 2.6], [3.9, 0.42, 2.9], 0.34, 0.27), cap([1.8, -0.06, 2.6], [3.72, 0.1, 2.88], 0.33, 0.23));
+    const transverso = uni(0.4, cap([1.8, 0.56, 2.6], [3.9, 0.4, 2.9], 0.34, 0.29), cap([1.8, -0.06, 2.6], [3.78, 0.27, 2.9], 0.33, 0.22));   // as duas barras convergem: ponta em dedo, não quadrada
     const tudo = uni(0.26, corpoL,
       uni(0.75, lim(arco, [-0.3, -2.95, 1.3], [2.4, 1.45, 3.95]), lim(espinhoso, [-0.7, y1 - 0.9, 3.3], [0.7, 0.95, zt + 0.1])),
       lim(sap, [1.05, -0.35, 2.2], [2.7, 1.85, 3.8]), lim(transverso, [1.45, -0.42, 2.25], [4.25, 0.92, 3.15]));
@@ -116,7 +116,10 @@ EV.register('spine', ({THREE, EV, quality}) => {
       lim(cap([1.12, 2.4, 3.56], [1.26, 1.05, 3.46], 0.5), [0.6, 0.5, 3.0], [1.75, 2.9, 4.1], 0.4), 0.12),   // faceta: encaixe do articular inferior de cima
       cap([0, -4, 2.62], [0, 4, 2.62], 0.92), 0.2);                                      // canal vertebral
     return {f: sim(f), min: [-4.9, -3.4, -2.5], max: [4.9, 2.4, zt + 0.75], cell: 0.225, qe: 1.25, R, h, hb, sp, tp, aoR: 1.6, aoS: 1.55,
-      spZ: [3.9, zt], tpX: [2.4, tp[0]], tpZ: null, zc: 2.72, rc: 0.74, disco: {rx: R * 0.98, rz: Rz, flat: 0.2, e: 1}};
+      spZ: [3.9, zt], tpX: [2.4, tp[0]], tpZ: null, zc: 2.72, rc: 0.74, disco: {rx: R * 0.98, rz: Rz, flat: 0.2, e: 1},
+      /* o alto do processo articular superior fica na penumbra da vértebra de cima (que o abraça por dentro e por trás) */
+      pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const x = Math.abs(pos[i]), y = pos[i + 1];
+        if (x > 1.1 && x < 2.7 && y > 0.3 && pos[i + 2] > 2.3){ const w = 0.32 * EV.smoothstep(0.3, 1.1, y) * EV.smoothstep(1.1, 1.5, x) * (1 - EV.smoothstep(2.3, 2.7, x)); cor[i] *= 1 - w; cor[i + 1] *= 1 - w; cor[i + 2] *= 1 - 0.85 * w; } } }};
   }
 
   /* TORÁCICA (parametrizada: alta, média, baixa) */
@@ -199,8 +202,12 @@ EV.register('spine', ({THREE, EV, quality}) => {
     f = sub(f, ell([2.1, 1.05, -0.1], [0.72, 0.5, 1.0]), 0.12);                           // faceta superior (côndilo occipital)
     return {f: sim(f), min: [-5.5, -1.4, -2.9], max: [5.5, 1.4, 3.2], cell: 0.2, qe: 1.15, R: 1.0, h: 1.53, hb: 0.6, sp, tp, aoR: 1.0, aoS: 1.3,
       spZ: [1.6, 2.6], tpX: [3.2, 4.85], tpZ: null, zc: 0.55, rc: 0.95, disco: null,
-      /* sombra do occipital: tudo um tom abaixo e frio; o que olha para cima, mais ainda */
-      pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const w = EV.smoothstep(-0.2, 0.7, nor[i + 1]), k = 0.9 - 0.12 * w; cor[i] *= k * 0.97; cor[i + 1] *= k * 0.97; cor[i + 2] *= k * 1.06; } }};
+      /* sombra do occipital, PINTADA (a malha do atlas não recebe a sombra projetada: sobre um osso tão fino o mapa
+         de sombra sai em blocos): tudo um tom abaixo e frio, o que olha para cima mais ainda, e cada vez mais funda
+         para a direita — na prancha a ponta esquerda ainda pega luz, o arco fica cinza-lavanda e a asa direita some
+         na sombra */
+      pinta: (pos, nor, cor) => { for (let i = 0; i < cor.length; i += 3){ const w = EV.smoothstep(-0.2, 0.7, nor[i + 1]),
+        k = (0.85 - 0.12 * w) * (1 - 0.62 * EV.smoothstep(-1, 4.5, pos[i])); cor[i] *= k * 0.97; cor[i + 1] *= k * 0.96; cor[i + 2] *= k * 1.07; } }};
   }
 
   /* ÁXIS (C2): corpo com o dente, lâminas altas (quase tocam o arco do atlas), espinhoso grande e bífido */
@@ -259,8 +266,8 @@ EV.register('spine', ({THREE, EV, quality}) => {
        frente; cornos sacrais */
     const finos = Q >= 0.8 ? [cap([0.8, -10.45, -1.15], [1.3, -10.75, -1.45], 0.3, 0.24), cap([0.55, -9.9, -0.6], [0.62, -10.7, -1.05], 0.26, 0.22),
       cap([0.8, -8.3, zd(0.8, -8.3) - 0.1], [0.75, -9.6, zd(0.75, -9.6) - 0.05], 0.3, 0.24)] : [];        // cornos: finos demais para a malha grossa
-    const coccix = lim(Q >= 0.8 ? uni(0.4, ell([0, -10.9, -1.7], [0.98, 0.7, 0.5]), ell([0, -11.75, -2.36], [0.76, 0.6, 0.44]),
-      ell([0, -12.45, -2.95], [0.56, 0.52, 0.4]), ell([0, -13.0, -3.4], [0.4, 0.42, 0.34]), ...finos) :
+    const coccix = lim(Q >= 0.8 ? uni(0.4, uni(0.6, ell([0, -10.9, -1.7], [0.98, 0.78, 0.5]), ell([0, -11.7, -2.32], [0.78, 0.68, 0.45]),
+      ell([0, -12.38, -2.88], [0.58, 0.6, 0.41]), ell([0, -12.95, -3.36], [0.4, 0.46, 0.35])), ...finos) :
       uni(0.5, cap([0, -10.2, -1.2], [0, -11.0, -1.8], 0.85, 0.75), cap([0, -11.0, -1.8], [0, -12.0, -2.6], 0.75, 0.6), cap([0, -12.0, -2.6], [0, -12.8, -3.25], 0.6, 0.45)),
       [-1.1, -13.5, -3.9], [1.6, -7.9, 1.2], 0.7);
     const cristas = lim(uni(0.45, cristaM, cristaI, cristaL), [-0.7, -8.5, 0.0], [5.3, 0.0, 3.4], 0.85);
@@ -363,7 +370,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
     const malha = new T.Mesh(g, mat); malha.castShadow = sombra !== false; malha.receiveShadow = true; malha.name = nome; group.add(malha);
     return malha;
   };
-  const loteOsso = novoLote(), loteMole = novoLote();
+  const loteOsso = novoLote(), loteMole = novoLote(), loteAtlas = novoLote();
   /* faixa com espessura (ligamentos, membranas): R × C quadros de cada lado e uma parede em volta. pt(u, w) e
      nr(u, w) devolvem Vector3 (ponto do plano médio e normal do lado de fora). Bem mais leve que EV.mesh.sheet. */
   const faixa = (pt, nr, esp, R, C, cr, cg, cb) => {
@@ -434,7 +441,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
         N[i] = e[0] * X + e[4] * Y + e[8] * Z; N[i + 1] = e[1] * X + e[5] * Y + e[9] * Z; N[i + 2] = e[2] * X + e[6] * Y + e[10] * Z;
       }
     }
-    junta(loteOsso, P, N, m.cor, m.idx);
+    junta(nome === 'C1' ? loteAtlas : loteOsso, P, N, m.cor, m.idx);
     return rec;
   }
   const L = EV.spine.levels;
@@ -514,7 +521,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
   {
     const pts = [], ra = [];
     L.forEach(n => {
-      const r = niveis[n], k = r.m.rc * r.sx * (n === 'C1' ? 0.7 : 0.9);
+      const r = niveis[n], k = r.m.rc * r.sx * (n === 'C1' ? 0.7 : n[0] === 'L' ? 0.76 : 0.9);   // lombar: mais fino, para não correr como mangueira por trás dos forames
       if (n === 'S1'){ pts.push(r.v.local(0, 1.2, 1.5)); ra.push(0.34); pts.push(r.v.local(0, -1.5, 1.3)); ra.push(0.25); return; }   // some dentro do canal sacral
       pts.push(r.v.local(0, n === 'C1' ? 0.1 : 0, (r.m.zt || r.m.zc) * r.sz)); ra.push(r.m.rt ? r.m.rt * r.sx : k);   // zt/rt: tubo mais fino e encostado nas lâminas
     });
@@ -545,6 +552,7 @@ EV.register('spine', ({THREE, EV, quality}) => {
       () => tmp.copy(nz), 0.22, 4, 6, 0.52, 0.53, 0.57));
   }
   fecha(loteOsso, matOsso, 'ossos');
+  fecha(loteAtlas, matOsso, 'atlas').receiveShadow = false;         // a sombra do occipital vai pintada (ver moldeAtlas)
   fecha(loteMole, EV.mats.cartilage({color: EV.srgb(0xdccb8c)}), 'discos e ligamentos');
   contas.mole = loteMole.ni / 3;
 

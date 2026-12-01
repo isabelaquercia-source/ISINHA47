@@ -639,14 +639,14 @@ const SCAP = {
      rumo à coluna), e as amplitudes de retração e protração encolhem (× 1 − retrRot·rot e × 1 − protRot·rot: com
      a escápula rodada, o ângulo superior chega antes à coluna e o inferior à frente do gradil); a elevação traz
      elevRot graus de rotação para cima */
-  rotRise: 1.0, rotSlide: -0.05, retrRot: 0.4, protRot: 0.3, elevRot: 4
+  rotRise: 1.15, rotSlide: -0.05, retrRot: 0.4, protRot: 0.3, elevRot: 4
 };
 SCAP.rest.y = spine.v('T3').pos.y + SCAP.rest.dy;
 for (const k in SL) frz(SL[k]);
 frz(SCAP.rest); frz(SCAP.pivot); SCAP.tri.forEach(frz); frz(SCAP.tri); SCAP.seat.forEach(frz); frz(SCAP.seat); frz(SCAP);
 /* Borda medial: sobe quase reta da raiz ao ângulo superior e, abaixo da raiz, desce quase reta (levemente convexa
    para dentro) até ~2 cm do ângulo inferior, onde vira para ele — como na prancha. */
-const _medial = EV.curve([SL.supAngle, sv(0.1, 1.7, -0.25), SL.root, sv(-0.9, -4.5, 0.15), sv(-1.0, -8.5, 0.2), sv(-0.7, -11.2, 0.2), SL.infAngle]);
+const _medial = EV.curve([SL.supAngle, sv(0.1, 1.7, -0.25), SL.root, sv(-0.6, -4.5, 0.15), sv(-0.5, -8.5, 0.2), sv(-0.15, -11.2, 0.2), SL.infAngle]);
 /* a raiz da espinha continua em t = MED_T_RAIZ (o valor que tinha antes do ajuste da curva): os trechos de inserção
    dos músculos (EV.scap.regions) não mudam de significado. Dos dois lados da raiz, t é proporcional ao comprimento. */
 const MED_T_RAIZ = 0.2215;
@@ -1341,8 +1341,9 @@ const srgb = EV.srgb = hex => new T.Color(hex).convertSRGBToLinear();
    px.value = espessura do traço de contorno em pixels do canvas (o app a escala com o tamanho da tela);
    cage.value = (y de baixo, y de cima, z do eixo) do gradil costal, para a penumbra do lado de dentro;
    box.value = direção, no espaço da CÂMERA, da caixa de luz virtual que dá o brilho largo (junto da câmera, um
-   pouco acima; o músculo usa uma caixa própria, mais alta). */
-const LOOK = mats.look = {px: {value: 1.3}, cage: {value: new T.Vector3(3, 51, -2.1)}, box: {value: new T.Vector3(0.0, 0.16, 1).normalize()}};
+   pouco acima; o músculo usa uma caixa própria, mais alta);
+   sombra.value = (largura ÷ profundidade, altura ÷ profundidade) da caixa da sombra da luz principal (ver EV_SOMBRA). */
+const LOOK = mats.look = {px: {value: 1.3}, cage: {value: new T.Vector3(3, 51, -2.1)}, box: {value: new T.Vector3(0.0, 0.16, 1).normalize()}, sombra: {value: new T.Vector2(92 / 340, 104 / 340)}};
 try { const r = EV.thorax.range(); LOOK.cage.value.set(r[0], r[1], EV.thorax.center((r[0] + r[1]) / 2).z); } catch (e) { /* fica o padrão */ }
 /* Acabamento de "render de atlas" aplicado sobre o MeshStandardMaterial:
    - ganho: exposição própria do material, com um joelho opcional que comprime as luzes canal a canal (como um
@@ -1384,17 +1385,21 @@ try { const r = EV.thorax.range(); LOOK.cage.value.set(r[0], r[1], EV.thorax.cen
 /* Sombra projetada LARGA e macia (no lugar do getShadow do three.js para a luz direcional): a mesma média 3 × 3 com
    pesos bilineares do PCF suave, mas com as amostras afastadas de `shadow.radius` texels do mapa — a penumbra mede
    3 × radius texels (o app a põe em ~1,6 cm) e custa as mesmas 16 leituras. A profundidade de comparação de cada
-   amostra acompanha o PLANO do receptor (derivadas de tela da coordenada de sombra), senão um filtro tão largo
-   sombrearia a própria superfície inclinada. É a sombra de estúdio da prancha: a espinha da escápula sobre a
-   lâmina, a escápula sobre o serrátil, o crânio sobre o pescoço. */
+   amostra acompanha o PLANO do receptor, senão um filtro tão largo sombrearia a própria superfície inclinada. O
+   plano vem da normal LISA (interpolada) e da direção da luz, não das derivadas de tela da coordenada de sombra:
+   estas são constantes dentro de cada triângulo e desenhavam a malha na penumbra (dentes e losangos sob a espinha
+   da escápula). `evSm` = EV.mats.look.sombra = (largura, altura) da caixa da sombra ÷ profundidade (o app escreve).
+   É a sombra de estúdio da prancha: a espinha da escápula sobre a lâmina, a escápula sobre o serrátil, o crânio
+   sobre o pescoço. */
 const EV_SOMBRA = [
   '#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0',
-  'float evShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {',
+  'uniform vec2 evSm;',
+  'float evShadow( vec3 evN, vec3 evL, sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {',
   '  shadowCoord.xyz /= shadowCoord.w;',
   '  if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;',
-  '  vec3 dx = dFdx( shadowCoord.xyz ), dy = dFdy( shadowCoord.xyz );',
-  '  float det = dx.x * dy.y - dx.y * dy.x;',
-  '  vec2 grad = abs( det ) > 1e-12 ? vec2( dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z ) / det : vec2( 0.0 );',
+  '  vec3 evR = cross( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, evL );',
+  '  evR /= max( length( evR ), 1e-4 );',
+  '  vec2 grad = evSm * vec2( dot( evN, evR ), dot( evN, cross( evL, evR ) ) ) / max( dot( evN, evL ), 0.05 );',
   '  grad *= min( 1.0, 1.6 / max( length( grad ), 1e-6 ) );',
   '  float s = max( shadowRadius, 1.0 );',
   '  vec2 texel = 1.0 / shadowMapSize;',
@@ -1431,7 +1436,7 @@ function rim(m, c){
     sh.uniforms.evSideD = {value: v3(c.sideD || [-1.0, 0.12, 0.0]).normalize()};
     sh.uniforms.evDark = {value: Array.isArray(c.dark) ? v3(c.dark) : new T.Vector3().setScalar(c.dark === undefined ? 1 : c.dark)};
     sh.uniforms.evCool = {value: v3(c.cool || [1, 1, 1])};
-    sh.uniforms.evCage = LOOK.cage; sh.uniforms.evPx = LOOK.px;
+    sh.uniforms.evCage = LOOK.cage; sh.uniforms.evPx = LOOK.px; sh.uniforms.evSm = LOOK.sombra;
     sh.uniforms.evBox = c.box ? {value: v3(c.box).normalize()} : LOOK.box;
     sh.uniforms.evTint = tint;
     sh.vertexShader = sh.vertexShader
@@ -1439,7 +1444,7 @@ function rim(m, c){
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vEvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + EV_SOMBRA)
-      .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ]', 'evShadow( directionalShadowMap[ i ]'))
+      .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ]', 'evShadow( geometryNormal, directLight.direction, directionalShadowMap[ i ]'))
       .replace('#include <common>', '#include <common>\nvarying vec3 vEvW;\nuniform vec3 evGain;\nuniform vec4 evSpec;\nuniform vec3 evRimC;\nuniform vec4 evRimS;\nuniform vec3 evTop;\nuniform vec4 evSide;\nuniform vec3 evSideD;\nuniform vec3 evDark;\nuniform vec3 evCool;\nuniform vec3 evLineC;\nuniform vec4 evShade;\nuniform vec4 evIn;\nuniform vec4 evUnder;\nuniform vec2 evUnderN;\nuniform vec3 evCage;\nuniform vec3 evBox;\nuniform float evPx;\nuniform vec4 evTint;')
       .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', [
         'vec3 evV = normalize(vViewPosition);',
@@ -1500,14 +1505,14 @@ function rim(m, c){
    quente, de modo que as sombras e os meios-tons saem oliva (como na prancha: B − R ≈ −15 a −25 em costelas e
    vértebras), a face de baixo puxa para o lilás (`under`), a sombra projetada de frente para quem olha esfria
    (`cool`), o lado sem luz e as bordas rasantes amarelam (`side`, `rim`) e o alto das cristas estoura de leve
-   (`top`). Calibrado na vista ref contra a prancha: lâmina da escápula direita #eee9dc com ~15% acima de 240
-   (prancha: #eae7df, 25%), crista e acrômio #fe, sombra sob a espinha #88–#a0. */
+   (`top`). Calibrado na vista ref contra a prancha: lâmina da escápula direita #f0ecde com ~30% acima de 240
+   (prancha: #eae7df, 25%), crista e acrômio #fe, sombra sob a espinha #96–#a0. */
 const OSSO = {gain: 1.0, knee: 0.0, spec: [0.05, 0.05, 0.046], specP: 12, rim: [0.84, 0.76, 0.42], rimS: 0.80, rimP: 1.6, rimLit: 0.7, line: [0.30, 0.28, 0.22], lineS: 0.80,
   shade: [1.0, 0.98, 1.0], shadeL: 0.50, in: [0.86, 0.85, 0.80], inS: 0.72, under: [1.0, 0.95, 1.30], underS: 0.95, underN: [0.12, -0.65],
   top: [0.34, 0.10, 0.70], side: [0.34, 0.27, 0.10], dark: 0.95, cool: [1.0, 1.0, 1.22]};
 /* no músculo a caixa de luz fica mais alta: o brilho corre pelo alto de cada feixe roliço e não lava as lâminas largas.
    O ganho compensa a luz principal alta (as lâminas verticais recebem menos dela que na primeira versão). */
-const CARNE = {gain: 1.5, dark: 0.8, toe: 0.003, spec: [0.24, 0.10, 0.038], specP: 14, box: [-0.25, 0.85, 1], rim: [0.50, 0.30, 0.24], rimS: 0.65, rimP: 1.7, line: [0.30, 0.16, 0.11], lineS: 0.75,
+const CARNE = {gain: 1.5, dark: 0.74, toe: 0.003, spec: [0.24, 0.10, 0.038], specP: 14, box: [-0.25, 0.85, 1], rim: [0.50, 0.30, 0.24], rimS: 0.65, rimP: 1.7, line: [0.30, 0.16, 0.11], lineS: 0.75,
   shade: [1.0, 0.96, 0.95], shadeL: 0.15, in: [0.72, 0.62, 0.58], inS: 0.7, under: [1.0, 0.90, 0.88], underS: 0.88};
 const FAIXA = {gain: 1.5, toe: 0.003, spec: [0.10, 0.09, 0.07], specP: 10, rim: [0.66, 0.54, 0.38], rimS: 0.55, rimP: 1.8, line: [0.40, 0.31, 0.22], lineS: 0.60,
   shade: [0.97, 0.92, 0.86], shadeL: 0.35, in: [0.60, 0.55, 0.45], inS: 0.8, under: [1.0, 0.92, 0.88], underS: 0.76};

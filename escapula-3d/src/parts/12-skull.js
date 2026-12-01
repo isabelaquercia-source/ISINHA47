@@ -274,7 +274,7 @@ EV.register('skull', ({THREE, EV, quality}) => {
           const g = mix(0.74, 1, ss(0.05, 0.5, s));                                   // mais escuro junto da gengiva
           /* sombra da boca: face lingual (normal contra a vestibular) e face oclusal */
           const k = Math.max(ss(0.3, -0.5, (nx * n[0] + nz * n[2]) * il), 0.55 * ss(0.5, 0.95, ny * il * dir));
-          col.push(g * mix(1, 0.34, k), g * 0.985 * mix(1, 0.32, k), g * 0.95 * mix(1, 0.27, k));
+          col.push(g * mix(1, 0.42, k), g * 0.985 * mix(1, 0.39, k), g * 0.95 * mix(1, 0.33, k));
         }
       }
       for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++){
@@ -413,10 +413,15 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const ko = occ * (1 - 0.9 * escama);
       let r = 1 - ko * (1 - mix(CREME[0], LAVANDA[0], tras)), gg = 1 - ko * (1 - mix(CREME[1], LAVANDA[1], tras)), b = 1 - ko * (1 - mix(CREME[2], LAVANDA[2], tras));
       /* v = altura "como a vista de referência a vê" (a linha nucal sobe para os lados, como num crânio de verdade) */
-      const v = y + 0.146 * z, sub = ss(-0.8, -0.97, ny), wl = ss(-3.9, -5.3, v) * ss(0.05, -0.5, ny) * tras, esc = 0.57 + 0.18 * sub;
-      r *= mix(1, esc * 0.95, wl); gg *= mix(1, esc * 0.885, wl); b *= mix(1, esc * mix(1.55, 1.35, sub), wl);
-      const fx = ss(0.05, -0.45, ny) * ss(-2.0, -3.2, v) * ss(-5.0, -3.9, v) * ss(0.5, 2.5, z);
-      r *= 1 + 0.22 * fx; gg *= 1 + 0.24 * fx; b *= 1 + 0.42 * fx;
+      /* lat: 0 junto da linha média, 1 para os lados — na referência a sombra é funda sob a protuberância occipital e
+         bem mais clara (e macia) entre ela e o mastoide */
+      const v = y + 0.146 * z, sub = ss(-0.8, -0.97, ny), lat = ss(1.8, 3.0, ax);
+      const wl = ss(-3.4, -5.3, v) * ss(0.05, -0.5, ny) * tras * (1 - 0.46 * lat), esc = 0.62 + 0.14 * sub;
+      r *= mix(1, esc * 0.95, wl); gg *= mix(1, esc * 0.885, wl); b *= mix(1, esc * mix(1.55, 1.5, sub), wl) * (1 + 0.38 * lat * wl);
+      /* a nuca escurece aos poucos da altura da orelha para baixo (na referência a calota não fica clara até a linha nucal) */
+      const g1 = mix(1, 0.9, ss(1.0, -1.6, v) * tras); r *= g1; gg *= g1; b *= g1;
+      const fx = ss(0.05, -0.45, ny) * ss(-2.0, -3.2, v) * ss(-5.0, -3.9, v) * ss(0.5, 2.5, z) * (1.5 - 0.5 * lat);
+      r *= 1 + 0.11 * fx; gg *= 1 + 0.12 * fx; b *= 1 + 0.2 * fx;
       /* (o material do osso escurece e esfria o que olha para baixo, MENOS onde a cor de vértice já vem azulada: um
          viés de 9% no azul, só atrás, deixa a sombra dali por conta desta pintura) */
       b *= 1 + 0.09 * ss(0.1, -0.08, ny) * tras;
@@ -424,7 +429,7 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const cav = ss(0.1, 1.1, -solido(ax, y, z));
       /* debaixo da base, por dentro da arcada ou atrás da maxila */
       const sob = ss(4.9, 4.0, ax) * ss(-4.5, -5.6, y) * ss(1.3, -0.3, z) * ss(-8.5, -7.7, z);
-      const boca = sob * Math.max(ss(0.95, 0.72, rho(ax, z)), ss(0.45, -0.15, fora(ax, z, nx, nz)), ss(-4.7, -4.0, z) * ss(4.2, 3.6, ax));
+      const boca = sob * Math.max(ss(0.95, 0.72, rho(ax, z)), ss(0.45, -0.15, fora(ax, z, nx, nz)), ss(-4.7, -4.0, z) * ss(4.2, 3.6, ax)) * mix(1, 0.7, ss(-2.0, -0.5, z));
       /* face de trás do zigomático / maxila e parede por trás do arco */
       const tr = ss(0.0, 0.5, nz) * ss(-3.4, -4.4, z) * ss(-1.5, -2.3, y) * ss(1.8, 2.6, ax);
       const vao = 0.85 * ss(-2.3, -2.9, y) * ss(-5.6, -4.6, y) * ss(-6.4, -5.7, z) * ss(-2.6, -3.8, z) * ss(5.6 + 0.1 * (z + 5), 5.2 + 0.1 * (z + 5), ax) * ss(3.3, 3.9, ax) * ss(-0.35, 0.05, nz);
@@ -441,8 +446,13 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const occ = (1 - C[i]) * 2;
       const k = ss(0.1, -0.5, fora(ax, z, nx, nz)) * ss(-5.0, -6.2, y) * ss(-12.7, -11.9, y);
       /* borda posterior do ramo e processo condilar: na sombra da base do crânio e do arco */
+      /* e, como na referência, a metade de trás do ramo fica na sombra (oliva) e só a da frente apanha luz, apagando para o ângulo */
       const k2 = (1 - k) * Math.max(0.45 * ss(-8.4, -6.2, y) * ss(-2.9, -1.6, z), 0.85 * ss(-6.9, -5.9, y) * ss(-2.6, -1.9, z), ss(0.25, 0.7, nz) * ss(0.75, 0.2, nx) * ss(-11.0, -9.8, y) * ss(-2.7, -1.7, z));
-      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2); C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2); C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2);
+      /* kp: faixa de trás do ramo (oliva escuro); ka: parte da frente, cinza, cada vez mais escura até o ângulo */
+      const kp = (1 - k) * ss(-2.35, -1.75, z) * ss(-5.2, -6.2, y), ka = 0.75 * (1 - k) * (1 - kp) * ss(-7.6, -9.6, y) * ss(-4.1, -3.5, z);
+      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.5, kp) * mix(1, 0.62, ka);
+      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.46, kp) * mix(1, 0.6, ka);
+      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.37, kp) * mix(1, 0.56, ka);
     }
   };
 

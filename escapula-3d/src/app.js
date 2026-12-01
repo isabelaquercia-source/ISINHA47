@@ -114,8 +114,8 @@ APP.three = {renderer, scene, camera};
    larga, o traço de contorno) é feito nos materiais (EV.mats, em core.js). O conjunto gira com o azimute da
    câmera, para a luz acompanhar quem olha. */
 const rig = new T.Group(); scene.add(rig);
-const hemi = new T.HemisphereLight(new T.Color(0.93, 0.91, 0.84), new T.Color(0.95, 0.88, 0.70), 0.36); scene.add(hemi);
-const key = new T.DirectionalLight(new T.Color(1.0, 0.99, 1.0), 1.0);
+const hemi = new T.HemisphereLight(new T.Color(0.93, 0.91, 0.84), new T.Color(0.95, 0.88, 0.70), 0.44); scene.add(hemi);
+const key = new T.DirectionalLight(new T.Color(1.0, 0.99, 1.0), 0.94);
 key.position.set(32, 172, 86); key.castShadow = true;
 /* A penumbra larga (~1,6 cm) é feita no material (evShadow, em core.js): `shadow.radius` é a distância entre as
    amostras em texels do mapa (a penumbra mede 3 × radius texels), a mesma em centímetros no computador (1024²) e
@@ -124,6 +124,7 @@ const SM = APP.quality < 1 ? 512 : 1024;
 key.shadow.mapSize.set(SM, SM);
 const sc = key.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 52; sc.bottom = -52; sc.near = 20; sc.far = 360;
 key.shadow.bias = -0.0005; key.shadow.normalBias = 0.16; key.shadow.radius = 1.6 / 3 / (92 / SM);
+if (EV.mats.look.sombra) EV.mats.look.sombra.value.set((sc.right - sc.left) / (sc.far - sc.near), (sc.top - sc.bottom) / (sc.far - sc.near));   // proporções da caixa, para o plano do receptor (evShadow)
 const fill = new T.DirectionalLight(new T.Color(1.0, 0.98, 0.96), 0.05); fill.position.set(8, 12, 120);     // da própria câmera
 const back = new T.DirectionalLight(new T.Color(1.0, 0.97, 0.92), 0.03); back.position.set(-112, 26, 38);   // lateral esquerda, quase nada: o lado sem luz do OSSO é aberto no material (`side`)
 for (const l of [key, fill, back]){ l.target.position.set(0, 32, 0); rig.add(l); rig.add(l.target); }
@@ -386,8 +387,9 @@ APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a
    à vista: (1) de costas: a normal para fora do tronco naquele ponto aponta para longe da câmera; (2) encoberto:
    uma passada extra e pequena grava a profundidade da cena (sem o corpo translúcido) numa textura, e o próprio
    sprite a consulta em 9 pontos em volta do seu centro — o que estiver mais de MK_GAP cm à frente da âncora
-   encobre; e se ali não houver superfície nenhuma até MK_FAR cm atrás dela (a âncora ficou de perfil, solta sobre
-   o fundo), também não há músculo à vista para marcar. Tudo na GPU, sem ler pixels; o teste de profundidade comum
+   encobre; e se não houver superfície nenhuma até MK_FAR cm atrás dela, nem no centro nem num anel na borda do
+   disco (a âncora ficou solta sobre o fundo), também não há músculo à vista para marcar. A âncora de PERFIL, colada
+   à silhueta do seu músculo (o 4 visto de trás, no flanco), continua acesa. Tudo na GPU, sem ler pixels; o teste de profundidade comum
    do sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a
    interface (as duas coisas se multiplicam). */
 const markers = new T.Group(); markers.visible = false; scene.add(markers);
@@ -425,7 +427,11 @@ function markerSprite(n){
     if (sh.vertexShader.indexOf(V0) < 0 || sh.vertexShader.indexOf(V1) < 0 || sh.fragmentShader.indexOf(F0) < 0){ mat.userData.evPlain = true; return; }
     sh.uniforms.evDepth = mkU.evDepth; sh.uniforms.evDP = mkU.evDP; sh.uniforms.evFade = fade;
     /* vEvM = (uv do centro do sprite na tela, profundidade do centro em cm); vEvR = passo das amostras (um quarto do
-       raio do disco). As 9 amostras pesam 4 (centro), 2 (lados) e 1 (cantos): manda o que está sob o centro. */
+       raio do disco). As 9 amostras de perto pesam 4 (centro), 2 (lados) e 1 (cantos): evF = quanto do centro está
+       ENCOBERTO (algo mais de MK_GAP à frente) e evS = quanto do centro cai sobre a superfície marcada. Um anel de 8
+       amostras na borda do disco (3 passos) diz se há superfície à vista ENCOSTADA na âncora (evW) — vale para a
+       âncora de perfil, que fica uns milímetros fora da silhueta do seu músculo; ali a superfície vizinha na tela
+       já está alguns centímetros à frente (a curva do flanco), por isso o anel aceita ±MK_FAR. */
     sh.vertexShader = 'varying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
       .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvEvM = vec3(evCl.xy / evCl.w * 0.5 + 0.5, -mvPosition.z);')
       .replace(V1, V1 + '\n\tvEvR = 0.06 * scale * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) / evCl.w;');
@@ -434,13 +440,20 @@ function markerSprite(n){
       .replace(F0, [
         'float evVis = 1.0;',
         'if (evDP.w > 0.5) {',
-        '  float evS = 0.0;',
+        '  float evS = 0.0, evF = 0.0, evW = 0.0;',
         '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {',
-        '    float evZ = unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + vec2(float(i), float(j)) * vEvR));',
-        '    float evD = -perspectiveDepthToViewZ(evZ, evDP.x, evDP.y);',
-        '    evS += step(vEvM.z - evDP.z, evD) * step(evD, vEvM.z + evDP.w) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
+        '    vec2 evO = vec2(float(i), float(j));',
+        '    float evK = (2.0 - abs(evO.x)) * (2.0 - abs(evO.y));',
+        '    float evD = -perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + evO * vEvR)), evDP.x, evDP.y);',
+        '    float evA = step(vEvM.z - evDP.z, evD);',
+        '    evF += (1.0 - evA) * evK;',
+        '    evS += evA * step(evD, vEvM.z + evDP.w) * evK;',
+        '    if (i != 0 || j != 0) {',
+        '      float evD2 = -perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(evDepth, vEvM.xy + evO * vEvR * 3.0)), evDP.x, evDP.y);',
+        '      evW += step(vEvM.z - evDP.w, evD2) * step(evD2, vEvM.z + evDP.w) * evK;',
+        '    }',
         '  }',
-        '  evVis = smoothstep(0.30, 0.70, evS / 16.0);',
+        '  evVis = (1.0 - smoothstep(0.30, 0.70, evF / 16.0)) * max(smoothstep(0.30, 0.70, evS / 16.0), smoothstep(0.10, 0.30, evW / 12.0));',
         '}',
         'diffuseColor.a *= evVis * evFade;',
         F0].join('\n\t'));
@@ -451,14 +464,24 @@ function markerSprite(n){
   sp.scale.set(MK_CM, MK_CM, 1); sp.renderOrder = 999;
   return sp;
 }
-/* posição (depende do estado) e normal para fora do tronco de cada âncora */
+/* posição (depende do estado) e normal para fora de cada âncora. A normal é a que a peça der (opcional:
+   `normal(state) -> Vector3` ao lado de `pos` na definição do marcador); sem ela, a de um tronco de seção elíptica
+   (28 cm de largura por 20 de fundo: as costas são quase planas, a normal dos romboides olha para trás) que vira
+   círculo no pescoço (acima de y ≈ 47). */
 function placeMarkers(){
   for (const m of markerList){
     const g = APP.parts[m.part] && APP.parts[m.part].group;
     m.on = !g || g.visible;
     try {
       const p = m.def.pos(APP.state);
-      if (p){ m.sprite.position.copy(p); m.n.set(p.x, 0, p.z - MK_ZC); if (m.n.lengthSq() < 1e-6) m.n.set(0, 0, 1); m.n.normalize(); }
+      if (p){
+        m.sprite.position.copy(p);
+        const nn = typeof m.def.normal === 'function' ? m.def.normal(APP.state) : null;
+        if (nn && nn.isVector3 && nn.lengthSq() > 1e-8) m.n.copy(nn);
+        else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, p.y)); m.n.set(p.x / (a * a), 0, (p.z - MK_ZC) / 100); }
+        if (m.n.lengthSq() < 1e-12) m.n.set(0, 0, 1);
+        m.n.normalize();
+      }
     } catch (e) { m.on = false; }
     m.sprite.visible = m.on;
   }
