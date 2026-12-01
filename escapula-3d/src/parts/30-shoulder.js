@@ -237,9 +237,9 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
        ao lábio (negativo: a face de baixo aparece por trás; positivo: o lábio pende sobre a fossa) */
   const EX  = [-0.1,  0.6,   1.2,   2.4,   3.5,   4.6,   5.2,   5.8,  6.5,  7.3,  7.9,  8.6,  9.2];
   const EZT = [0.16,  0.27,  0.41,  0.74,  1.03,  1.28,  1.40,  1.47, 1.53, 1.58, 1.60, 1.61, 1.61];
-  const ER  = [0.20,  0.24,  0.28,  0.34,  0.38,  0.42,  0.44,  0.45, 0.46, 0.46, 0.46, 0.45, 0.42];
+  const ER  = [0.20,  0.25,  0.30,  0.38,  0.44,  0.50,  0.52,  0.54, 0.55, 0.55, 0.55, 0.53, 0.48];
   const EYL = [-0.45, -0.34, -0.28, -0.28, -0.30, -0.15, -0.03, 0.08, 0.20, 0.30, 0.33, 0.27, 0.22];
-  const EFL = [0.50,  0.40,  0.32,  0.30,  0.34,  0.40,  0.42,  0.45, 0.45, 0.45, 0.45, 0.45, 0.42];
+  const EFL = [0.50,  0.38,  0.28,  0.22,  0.22,  0.24,  0.26,  0.27, 0.27, 0.27, 0.27, 0.29, 0.30];
   const ERA = [0.20,  0.25,  0.28,  0.30,  0.30,  0.30,  0.30,  0.30, 0.30, 0.30, 0.30, 0.30, 0.30];
   const EUN = [-0.20, -0.22, -0.25, -0.26, -0.26, -0.26, -0.26, -0.26, -0.26, -0.26, -0.24, -0.20, -0.10];
   const ESP = EX.map((x, i) => {
@@ -436,12 +436,16 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
       const x = P[i] * IK, y = P[i + 1] * IK, z = P[i + 2] * IK, zr = z - z0g(x, y), te = tEsp;
       const w = sst(0.25, 0.65, Nn[i + 2]) * sst(1.1, 0.55, zr) * sst(0.4, -0.3, te);
       if (w > 0){
-        const kS = sst(-2.6, -0.1, te) * sst(1.2, 5.5, x) * (1 - 0.5 * sst(8.2, 9.6, x)) * w;      // sombra sob a espinha
-        const kI = Math.pow(sst(-3.0, -13.2, y), 1.5) * w;                                         // rumo ao ângulo inferior
-        const kM = sst(2.4, -0.8, x) * sst(0.5, -2.0, te) * w;                                     // junto da borda medial
-        r *= (1 - 0.20 * kS) * (1 - 0.22 * kI) * (1 - 0.06 * kM);
-        g *= (1 - 0.21 * kS) * (1 - 0.235 * kI) * (1 - 0.065 * kM);
-        b *= (1 - 0.15 * kS) * (1 - 0.27 * kI) * (1 - 0.08 * kM);
+        const kS = sst(-2.6, -0.1, te) * sst(3.0, 7.0, x) * (1 - 0.5 * sst(8.2, 9.6, x)) * w;      // sombra sob a espinha (do lado do acrômio)
+        /* faixa junto da borda medial, que alarga para baixo até tomar a lâmina inteira perto do ângulo inferior
+           (medido na prancha: 241 → 221 → 208 → 188 de luminância ao descer por x 0,36; o cordão lateral fica claro
+           até y ≈ 0,52). u = distância em x até a borda medial */
+        const xm = y > -4.5 ? 0.133 * y : y > -8.5 ? -0.6 - 0.025 * (y + 4.5) : y > -11.2 ? -0.5 - 0.13 * (y + 8.5) : -0.15 - 0.45 * (y + 11.2);
+        const W = 3.4 + 0.8 * Math.max(0, -7 - y);
+        const kD = (0.18 * sst(-3.8, -7.0, y) + 0.14 * sst(-9.8, -13.0, y)) * sst(W, W - 2.4, x - xm) * sst(0.3, -1.8, te) * w;
+        r *= (1 - 0.20 * kS) * (1 - kD);
+        g *= (1 - 0.21 * kS) * (1 - 1.02 * kD);
+        b *= (1 - 0.15 * kS) * (1 - 0.90 * kD);
       }
       /* alto da crista e face de cima do acrômio: na prancha são o branco mais claro do osso */
       const kC = 1 + 0.10 * sst(0.9, 1.5, zr) * sst(0.2, 0.9, Nn[i + 1] + 0.6 * Nn[i + 2]);
@@ -458,6 +462,46 @@ EV.register('shoulder', ({THREE, EV, quality}) => {
     }
   }
   _tm.cor = performance.now() - _t0;
+  /* Diagonais: a "surface nets" corta cada quadrilátero sempre pela mesma diagonal. Nas quinas arredondadas (crista
+     da espinha, cordões das bordas), que cruzam a grade de viés, a normal interpolada ao longo das diagonais
+     "erradas" desenhava dentes de serra no sombreado. Aqui a aresta comum de dois triângulos é trocada pela outra
+     diagonal quando esta liga os dois vértices de normais mais parecidas (a aresta passa a correr AO LONGO da
+     quina). Só vale se os dois triângulos novos continuarem de frente, sem afinar demais, e se a aresta nova ainda
+     não existir. Os vértices não mudam. */
+  (function diagonais(passadas){
+    const P = geom.attributes.position.array, N = geom.attributes.normal.array, I = geom.index.array, nV = P.length / 3, nT = I.length / 3;
+    const dot = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+    const frente = (a, b, c, mx, my, mz) => {                           // triângulo de frente para m e não muito fino
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      const wx = vx - ux, wy = vy - uy, wz = vz - uz, fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, ar = Math.sqrt(fx * fx + fy * fy + fz * fz);
+      const em = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz);
+      return ar > 0.16 * em && fx * mx + fy * my + fz * mz > 0.5 * ar;
+    };
+    for (let pas = 0; pas < passadas; pas++){
+      const mapa = new Map(), sujo = new Uint8Array(nT); let feitos = 0;
+      for (let h = 0; h < I.length; h++){                              // meia-aresta h: I[h] → o vértice seguinte do triângulo
+        const a = I[h], b = I[h - h % 3 + (h + 1) % 3], k = a < b ? a * nV + b : b * nV + a, e = mapa.get(k);
+        mapa.set(k, e === undefined ? h : e >= 0 && e < 1e7 ? e + 1e7 * (h + 1) : -1);     // 1ª vez: h; 2ª: par (h1, h2); 3ª: não-variedade
+      }
+      for (const [k, e] of mapa){
+        if (e < 1e7) continue;
+        const h2 = Math.floor(e / 1e7) - 1, h1 = e - (h2 + 1) * 1e7, t1 = (h1 / 3) | 0, t2 = (h2 / 3) | 0;
+        if (sujo[t1] || sujo[t2]) continue;
+        const a = I[h1], b = I[t1 * 3 + (h1 + 1) % 3], c = I[t1 * 3 + (h1 + 2) % 3], d = I[t2 * 3 + (h2 + 2) % 3];
+        if (I[h2] !== b || c === d) continue;                           // orientação incoerente: não mexe
+        if (dot(c, d) < dot(a, b) + 0.012) continue;
+        if (mapa.has(c < d ? c * nV + d : d * nV + c)) continue;
+        let mx = N[a * 3] + N[b * 3] + N[c * 3] + N[d * 3], my = N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1] + N[d * 3 + 1], mz = N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2] + N[d * 3 + 2];
+        const il = 1 / (Math.sqrt(mx * mx + my * my + mz * mz) || 1); mx *= il; my *= il; mz *= il;
+        if (!frente(a, d, c, mx, my, mz) || !frente(d, b, c, mx, my, mz)) continue;
+        I[t1 * 3] = a; I[t1 * 3 + 1] = d; I[t1 * 3 + 2] = c; I[t2 * 3] = d; I[t2 * 3 + 1] = b; I[t2 * 3 + 2] = c;
+        sujo[t1] = sujo[t2] = 1; mapa.set(c < d ? c * nV + d : d * nV + c, -1); feitos++;
+      }
+      if (!feitos) break;
+    }
+    geom.index.needsUpdate = true;
+  })(3);
+  _tm.diag = performance.now() - _t0;
   /* Dizimação das regiões lisas: colapso de aresta v → u onde as normais do anel de v quase não mudam (faces da
      lâmina, do acrômio e da espinha) e a cor também não. Cada passada colapsa um conjunto independente de vértices
      (os vizinhos ficam travados até a passada seguinte, para as listas de adjacência continuarem valendo). Um
