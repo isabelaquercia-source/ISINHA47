@@ -408,6 +408,37 @@ button {
   line-height: 1.45;
 }
 
+.tab-card {
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  padding: 14px 14px 12px;
+  margin: 14px 0 22px;
+  overflow-x: auto;
+}
+
+.tab-card.live {
+  animation: rise 0.35s ease both;
+}
+
+.tab-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.tab {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(11px, 3.1vw, 13px);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: pre;
+  color: var(--ink);
+}
+
 .pulse {
   animation: pulseBeat 0.18s ease;
 }
