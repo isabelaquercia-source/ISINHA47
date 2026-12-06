@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <div class="brand">
       <div class="kicker">Queen · Pista</div>
       <h1>Rhiannon</h1>
-      <div class="sub" id="modeLabel">Intro · melodia</div>
+      <div class="sub" id="modeLabel">Verse Riff · Drop D</div>
     </div>
     <div class="speed" aria-label="Velocidade">
       <button type="button" id="spdDown" aria-label="Mais lento">−</button>
@@ -120,92 +120,40 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </div>
 <script>
 (() => {
-  /* ---------- song data (8th-note grid) ---------- */
-  // note: [barSlotAbs, string0=highE..5=lowE wait — we use Yousician-like lowE at bottom = index 5 visually]
-  // string index: 0 = high e (top), 5 = low E (bottom) — matches visual SY order
-  const FC = {0:'#8E8E93',1:'#F2A93B',2:'#B23CF0',3:'#4A9DE9',4:'#2ECC7F'};
-  const CHC = {Am:'#A02CEA',F:'#E3A21F',C:'#3B9BE8',G:'#2ECC7F',Dm:'#E35B7A',Em:'#F2A93B'};
-  const OPEN = [329.63,246.94,196,146.83,110,82.41]; // high e → low E
+  /* ---------- song data: Rhiannon Drop D from UG tab ---------- */
+  // string: 0=high e … 5=low D (Drop D). Grid = 16 slots/bar (semicolcheias)
+  const SUBDIV = 16;
+  const FC = {0:'#8E8E93',1:'#F2A93B',2:'#B23CF0',3:'#4A9DE9',4:'#2ECC7F',5:'#5AD0C4',7:'#FF8A3D'};
+  const CHC = {Riff:'#A02CEA','…':'#5B63EF'};
+  const OPEN = [329.63,246.94,196,146.83,110,73.42]; // Drop D: low string = D2
+  const TUNING = ['e','B','G','D','A','D'];
 
-  // Patterns per bar slot (8)
   const PAT = {
-    quiet:   [0,0,0,0,0,0,0,0],
-    padrao:  ['D',0,'D',0,'D','U','D','U'],
-    colcheias:['D','U','D','U','D','U','D','U'],
-    leve:    ['D',0,'U',0,'D',0,'U',0],
+    quiet: Array(SUBDIV).fill(0),
   };
 
-  /**
-   * Sections describe bars. Each bar: {chord, pat, notes:[[slot,string,fret,durSlots],...], mode}
-   * Absolute position = barIndex * 8 + slot
-   */
   const SECTIONS = [
     {
-      id:'intro', name:'Intro', mode:'melodia', tag:'melodia',
+      id:'verse', name:'Verse Riff', mode:'riff', tag:'drop d',
       bars: [
-        {chord:'Am', pat:'quiet', notes:[[0,2,2,2],[2,1,0,2],[4,0,0,2],[6,1,1,2]]},
-        {chord:'Am', pat:'quiet', notes:[[0,2,2,2],[2,1,0,2],[4,0,0,1],[5,1,1,1],[6,2,2,2]]},
-        {chord:'F',  pat:'quiet', notes:[[0,2,2,2],[2,1,1,2],[4,0,1,2],[6,1,1,2]]},
-        {chord:'F',  pat:'quiet', notes:[[0,2,3,2],[2,1,1,2],[4,0,1,1],[5,1,1,1],[6,2,2,2]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,5,0,2],[5,1,3,1],[5,3,4,1],[9,4,0,1],[11,1,2,1],[11,3,2,1],[12,1,3,1],[12,3,4,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,5,0,2],[3,2,2,1],[5,0,5,1],[5,3,4,1],[7,1,3,1],[9,2,2,1],[9,4,0,1],[11,0,5,1],[13,1,3,1],[13,3,4,1],[15,2,2,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,5,0,2],[3,1,3,1],[3,3,4,1],[4,1,2,1],[4,3,2,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,1,3,1],[0,5,0,2],[3,2,2,1],[5,0,5,1],[5,3,4,1],[7,1,3,1],[9,2,2,1],[9,4,0,1],[11,0,5,1],[13,1,3,1],[13,3,4,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,0,2,1],[0,4,0,1],[3,1,5,1],[5,2,2,1],[5,3,5,1],[7,0,2,1],[9,1,5,1],[9,4,0,1],[11,2,2,1],[13,0,2,1],[13,3,5,1],[15,1,5,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,4,0,1],[3,0,2,1],[5,1,5,1],[5,3,5,1],[7,2,2,1],[9,0,2,1],[9,4,0,1],[11,1,5,1],[13,2,2,1],[13,3,5,1],[15,0,2,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,1,3,1],[0,5,0,2],[3,2,2,1],[5,3,4,1],[7,1,5,1],[7,3,5,1],[8,1,7,1],[8,3,7,1],[8,4,0,1],[13,1,5,1],[13,3,5,1]]},
+        {chord:'Riff', pat:'quiet', notes:[[0,1,3,1],[0,5,0,2],[5,3,4,1],[9,4,0,1],[11,2,2,1],[13,3,4,1],[15,1,3,1]]}
       ]
     },
     {
-      id:'verso', name:'Verso', mode:'acordes', tag:'acordes',
+      id:'chorus', name:'Chorus Riff', mode:'riff', tag:'em breve',
       bars: [
-        {chord:'Am', pat:'padrao', notes:[]},
-        {chord:'Am', pat:'padrao', notes:[]},
-        {chord:'F',  pat:'padrao', notes:[]},
-        {chord:'F',  pat:'padrao', notes:[]},
-        {chord:'Am', pat:'colcheias', notes:[]},
-        {chord:'Am', pat:'colcheias', notes:[]},
-        {chord:'F',  pat:'leve', notes:[]},
-        {chord:'F',  pat:'leve', notes:[]},
-      ]
-    },
-    {
-      id:'dedilhado', name:'Dedilhado', mode:'dedilhado', tag:'p i m a',
-      bars: [
-        // Am arpeggio feel
-        {chord:'Am', pat:'quiet', notes:[[0,5,0,1],[1,4,0,1],[2,3,2,1],[3,2,2,1],[4,1,1,1],[5,2,2,1],[6,3,2,1],[7,4,0,1]]},
-        {chord:'Am', pat:'quiet', notes:[[0,5,0,1],[1,4,0,1],[2,3,2,1],[3,2,2,1],[4,1,1,1],[5,0,0,1],[6,1,1,1],[7,2,2,1]]},
-        {chord:'F',  pat:'quiet', notes:[[0,4,3,1],[1,3,2,1],[2,2,1,1],[3,1,1,1],[4,0,1,1],[5,1,1,1],[6,2,1,1],[7,3,2,1]]},
-        {chord:'F',  pat:'quiet', notes:[[0,4,3,1],[1,3,2,1],[2,2,1,1],[3,1,1,1],[4,2,1,1],[5,3,2,1],[6,4,3,1],[7,3,2,1]]},
-      ]
-    },
-    {
-      id:'figuracao', name:'Figuração', mode:'figuracao', tag:'batida',
-      bars: [
-        {chord:'Am', pat:'colcheias', notes:[]},
-        {chord:'F',  pat:'colcheias', notes:[]},
-        {chord:'C',  pat:'padrao', notes:[]},
-        {chord:'G',  pat:'padrao', notes:[]},
-        {chord:'Am', pat:'leve', notes:[]},
-        {chord:'F',  pat:'leve', notes:[]},
-        {chord:'Dm', pat:'padrao', notes:[]},
-        {chord:'E',  pat:'padrao', notes:[]},
-      ]
-    },
-    {
-      id:'ponte', name:'Ponte', mode:'melodia', tag:'riff',
-      bars: [
-        {chord:'Am', pat:'quiet', notes:[[0,3,2,1],[1,2,2,1],[2,1,0,2],[4,0,0,2],[6,1,1,2]]},
-        {chord:'F',  pat:'quiet', notes:[[0,3,2,1],[1,2,1,1],[2,1,1,2],[4,0,1,2],[6,1,1,2]]},
-        {chord:'C',  pat:'quiet', notes:[[0,2,0,2],[2,1,1,2],[4,0,0,2],[6,1,1,2]]},
-        {chord:'G',  pat:'quiet', notes:[[0,3,0,2],[2,2,0,2],[4,1,0,2],[6,0,3,2]]},
-      ]
-    },
-    {
-      id:'outro', name:'Outro', mode:'melodia', tag:'melodia',
-      bars: [
-        {chord:'Am', pat:'quiet', notes:[[0,2,2,2],[2,1,0,2],[4,0,0,4]]},
-        {chord:'F',  pat:'quiet', notes:[[0,2,2,2],[2,1,1,2],[4,0,1,4]]},
-        {chord:'Am', pat:'quiet', notes:[[0,3,2,2],[2,2,2,2],[4,1,1,2],[6,2,2,2]]},
-        {chord:'Am', pat:'quiet', notes:[[0,1,0,4],[4,2,2,4]]},
+        {chord:'…', pat:'quiet', notes:[]},
+        {chord:'…', pat:'quiet', notes:[]}
       ]
     },
   ];
-  // fix E chord color
-  CHC.E = '#FF7A6E';
 
   /* flatten */
   const BARS = [];
@@ -215,8 +163,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     sec.bars.forEach((b) => BARS.push({...b, sectionId:sec.id, mode:sec.mode}));
     SEC_META.push({...sec, start, len:sec.bars.length, end:start + sec.bars.length});
   });
-  const TOTAL_SLOTS = BARS.length * 8;
-  const BPM0 = 92;
+  const TOTAL_SLOTS = BARS.length * SUBDIV;
+  const BPM0 = 96;
 
   /* ---------- DOM ---------- */
   const $ = (id) => document.getElementById(id);
@@ -291,18 +239,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   }
 
   function sectionAtSlot(slot) {
-    const bar = Math.max(0, Math.min(BARS.length - 1, Math.floor(slot / 8)));
+    const bar = Math.max(0, Math.min(BARS.length - 1, Math.floor(slot / SUBDIV)));
     return SEC_META.findIndex((s) => bar >= s.start && bar < s.end);
   }
 
   function gatherHits(pmin, pmax) {
     // hit points for ball: note starts + strum hits
     const pts = [];
-    const a0 = Math.max(0, Math.floor(pmin / 8) - 1);
-    const a1 = Math.min(BARS.length - 1, Math.floor(pmax / 8) + 1);
+    const a0 = Math.max(0, Math.floor(pmin / SUBDIV) - 1);
+    const a1 = Math.min(BARS.length - 1, Math.floor(pmax / SUBDIV) + 1);
     for (let a = a0; a <= a1; a++) {
       const bar = BARS[a];
-      const base = a * 8;
+      const base = a * SUBDIV;
       const pat = PAT[bar.pat] || PAT.quiet;
       if (bar.notes && bar.notes.length) {
         bar.notes.forEach(([slot, s, fr, d]) => {
@@ -310,7 +258,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
           pts.push({p: base + slot, y, kind:'note', s, fr, d, chord: bar.chord});
         });
       } else {
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < SUBDIV; i++) {
           if (!pat[i]) continue;
           const y = G.ly - 6;
           pts.push({p: base + i, y, kind:'strum', dir: pat[i], chord: bar.chord});
@@ -345,7 +293,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     }
 
     // measure lines above board
-    for (let b = Math.ceil(pmin/8)*8; b <= pmax; b += 8) {
+    for (let b = Math.ceil(pmin/SUBDIV)*SUBDIV; b <= pmax; b += 8) {
       if (b < 0) continue;
       const x = Xof(b, pos);
       c.fillStyle = 'rgba(255,255,255,.12)';
@@ -365,7 +313,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     for (let b = Math.floor(pmin/2)*2; b <= pmax; b += 2) {
       const x = Xof(b, pos);
       const xb = x + (x - mid) * k;
-      const bar = ((b % 8) + 8) % 8 === 0;
+      const bar = ((b % SUBDIV) + SUBDIV) % SUBDIV === 0;
       c.strokeStyle = '#15151A';
       c.lineWidth = bar ? 2.6 : 1.6;
       c.beginPath(); c.moveTo(x, by); c.lineTo(xb, by + T); c.stroke();
@@ -393,16 +341,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     c.fillRect(PHX - 1, by - 8, 2, boardH + edge + lh + 22);
 
     // notes + chord lane
-    const a0 = Math.max(0, Math.floor(pmin / 8));
-    const a1 = Math.min(BARS.length - 1, Math.floor(pmax / 8));
+    const a0 = Math.max(0, Math.floor(pmin / SUBDIV));
+    const a1 = Math.min(BARS.length - 1, Math.floor(pmax / SUBDIV));
     for (let a = a0; a <= a1; a++) {
       const bar = BARS[a];
-      const base = a * 8;
+      const base = a * SUBDIV;
       // chord block under board
       const x0 = Xof(base, pos) - PX/2 + 1;
-      const x1 = Xof(base + 8, pos) - PX/2 - 2;
-      const done = base + 8 <= pos;
-      const act = base <= pos && pos < base + 8;
+      const x1 = Xof(base + SUBDIV, pos) - PX/2 - 2;
+      const done = base + SUBDIV <= pos;
+      const act = base <= pos && pos < base + SUBDIV;
       c.save();
       c.globalAlpha = done ? 0.4 : 1;
       rr(c, x0, ly, x1 - x0, lh, 10);
@@ -415,7 +363,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
       c.fillText(bar.chord, Math.min(Math.max(x0 + 8, 8), x1 - 28), ly + 14);
 
       const pat = PAT[bar.pat] || PAT.quiet;
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < SUBDIV; i++) {
         const ax = Xof(base + i, pos);
         if (ax < -8 || ax > W + 8) continue;
         const t = pat[i];
@@ -506,12 +454,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     BARS.forEach((bar, a) => {
       c.fillStyle = CHC[bar.chord] || '#666';
       c.globalAlpha = 0.85;
-      c.fillRect(a * 8 * slotW, 8, 8 * slotW - 0.6, h - 16);
+      c.fillRect(a * SUBDIV * slotW, 8, SUBDIV * slotW - 0.6, h - 16);
     });
     c.globalAlpha = 1;
     // section markers
     SEC_META.forEach((s) => {
-      const x = s.start * 8 * slotW;
+      const x = s.start * SUBDIV * slotW;
       c.fillStyle = 'rgba(255,255,255,.55)';
       c.fillRect(x, 0, 1, h);
     });
@@ -521,9 +469,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   }
 
   function fmtTime(slots) {
-    const sec = (slots / 8) * (60 / (BPM0 * speed)) * 4; // 4 beats/bar — wait: 8 slots = 1 bar = 4 beats at BPM
-    // slots are eighths: 2 slots = 1 beat. time = slots * (60/BPM)/2
-    const t = slots * (60 / (BPM0 * speed)) / 2;
+    // 16 slots/bar = 4 beats; slots per beat = 4
+    const t = slots * (60 / (BPM0 * speed)) / 4;
     const m = Math.floor(t / 60);
     const s = Math.floor(t % 60);
     return m + ':' + String(s).padStart(2,'0');
@@ -590,9 +537,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   }
 
   function triggerAtSlot(slot) {
-    const bar = BARS[Math.floor(slot / 8)];
+    const bar = BARS[Math.floor(slot / SUBDIV)];
     if (!bar) return;
-    const i = ((slot % 8) + 8) % 8;
+    const i = ((slot % SUBDIV) + SUBDIV) % SUBDIV;
     const notes = (bar.notes || []).filter((n) => n[0] === i);
     if (notes.length) {
       notes.forEach((n) => {
@@ -623,7 +570,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   /* ---------- transport ---------- */
   function jumpSection(i, restartLoop) {
     activeSec = i;
-    pos = SEC_META[i].start * 8;
+    pos = SEC_META[i].start * SUBDIV;
     lastHitSlot = Math.floor(pos) - 1;
     [...sectionsEl.children].forEach((el, j) => el.classList.toggle('on', j === i));
     if (restartLoop) loopOn = true;
@@ -636,7 +583,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     // slots per second: 2 eighths per beat * (BPM/60) * speed
-    const sps = 2 * (BPM0 / 60) * speed;
+    const sps = 4 * (BPM0 / 60) * speed; // 16th notes
     pos += dt * sps;
 
     const slot = Math.floor(pos);
@@ -647,10 +594,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     }
 
     const sec = SEC_META[activeSec];
-    const endSlot = (loopOn ? sec.end : BARS.length) * 8;
+    const endSlot = (loopOn ? sec.end : BARS.length) * SUBDIV;
     if (pos >= endSlot) {
       if (loopOn) {
-        pos = sec.start * 8;
+        pos = sec.start * SUBDIV;
         lastHitSlot = Math.floor(pos) - 1;
       } else if (activeSec < SEC_META.length - 1) {
         jumpSection(activeSec + 1, false);
