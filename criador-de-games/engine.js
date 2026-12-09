@@ -63,7 +63,7 @@
       };
       this.frame = requestAnimationFrame(tick);
     }
-    togglePause() { if (!this.running) return; this.paused = !this.paused; this.keys.clear(); this.jumpQueued = false; this.onState({type:'pause', paused:this.paused}); }
+    togglePause() { if (!this.running) return; this.paused = !this.paused; this.keys.clear(); this.jumpQueued = false; if (!this.paused) this.canvas.focus({preventScroll:true}); this.onState({type:'pause', paused:this.paused}); }
     press(code, pressed) { if (pressed) { if (!this.keys.has(code) && code==='Space') this.jumpQueued=true; this.keys.add(code); } else this.keys.delete(code); }
     overlaps(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
     solids() {

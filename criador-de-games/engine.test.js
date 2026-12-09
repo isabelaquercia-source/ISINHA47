@@ -45,3 +45,15 @@ test('space has lower gravity and selected difficulty changes running speed',()=
   const cloud=simulation(createProject()),space=simulation(createProject('space'));cloud.update();space.update();assert.ok(space.player.vy<cloud.player.vy);
   const slow=simulation(createProject()),fast=simulation(createProject());slow.project.difficulty='easy';fast.project.difficulty='hard';slow.keys.add('ArrowRight');fast.keys.add('ArrowRight');slow.update();fast.update();assert.ok(fast.player.x>slow.player.x);
 });
+test('mouse resume returns keyboard focus to the canvas for studio and exports',()=>{
+  const oldWindow=global.window,oldDocument=global.document;
+  let active={tagName:'BUTTON'};
+  global.window={addEventListener(){}};global.document={querySelector(){return null;}};
+  try{
+    const canvas={tagName:'CANVAS',getContext(){return {};},focus(){active=this;}};
+    const game=new GameEngine(canvas);Object.assign(game,simulation(createProject()));game.canvas=canvas;game.mode='play';
+    game.togglePause();assert.equal(game.paused,true);assert.equal(active.tagName,'BUTTON');
+    game.togglePause();assert.equal(game.paused,false);assert.equal(active,canvas);
+    const before=game.player.x;game.keyDown({target:active,code:'ArrowRight',preventDefault(){}});game.update();assert.ok(game.player.x>before);
+  }finally{global.window=oldWindow;global.document=oldDocument;}
+});
