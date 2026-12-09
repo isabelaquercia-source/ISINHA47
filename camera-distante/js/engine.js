@@ -86,12 +86,13 @@
   const mctx = map ? map.getContext("2d") : null;
   const lyrics = document.querySelector(".lyrics");
   const hint = document.querySelector(".hint");
+  const footer = document.querySelector(".bottom");
   let landscapeTop = 0;
   let landscapeBottom = Infinity;
 
   function measureOverlays() {
     landscapeTop = lyrics.offsetTop + lyrics.offsetHeight + 28;
-    landscapeBottom = hint.offsetTop - 8;
+    landscapeBottom = (hint.offsetHeight ? hint.offsetTop : footer.offsetTop) - 8;
   }
 
   function compile() {
@@ -507,7 +508,7 @@
     setSpeed(100);
     measureOverlays();
     const layout = new ResizeObserver(measureOverlays);
-    [canvas, lyrics, hint, document.getElementById("speedPanel")].forEach((el) => layout.observe(el));
+    [canvas, lyrics, hint, footer, document.getElementById("speedPanel")].forEach((el) => layout.observe(el));
     requestAnimationFrame(tick);
   });
 })();
