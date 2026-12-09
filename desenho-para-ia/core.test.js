@@ -10,7 +10,7 @@ const context=vm.createContext({});
 vm.runInContext(source,context);
 const C=context.DrawingCore;
 const plain=value=>JSON.parse(JSON.stringify(value));
-const project=()=>({type:'rascunho-e-cena',version:1,settings:plain(C.defaults()),strokes:[{tool:'brush',color:'#7051c9',width:5,points:[[0,0],[.5,.4],[1,1]]}],image:null,imageBounds:null});
+const project=()=>({type:'rascunho-e-cena',version:1,settings:plain(C.defaults()),strokes:[{tool:'brush',color:'#7051c9',width:5,points:[[0,0],[.5,.4],[1,1]]}],image:null,imageBounds:null,artBounds:{x:0,y:0,w:1,h:1}});
 
 test('HTML opens offline: all styles/scripts are inline and all scripts parse',()=>{
   assert.doesNotMatch(html,/<(?:script|link|img|iframe)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
@@ -76,7 +76,7 @@ test('format changes keep traced image features and strokes aligned without stre
   const b=resized.imageBounds,pts=resized.strokes[0].points;
   assert.deepEqual(plain(pts),[[b.x,b.y],[b.x+b.w,b.y+b.h]]);
   assert.ok(Math.abs((b.w*675)/(b.h*1200)-2)<1e-10);
-  p.settings.ratio='9:16';p.strokes=resized.strokes;p.imageBounds=b;
+  p.settings.ratio='9:16';p.strokes=resized.strokes;p.imageBounds=b;p.artBounds=resized.artBounds;
   assert.doesNotThrow(()=>C.validate(p));
   assert.ok(resized.strokes[0].width<5);
 });
@@ -93,4 +93,18 @@ test('portrait image fitting does not produce negative rounding errors in saved 
     assert.doesNotThrow(()=>C.validate(p));
     assert.ok(p.imageBounds.x>=0&&p.imageBounds.y>=0);
   }
+});
+
+test('format round trips restore artwork size and stroke widths, including after reopening',()=>{
+  const p=project();p.imageBounds=C.imageRect(1050,1400,'4:3');
+  const start=plain(p);
+  for(let i=0;i<10;i++){
+    for(const ratio of ['9:16','16:9','1:1','4:3']){
+      const next=C.resizeArtwork(p.strokes,p.imageBounds,p.settings.ratio,ratio,p.artBounds);
+      p.settings.ratio=ratio;Object.assign(p,next);Object.assign(p,plain(C.validate(JSON.parse(JSON.stringify(p)))));
+    }
+  }
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++)assert.ok(Math.abs(p.strokes[0].points[i][j]-start.strokes[0].points[i][j])<1e-10);
+  assert.ok(Math.abs(p.strokes[0].width-start.strokes[0].width)<1e-10);
+  for(const k of ['x','y','w','h'])assert.ok(Math.abs(p.imageBounds[k]-start.imageBounds[k])<1e-10);
 });
