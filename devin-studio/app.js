@@ -90,6 +90,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='prompt-kind'){prompt.kind=el.value;updatePrompt();}
  if(el.hasAttribute('data-check')){prompt.checks=[...document.querySelectorAll('[data-check]:checked')].map(x=>checks[Number(x.dataset.check)]);updatePrompt();}
 });
+document.querySelector('a.skip').addEventListener('click',ev=>{ev.preventDefault();main.focus();main.scrollIntoView({block:'start'});});
 document.querySelector('#search-open').addEventListener('click',commandPalette);
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();if(modal.open)closeModal();else commandPalette();}if(ev.key==='Escape'){document.querySelector('#sidebar').classList.remove('open');document.querySelector('#menu-toggle').setAttribute('aria-expanded','false');}if(ev.key==='Enter'&&document.activeElement?.id==='command-search'){document.querySelector('.command-item')?.click();}});
 document.querySelector('#menu-toggle').addEventListener('click',()=>{const open=document.querySelector('#sidebar').classList.toggle('open');document.querySelector('#menu-toggle').setAttribute('aria-expanded',String(open));});
