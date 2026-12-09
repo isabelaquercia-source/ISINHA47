@@ -126,6 +126,9 @@
   board.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag || !event.isPrimary) return;
     event.preventDefault();
+    // Commit pending field changes before a redraw can replace their values.
+    const focused = document.activeElement;
+    if (focused && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) focused.blur();
     const index = event.target.getAttribute('data-point'), before = snapshot();
     if (index === null && active().points.length >= 10000) return notice('Limite de 10000 pontos por path.', true);
     selectedPoint = index === null ? active().points.length : Number(index);
