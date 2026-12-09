@@ -428,3 +428,26 @@ body {
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .mt-12 { margin-top: 12px; }
 .mt-18 { margin-top: 18px; }
+
+@media (max-width: 480px) {
+  .tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tabs button,
+  .btn,
+  .switch {
+    min-height: 44px;
+  }
+
+  .switch {
+    flex-shrink: 0;
+  }
+
+  .switch span {
+    top: 50%;
+    translate: 0 -50%;
+  }
+}

@@ -1,0 +1,62 @@
+@media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
+  .top button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 16px 0;
+  }
+
+  .tag,
+  .caption .hud {
+    position: relative;
+    inset: auto;
+  }
+
+  .frame > .tag {
+    margin: 6px 16px 0;
+  }
+
+  .lyrics {
+    padding-top: 6px;
+  }
+
+  #speedPanel {
+    position: relative;
+    inset: auto;
+    margin: 6px 12px 0;
+    padding-block: 4px;
+  }
+
+  #speedPanel button {
+    flex: 0 0 44px;
+    height: 44px;
+  }
+
+  #speedPanel .mint {
+    display: grid;
+    place-items: center;
+  }
+
+  #speedSlider {
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+  }
+
+  body.is-playing .bottom {
+    margin-top: auto;
+  }
+}
+
+@media (min-width: 540px) and (max-width: 950px) and (max-height: 500px) {
+  #speedPanel {
+    position: absolute;
+    inset: 8px 22% auto;
+    margin: 0;
+  }
+}
