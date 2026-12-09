@@ -51,7 +51,8 @@
 .play-hud #play-hint{flex:1;min-width:0;line-height:1.4}
 .game-overlay h2{font-size:24px}.game-overlay p{font-size:14px;color:#40573b}.game-overlay .button,.text-button{font-size:14px;min-height:44px}
 .touch-controls button{min-width:54px;min-height:48px;font-size:16px;padding:12px 20px;touch-action:none}
-.toast{font-size:14px;max-width:min(600px,94vw);white-space:normal}.toast button{min-height:44px;min-width:80px;margin-left:12px;border:1px solid #d0f88b;border-radius:5px;background:transparent;color:#e7ffce;font:inherit}
+.toast{font-size:14px;max-width:min(600px,94vw);white-space:normal}.toast.visible{pointer-events:auto}.toast button{min-height:44px;min-width:80px;margin-left:12px;border:1px solid #d0f88b;border-radius:5px;background:transparent;color:#e7ffce;font:inherit}
+.library-notice{display:none;background:#edf6e4;border:1px solid #769568;border-radius:7px;padding:12px;color:#254c38;font-size:14px;line-height:1.6;margin:12px 0;position:sticky;top:0;z-index:1}.library-notice.visible{display:block}.library-notice button{min-width:80px;min-height:44px;margin-left:10px;border:1px solid #426d32;border-radius:5px;background:#fff;color:#254c38;font:inherit}
 .saved-card h3{font-size:16px}.saved-card small{font-size:13px;color:#52624b;line-height:1.6}.saved-card>div{min-width:0}.saved-card button,.close-dialog{min-height:44px;min-width:44px;font-size:14px}
 .saved-card>div:last-child{flex-wrap:wrap}.saved-card h3{overflow-wrap:anywhere}
 .confirm-actions{flex-wrap:wrap}.confirm-actions .button{flex:1}

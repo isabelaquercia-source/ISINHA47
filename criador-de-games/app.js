@@ -12,7 +12,13 @@ let pendingAction=null,validationVisible=false;
 const touchDevice=matchMedia('(pointer: coarse)'),touchPointers=new Set();
 let touchDraw=false,strokePointer=null;
 const engine=new GameEngine($('game'),onGameState);
-function notify(message,undo){$('toast').textContent=message;if(undo){const button=document.createElement('button');button.textContent='Desfazer';button.onclick=()=>{undo();$('toast').classList.remove('visible');};$('toast').append(button);}$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),undo?9000:4500);}
+function notify(message,undo){
+  const target=$('library-dialog').open?$('library-notice'):$('toast');
+  [$('toast'),$('library-notice')].forEach(node=>node.classList.remove('visible'));
+  target.textContent=message;
+  if(undo){const button=document.createElement('button');button.textContent='Desfazer';button.onclick=()=>{target.classList.remove('visible');undo();};target.append(button);}
+  target.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>target.classList.remove('visible'),undo?9000:4500);
+}
 function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(project));storageWorks=true;$('save-state').textContent='Rascunho salvo neste navegador';}catch{storageWorks=false;$('save-state').textContent='Sem espaço para salvar. Baixe seu jogo.';}}
 function scheduleSave(){clearTimeout(saveTimer);$('save-state').textContent='Salvando rascunho…';saveTimer=setTimeout(persist,250);}
 function snapshot(){history.push(clone(project));if(history.length>60)history.shift();future=[];}
