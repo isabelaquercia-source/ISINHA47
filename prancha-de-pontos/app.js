@@ -251,7 +251,7 @@
     const file = event.target.files[0]; event.target.value = ''; if (!file) return;
     const sequence = ++loadSequence;
     try {
-      if (file.size > 20 * 1024 * 1024) throw new Error('O projeto deve ter até 20 MB.');
+      if (file.size > core.MAX_PROJECT_BYTES) throw new Error('O projeto deve ter até 64 MB.');
       const next = core.validateProject(JSON.parse(await readFile(file)));
       if (next.reference.src) await loadImage(next.reference.src);
       if (sequence !== loadSequence) return;
@@ -264,7 +264,7 @@
     const link = document.createElement('a'); link.href = url; link.download = name;
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  $('save-project').addEventListener('click', () => download(JSON.stringify(project, null, 2), 'application/json', 'prancha-projeto.json'));
+  $('save-project').addEventListener('click', () => download(core.serializeProject(project), 'application/json', 'prancha-projeto.json'));
   $('download').addEventListener('click', () => download(core.svg(project, exportPaths()), 'image/svg+xml', 'prancha.svg'));
   document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
     tab = button.dataset.tab;

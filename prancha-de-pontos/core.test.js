@@ -103,3 +103,16 @@ test('resizing a non-square reference scales points on both axes without changin
   assert.equal(data.paths[0].stroke, '#2563eb');
   assert.match(core.svg(data), /viewBox="0 0 600 100"/);
 });
+
+test('largest allowed compact project remains inside the shared reopening size limit', () => {
+  const data = project(); data.width = data.height = 10000;
+  const points = Array.from({length:10000}, () => [9999.99,9999.99]);
+  data.paths = Array.from({length:100}, (_, i) => path({id:i + 1, points, name:'🖊'.repeat(40)}));
+  data.reference = {type:'image', opacity:0.5, src:'data:image/png;base64,' + 'A'.repeat(14000000)};
+  const json = core.serializeProject(data), bytes = Buffer.byteLength(json);
+  assert.ok(bytes > 20 * 1024 * 1024, 'regression: saved projects could exceed the old import limit');
+  assert.ok(bytes < core.MAX_PROJECT_BYTES);
+  const restored = core.validateProject(JSON.parse(json));
+  assert.equal(restored.paths.length, 100);
+  assert.equal(restored.paths[99].points.length, 10000);
+});

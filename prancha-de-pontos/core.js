@@ -100,5 +100,10 @@
     project.paths.forEach(p => { p.points = p.points.map(([x, y]) => [round(x * width / project.width), round(y * height / project.height)]); });
     project.width = width; project.height = height;
   }
-  return { segments, commands, pathData, fill, svg, canvas, draw, validateProject, resize };
+  // Compact output at the maximum 100 × 10000 anchors plus a 15 MB image is
+  // below 64 MB; the same bound is used by the importer.
+  const MAX_PROJECT_BYTES = 64 * 1024 * 1024;
+  function serializeProject(project) { return JSON.stringify(project); }
+  return { segments, commands, pathData, fill, svg, canvas, draw, validateProject, resize,
+    serializeProject, MAX_PROJECT_BYTES };
 });
