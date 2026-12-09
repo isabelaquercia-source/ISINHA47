@@ -1,5 +1,32 @@
 # ISINHA47
 
+## Rascunho & cena — desenho para IA
+
+Ferramenta independente para preparar um desenho ruim como referência para uma IA:
+desenhe com mouse/caneta/toque ou importe PNG, JPG e WebP de até 10 MB, escolha
+o acabamento e copie um pedido organizado. O redesenho e o vídeo são feitos
+na IA que você escolher, não dentro desta ferramenta. Nenhuma API é chamada.
+
+Abra `desenho-para-ia/index.html` diretamente no navegador: é um HTML único,
+com CSS e JavaScript incorporados, sem fontes, bibliotecas ou imagens externas.
+Também pode servir a pasta com `python -m http.server 8770 --bind 127.0.0.1 --directory desenho-para-ia`.
+
+- Lápis, cores, borracha dos traços, desfazer/refazer e quatro proporções de folha.
+  A imagem importada mantém a proporção e não é apagada pela borracha.
+- Estilos, descrição, itens a preservar e direção extra atualizam o pedido.
+- Animação opcional: ação, movimento, duração e loop. A prévia move o rascunho
+  inteiro como guia ilustrativo; não anima partes nem gera vídeo por IA.
+- Baixe o desenho PNG e o pedido TXT para anexar na IA. O guia de cenas PNG
+  usa o próprio rascunho para comunicar o ritmo, não quadros gerados.
+- Salve/abra o projeto JSON para continuar depois. Inclui imagem e configurações.
+  Nada é salvo automaticamente: guarde o projeto antes de fechar.
+
+Testes de prompt, projetos, limites, proporções e continuidade dos movimentos:
+
+```bash
+node --test desenho-para-ia/core.test.js
+```
+
 ## Prancha de pontos
 
 Editor de paths a partir de imagens, ampliado do HTML de referência: importe uma
