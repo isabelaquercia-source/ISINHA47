@@ -189,7 +189,7 @@ main{max-width:1640px;margin:auto;padding:32px 36px 20px}.intro{display:flex;ali
     const ellipse=(cx,cy,rx,ry,color,width)=>{const pts=[];for(let i=0;i<=60;i++){const a=i/60*Math.PI*2;pts.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry]);}add(pts,color,width);};
     add([[.5,.55],[.49,.66],[.51,.78],[.49,.88]],'#80a38a',9);add([[.5,.75],[.39,.67],[.32,.69],[.38,.77],[.5,.78]],'#80a38a',7);add([[.5,.81],[.58,.7],[.68,.7],[.62,.8],[.5,.83]],'#80a38a',7);
     for(let i=0;i<7;i++){const a=i/7*Math.PI*2;ellipse(.5+Math.cos(a)*.13,.36+Math.sin(a)*.13,.079,.089,'#d98f9d',7);}ellipse(.5,.36,.09,.1,'#4d3c64',6);ellipse(.47,.35,.004,.008,'#4d3c64',6);ellipse(.53,.35,.004,.008,'#4d3c64',6);add([[.475,.39],[.49,.405],[.51,.407],[.53,.39]],'#4d3c64',5);
-    settings.subject='Uma flor simpática com rosto sorridente e duas folhas no caule.';sync();render();tell('Um rascunho de exemplo para experimentar. Mude o estilo e veja o pedido se transformar.');
+    if(!settings.subject.trim())settings.subject='Uma flor simpática com rosto sorridente e duas folhas no caule.';sync();render();tell('Um rascunho de exemplo para experimentar. Mude o estilo e veja o pedido se transformar.');
   };
   $('prepare').onclick=()=>{$('send-dialog').showModal();};$('close-dialog').onclick=()=>$('send-dialog').close();$('send-dialog').addEventListener('click',e=>{if(e.target===$('send-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
