@@ -89,10 +89,11 @@
     });
     const ref = data.reference;
     if (!ref || !['metronome', 'pick', 'none', 'image'].includes(ref.type) || !number(ref.opacity, 0, 1)) fail();
-    if (ref.type === 'image' && (typeof ref.src !== 'string' || ref.src.length > 15000000 ||
+    if (typeof ref.src !== 'string' || (ref.type === 'image' && !ref.src)) fail();
+    if (ref.src && (ref.src.length > 15000000 ||
         !/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(ref.src))) fail();
     return {version:1, width:data.width, height:data.height, paths,
-      reference:{type:ref.type, opacity:ref.opacity, src:ref.type === 'image' ? ref.src : ''}};
+      reference:{type:ref.type, opacity:ref.opacity, src:ref.src}};
   }
 
   function resize(project, width, height) {

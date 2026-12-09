@@ -250,7 +250,7 @@
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('O projeto deve ter até 20 MB.');
       const next = core.validateProject(JSON.parse(await readFile(file)));
-      if (next.reference.type === 'image') await loadImage(next.reference.src);
+      if (next.reference.src) await loadImage(next.reference.src);
       if (sequence !== loadSequence) return;
       change(() => { project = next; activeId = next.paths[0].id; selectedPoint = -1; });
       notice('Projeto aberto. Para voltar ao anterior, use Desfazer.');

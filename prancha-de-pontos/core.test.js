@@ -89,6 +89,14 @@ test('invalid projects reject nonfinite coordinates, duplicate IDs, unsafe sourc
   mutations.forEach(mutate => { const data = project(); mutate(data); assert.throws(() => core.validateProject(data), /Projeto inválido/); });
 });
 
+test('reopening with a built-in reference preserves the hidden custom image', () => {
+  const data = project();
+  data.reference = {type:'pick', opacity:0.55, src:'data:image/png;base64,iVBORw0KGgo='};
+  assert.deepEqual(core.validateProject(JSON.parse(JSON.stringify(data))).reference, data.reference);
+  data.reference.src = 'https://example.com/hidden.png';
+  assert.throws(() => core.validateProject(data), /Projeto inválido/);
+});
+
 test('resizing a non-square reference scales points on both axes without changing styles', () => {
   const data = project(); core.resize(data, 600, 100);
   assert.deepEqual(data.paths[0].points, [[40,15],[180,15],[180,50]]);
