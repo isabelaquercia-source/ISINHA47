@@ -84,6 +84,15 @@
   const ctx = canvas.getContext("2d");
   const map = document.getElementById("minimap");
   const mctx = map ? map.getContext("2d") : null;
+  const lyrics = document.querySelector(".lyrics");
+  const hint = document.querySelector(".hint");
+  let landscapeTop = 0;
+  let landscapeBottom = Infinity;
+
+  function measureOverlays() {
+    landscapeTop = lyrics.offsetTop + lyrics.offsetHeight + 28;
+    landscapeBottom = hint.offsetTop - 8;
+  }
 
   function compile() {
     const events = [];
@@ -182,8 +191,11 @@
       canvas.height = Math.round(h * dpr);
     }
     const portrait = h > w * 1.05;
-    const boardH = portrait ? Math.min(126, Math.max(88, h * theme.boardH)) : Math.min(200, h * 0.34);
-    const boardTop = portrait ? Math.round(h * theme.boardY) : Math.round(h - boardH - 60);
+    const bottomLimit = Math.min(h - 60, landscapeBottom);
+    const boardH = portrait
+      ? Math.min(126, Math.max(88, h * theme.boardH))
+      : Math.max(1, Math.min(200, h * 0.34, bottomLimit - landscapeTop));
+    const boardTop = portrait ? Math.round(h * theme.boardY) : Math.max(0, bottomLimit - boardH);
     const boardBot = boardTop + boardH;
     const playX = w * theme.playhead;
     const px = portrait ? Math.max(40, Math.min(58, w * 0.125)) : Math.max(58, w * 0.09);
@@ -493,6 +505,9 @@
     bind();
     syncPlayBtn();
     setSpeed(100);
+    measureOverlays();
+    const layout = new ResizeObserver(measureOverlays);
+    [canvas, lyrics, hint, document.getElementById("speedPanel")].forEach((el) => layout.observe(el));
     requestAnimationFrame(tick);
   });
 })();
