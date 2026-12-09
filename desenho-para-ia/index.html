@@ -87,7 +87,7 @@ main{max-width:1640px;margin:auto;padding:32px 36px 20px}.intro{display:flex;ali
     return parts.join('\n\n');
   }
   function transform(motion,t,loop){const phase=Math.max(0,Math.min(1,t));const wave=Math.sin(phase*Math.PI*2);if(motion==='float')return {x:0,y:-.035*wave,angle:0,scale:1};if(motion==='sway')return {x:0,y:0,angle:.07*wave,scale:1};if(motion==='pulse')return {x:0,y:0,angle:0,scale:1+.045*wave};return {x:loop?-.17*(1+Math.cos(phase*Math.PI*2))/2:-.25*Math.pow(1-phase,3),y:0,angle:0,scale:1};}
-  function contain(iw,ih,w,h){const k=Math.min(w/iw,h/ih);return {x:(w-iw*k)/2,y:(h-ih*k)/2,w:iw*k,h:ih*k};}
+  function contain(iw,ih,w,h){const k=Math.min(w/iw,h/ih),fw=Math.min(w,iw*k),fh=Math.min(h,ih*k);return {x:Math.max(0,(w-fw)/2),y:Math.max(0,(h-fh)/2),w:fw,h:fh};}
   function imageRect(iw,ih,ratio){const [w,h]=ratios[ratio],r=contain(iw,ih,w,h);return {x:r.x/w,y:r.y/h,w:r.w/w,h:r.h/h};}
   function resizeArtwork(strokes,bounds,from,to){
     const [ow,oh]=ratios[from],[nw,nh]=ratios[to],r=contain(ow,oh,nw,nh),scale=r.w/ow;

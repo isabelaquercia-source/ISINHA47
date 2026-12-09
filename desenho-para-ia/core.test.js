@@ -86,3 +86,11 @@ test('saved image placement is bounded and old projects remain readable',()=>{
   p.imageBounds={x:0,y:0,w:2,h:1};assert.throws(()=>C.validate(p));
   p.imageBounds={x:0,y:0,w:1,h:NaN};assert.throws(()=>C.validate(p));
 });
+
+test('portrait image fitting does not produce negative rounding errors in saved bounds',()=>{
+  for(const ratio of Object.keys(C.ratios)){
+    const p=project();p.settings.ratio=ratio;p.imageBounds=C.imageRect(1050,1400,ratio);
+    assert.doesNotThrow(()=>C.validate(p));
+    assert.ok(p.imageBounds.x>=0&&p.imageBounds.y>=0);
+  }
+});
