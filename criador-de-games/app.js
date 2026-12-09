@@ -30,6 +30,7 @@ function play(){
   $('game-overlay').classList.add('hidden');$('edit-mode').classList.remove('selected');$('play-mode').classList.add('selected');$('play-hud').classList.remove('hidden');$('canvas-badge').classList.add('hidden');$('palette').classList.add('hidden');$('touch-controls').classList.remove('hidden');$('editor-tip').textContent='← → ou A/D: andar · Espaço: pular · P: pausar · R: recomeçar';$('game').style.cursor='default';$('pause-game').textContent='Ⅱ';$('pause-game').setAttribute('aria-label','Pausar jogo');engine.play(project);$('game').focus({preventScroll:true});
 }
 function onGameState(state){
+  if(state.type==='start'){$('game-overlay').classList.add('hidden');$('pause-game').textContent='Ⅱ';$('pause-game').setAttribute('aria-label','Pausar jogo');}
   if(state.type==='start'||state.type==='score'){$('coin-score').textContent=`✦ ${state.count} / ${state.total}`;$('play-hint').textContent=state.count===state.total?'Vá até a bandeira!':'Pegue todas as estrelas';}
   if(state.type==='hint')$('play-hint').textContent=state.message;
   if(state.type==='pause'){$('pause-game').textContent=state.paused?'▶':'Ⅱ';$('pause-game').setAttribute('aria-label',state.paused?'Continuar jogo':'Pausar jogo');$('play-hint').textContent=state.paused?'Pausado · aperte ▶ ou P':'Pegue as estrelas e encontre a bandeira';}
