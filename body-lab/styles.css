@@ -1323,3 +1323,62 @@ button {
     border-top: 1px solid #ffffff10;
   }
 }
+
+@media (max-width: 600px) {
+  .bar-btn,
+  .acervo-filters button,
+  .rolo-meta button,
+  .orbita-node,
+  .giz-side button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .forma-body {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .forma-body .fig {
+    max-height: 40svh;
+  }
+
+  .acervo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  }
+
+  .acervo-item h3 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .estudio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .estudio h1 {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+    overflow-wrap: anywhere;
+  }
+
+  .rolo-slide {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1rem;
+  }
+
+  .rolo-slide .fig {
+    position: static;
+    height: 100%;
+  }
+
+  .orbita-ring {
+    width: min(100%, 22rem);
+  }
+
+  .orbita-node {
+    left: calc(50% + sin(var(--a)) * 37%);
+    top: calc(50% - cos(var(--a)) * 37%);
+    transform: translate(-50%, -50%);
+  }
+}
