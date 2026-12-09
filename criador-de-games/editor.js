@@ -24,7 +24,12 @@
     if ([1,3].includes(project.grid[project.spawn.y][project.spawn.x])) return {tool:5,message:'O herói precisa de um espaço livre para começar. Mova o herói ou apague a peça no início.'};
     return null;
   }
-  const api={cellAtPoint,cellsBetween,projectIssue};
+  function needsDraftConfirmation(project,library,starters) {
+    const current=JSON.stringify(project);
+    return !starters.some(starter=>JSON.stringify(starter)===current)
+      && !library.some(item=>JSON.stringify(item.project)===current);
+  }
+  const api={cellAtPoint,cellsBetween,projectIssue,needsDraftConfirmation};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else Object.assign(root,api);
 })(typeof window!=='undefined'?window:globalThis);

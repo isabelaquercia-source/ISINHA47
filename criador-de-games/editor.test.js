@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {cellAtPoint,cellsBetween,projectIssue}=require('./editor.js');
+const {cellAtPoint,cellsBetween,projectIssue,needsDraftConfirmation}=require('./editor.js');
 const {createProject}=require('./engine.js');
 test('sparse fast pointer samples fill every cell, in either direction',()=>{
   assert.deepEqual(cellsBetween({x:1,y:2},{x:8,y:2}),Array.from({length:8},(_,i)=>({x:i+1,y:2})));
@@ -19,4 +19,12 @@ test('the shared test and download guard rejects both spikes and ground at spawn
   for(const tile of [1,3]){p.grid[p.spawn.y][p.spawn.x]=tile;assert.equal(projectIssue(p).tool,5);}
   p.grid.forEach(row=>row.forEach((tile,x)=>{if(tile===4)row[x]=0;}));
   assert.equal(projectIssue(p).tool,4);
+});
+test('deleting the last saved copy protects the remaining draft, including after reload',()=>{
+  const starters=['cloud','forest','space'].map(createProject),draft=createProject();draft.name='Meu nível personalizado';
+  const library=[{id:'saved-copy',project:structuredClone(draft)}];
+  assert.equal(needsDraftConfirmation(createProject(),[],starters),false);
+  assert.equal(needsDraftConfirmation(draft,library,starters),false);
+  library.pop();assert.equal(needsDraftConfirmation(draft,library,starters),true);
+  assert.equal(needsDraftConfirmation(JSON.parse(JSON.stringify(draft)),[],starters),true);
 });

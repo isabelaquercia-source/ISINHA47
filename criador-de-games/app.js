@@ -1,19 +1,19 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
-const DRAFT_KEY='criador-de-games:draft:v1', LIBRARY_KEY='criador-de-games:library:v1', BASE_KEY='criador-de-games:baseline:v1';
+const DRAFT_KEY='criador-de-games:draft:v1', LIBRARY_KEY='criador-de-games:library:v1';
 let storageWorks=true;
 function readStorage(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}}
 let project=validateProject(readStorage(DRAFT_KEY,null))||createProject();
 let library=readStorage(LIBRARY_KEY,[]);if(!Array.isArray(library))library=[];
 library=library.filter(item=>item&&typeof item.id==='string'&&validateProject(item.project)).slice(0,40);
 let tool=1,showGrid=true,history=[],future=[],painting=false,strokeChanged=false,strokeStart=null,lastCell=null,saveTimer,toastTimer;
-let cleanBaseline=readStorage(BASE_KEY,null)||JSON.stringify(createProject(project.theme)),pendingAction=null,validationVisible=false;
+let pendingAction=null,validationVisible=false;
 const touchDevice=matchMedia('(pointer: coarse)'),touchPointers=new Set();
 let touchDraw=false,strokePointer=null;
 const engine=new GameEngine($('game'),onGameState);
 function notify(message,undo){$('toast').textContent=message;if(undo){const button=document.createElement('button');button.textContent='Desfazer';button.onclick=()=>{undo();$('toast').classList.remove('visible');};$('toast').append(button);}$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),undo?9000:4500);}
-function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(project));localStorage.setItem(BASE_KEY,JSON.stringify(cleanBaseline));storageWorks=true;$('save-state').textContent='Rascunho salvo neste navegador';}catch{storageWorks=false;$('save-state').textContent='Sem espaço para salvar. Baixe seu jogo.';}}
+function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(project));storageWorks=true;$('save-state').textContent='Rascunho salvo neste navegador';}catch{storageWorks=false;$('save-state').textContent='Sem espaço para salvar. Baixe seu jogo.';}}
 function scheduleSave(){clearTimeout(saveTimer);$('save-state').textContent='Salvando rascunho…';saveTimer=setTimeout(persist,250);}
 function snapshot(){history.push(clone(project));if(history.length>60)history.shift();future=[];}
 function sync(){
@@ -76,8 +76,8 @@ $('difficulty').addEventListener('change',e=>{const value=e.target.value;edit();
 $('undo').addEventListener('click',()=>{if(!history.length)return;edit();future.push(clone(project));project=history.pop();changed();});
 $('redo').addEventListener('click',()=>{if(!future.length)return;edit();history.push(clone(project));project=future.pop();changed();});
 $('grid-toggle').addEventListener('click',()=>{showGrid=!showGrid;engine.showGrid=showGrid;$('grid-toggle').classList.toggle('is-active',showGrid);$('grid-toggle').setAttribute('aria-pressed',String(showGrid));engine.draw();});
-function hasUnsavedEdits(){return JSON.stringify(project)!==cleanBaseline&&!library.some(item=>JSON.stringify(item.project)===JSON.stringify(project));}
-function replaceDraft(next){snapshot();project=clone(next);cleanBaseline=JSON.stringify(project);showIssue(null);edit();changed();}
+function hasUnsavedEdits(){return needsDraftConfirmation(project,library,['cloud','forest','space'].map(createProject));}
+function replaceDraft(next){snapshot();project=clone(next);showIssue(null);edit();changed();}
 function askReplace(next,message){
   if(JSON.stringify(project)===JSON.stringify(next))return;
   const apply=()=>{replaceDraft(next);notify('Cenário pronto para editar e testar.');};
@@ -99,10 +99,10 @@ document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerd
 window.addEventListener('keydown',e=>{if(engine.mode!=='edit'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;const modified=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();if(!modified&&/^[0-5]$/.test(e.key))setTool(Number(e.key));if(modified&&(key==='z'||key==='y')){e.preventDefault();$(key==='y'||e.shiftKey?'redo':'undo').click();}});
 function saveLibrary(){try{localStorage.setItem(LIBRARY_KEY,JSON.stringify(library));return true;}catch{notify('Não foi possível salvar. Baixe o jogo para guardar uma cópia.');return false;}}
 function keepCopy(){
-  if(library.some(item=>JSON.stringify(item.project)===JSON.stringify(project))){cleanBaseline=JSON.stringify(project);persist();notify('Esta versão já está em Meus jogos.');return true;}
+  if(library.some(item=>JSON.stringify(item.project)===JSON.stringify(project))){persist();notify('Esta versão já está em Meus jogos.');return true;}
   if(library.length>=40){notify('Sua coleção chegou a 40 jogos. Exclua um ou baixe uma cópia.');return false;}
   const item={id:crypto.randomUUID(),date:new Date().toISOString(),project:clone(project)};library.unshift(item);
-  if(saveLibrary()){cleanBaseline=JSON.stringify(project);persist();sync();notify('Cópia guardada em Meus jogos.');return true;}library.shift();return false;
+  if(saveLibrary()){persist();sync();notify('Cópia guardada em Meus jogos.');return true;}library.shift();return false;
 }
 $('save-game').addEventListener('click',keepCopy);
 function renderLibrary(){const list=$('library-list');list.replaceChildren();if(!library.length){const p=document.createElement('p');p.className='empty-library';p.textContent='Sua coleção começa com uma ideia.\nEdite o cenário e clique em “Guardar cópia em Meus jogos”.';list.append(p);return;}
