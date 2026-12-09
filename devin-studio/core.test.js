@@ -27,6 +27,8 @@ test('arquivo exportado é independente e preserva escolhas',()=>{
  assert.ok(html.includes('Quero participar'));
  assert.ok(html.includes('#b9adf0'));
  assert.ok(!/\b(?:src|href)="https?:/.test(html));
+ assert.ok(html.includes('id="detalhes" tabindex="-1"'));
+ assert.ok(html.includes("event.preventDefault();document.getElementById('detalhes').focus({preventScroll:true})"));
 });
 test('prompt organiza objetivo, contexto e critérios escolhidos sem inventar os demais',()=>{
  const result=makePrompt({goal:'  Criar um catálogo  ',context:' Uso pessoal ',kind:'Interface / app',checks:['Verificar fluxo','Entregar instruções']});
