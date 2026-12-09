@@ -10,7 +10,7 @@ const context=vm.createContext({});
 vm.runInContext(source,context);
 const C=context.DrawingCore;
 const plain=value=>JSON.parse(JSON.stringify(value));
-const project=()=>({type:'rascunho-e-cena',version:1,settings:plain(C.defaults()),strokes:[{tool:'brush',color:'#7051c9',width:5,points:[[0,0],[.5,.4],[1,1]]}],image:null});
+const project=()=>({type:'rascunho-e-cena',version:1,settings:plain(C.defaults()),strokes:[{tool:'brush',color:'#7051c9',width:5,points:[[0,0],[.5,.4],[1,1]]}],image:null,imageBounds:null});
 
 test('HTML opens offline: all styles/scripts are inline and all scripts parse',()=>{
   assert.doesNotMatch(html,/<(?:script|link|img|iframe)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
@@ -66,5 +66,23 @@ test('every loop is continuous at the seam, slide enters and stops for one-shot'
     for(const k of Object.keys(a))assert.ok(Math.abs(a[k]-b[k])<1e-10,`${motion}.${k} must join`);
     for(const t of [0,.25,.5,.75,1])for(const n of Object.values(C.transform(motion,t,true)))assert.ok(Number.isFinite(n));
   }
-  assert.ok(C.transform('slide',0,false).x<0);assert.equal(C.transform('slide',1,false).x,0);
+  assert.ok(C.transform('slide',0,false).x<0);assert.ok(Math.abs(C.transform('slide',1,false).x)<1e-10);
+});
+
+test('format changes keep traced image features and strokes aligned without stretching',()=>{
+  const bounds=C.imageRect(600,300,'4:3');
+  const p=project();p.strokes[0].points=[[bounds.x,bounds.y],[bounds.x+bounds.w,bounds.y+bounds.h]];
+  const resized=C.resizeArtwork(p.strokes,bounds,'4:3','9:16');
+  const b=resized.imageBounds,pts=resized.strokes[0].points;
+  assert.deepEqual(plain(pts),[[b.x,b.y],[b.x+b.w,b.y+b.h]]);
+  assert.ok(Math.abs((b.w*675)/(b.h*1200)-2)<1e-10);
+  p.settings.ratio='9:16';p.strokes=resized.strokes;p.imageBounds=b;
+  assert.doesNotThrow(()=>C.validate(p));
+  assert.ok(resized.strokes[0].width<5);
+});
+
+test('saved image placement is bounded and old projects remain readable',()=>{
+  const p=project();delete p.imageBounds;assert.equal(C.validate(p).imageBounds,null);
+  p.imageBounds={x:0,y:0,w:2,h:1};assert.throws(()=>C.validate(p));
+  p.imageBounds={x:0,y:0,w:1,h:NaN};assert.throws(()=>C.validate(p));
 });
