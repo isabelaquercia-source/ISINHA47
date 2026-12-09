@@ -9,7 +9,7 @@ let library=readStorage(LIBRARY_KEY,[]);if(!Array.isArray(library))library=[];
 library=library.filter(item=>item&&typeof item.id==='string'&&validateProject(item.project)).slice(0,40);
 let tool=1,showGrid=true,history=[],future=[],painting=false,strokeChanged=false,strokeStart=null,lastCell=null,saveTimer,toastTimer;
 let pendingAction=null,validationVisible=false;
-const touchDevice=matchMedia('(pointer: coarse)'),touchPointers=new Set();
+const touchDevice=matchMedia('(any-pointer: coarse)'),touchPointers=new Set();
 let touchDraw=false,strokePointer=null;
 const engine=new GameEngine($('game'),onGameState);
 function notify(message,undo){

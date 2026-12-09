@@ -90,4 +90,4 @@
   .stage-footer{font-size:13px}.page-footer{font-size:12px}.page-footer>span:first-child,.page-footer>span:last-child{font-size:11px}
   .saved-card{gap:12px}.saved-card>div:last-child{width:100%;justify-content:space-between}.confirm-actions{flex-direction:column}
 }
-@media(pointer:coarse){.touch-mode{display:flex}.tile-tool kbd{display:none}}
+@media(any-pointer:coarse){.touch-mode{display:flex}.tile-tool kbd{display:none}}
