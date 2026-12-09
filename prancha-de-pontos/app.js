@@ -253,7 +253,9 @@
     try {
       if (file.size > core.MAX_PROJECT_BYTES) throw new Error('O projeto deve ter até 64 MB.');
       const next = core.validateProject(JSON.parse(await readFile(file)));
-      if (next.reference.src) await loadImage(next.reference.src);
+      // A hidden image may use a format this browser cannot decode; keep its
+      // data for later without preventing access to the editable paths.
+      if (next.reference.type === 'image') await loadImage(next.reference.src);
       if (sequence !== loadSequence) return;
       change(() => { project = next; activeId = next.paths[0].id; selectedPoint = -1; });
       notice('Projeto aberto. Para voltar ao anterior, use Desfazer.');
