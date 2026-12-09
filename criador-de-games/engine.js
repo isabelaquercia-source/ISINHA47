@@ -11,6 +11,7 @@
       grid[12][12] = 3; grid[12][13] = 3; grid[10][23] = 4;
     } else if (template === 'space') {
       floor(11, 3, 5); floor(9, 7, 9); floor(7, 11, 14); floor(6, 16, 19); floor(10, 20, 23);
+      floor(8, 17, 18);
       [[4, 10], [8, 8], [12, 6], [17, 5], [21, 9]].forEach(([x,y]) => grid[y][x] = 2);
       grid[12][10] = 3; grid[12][11] = 3; grid[9][23] = 4;
     } else {
@@ -50,6 +51,7 @@
     play(project) {
       this.stop(); this.setProject(project); this.mode = 'play'; this.running = true; this.collected = new Set(); this.total = project.grid.flat().filter(n=>n===2).length; this.jumpQueued = false;
       this.player = {x:project.spawn.x*40+7,y:project.spawn.y*40+5,w:26,h:34,vx:0,vy:0,grounded:false,facing:1}; this.lastTime = 0; this.accumulator = 0;
+      this.coyoteFrames=0; this.jumpBuffer=0; this.jumpAge=0;
       this.onState({ type:'start', count:0, total:this.total }); this.draw();
       const tick = now => {
         if (!this.running) return;
@@ -63,7 +65,7 @@
       };
       this.frame = requestAnimationFrame(tick);
     }
-    togglePause() { if (!this.running) return; this.paused = !this.paused; this.keys.clear(); this.jumpQueued = false; if (!this.paused) this.canvas.focus({preventScroll:true}); this.onState({type:'pause', paused:this.paused}); }
+    togglePause() { if (!this.running) return; this.paused = !this.paused; this.keys.clear(); this.jumpQueued = false; this.jumpBuffer=0; this.canvas.focus({preventScroll:true}); this.onState({type:'pause', paused:this.paused}); }
     press(code, pressed) { if (pressed) { if (!this.keys.has(code) && code==='Space') this.jumpQueued=true; this.keys.add(code); } else this.keys.delete(code); }
     overlaps(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
     solids() {
@@ -74,7 +76,15 @@
       const p=this.player, cfg=this.project, speed={easy:3.1,normal:3.7,hard:4.7}[cfg.difficulty];
       p.vx=(Number(this.keys.has('ArrowRight')||this.keys.has('KeyD'))-Number(this.keys.has('ArrowLeft')||this.keys.has('KeyA')))*speed;
       if(p.vx)p.facing=Math.sign(p.vx);
-      if(this.jumpQueued && p.grounded) {p.vy=cfg.theme==='space' ? -10.5 : -12.7; p.grounded=false;}
+      this.coyoteFrames=p.grounded?5:Math.max(0,(this.coyoteFrames||0)-1);
+      this.jumpBuffer=this.jumpQueued?7:Math.max(0,(this.jumpBuffer||0)-1);
+      if(this.jumpBuffer>0 && (p.grounded || this.coyoteFrames>0)) {
+        p.vy=cfg.theme==='space' ? -10.5 : -12.7; p.grounded=false;
+        this.coyoteFrames=0; this.jumpBuffer=0; this.jumpAge=0;
+      }
+      this.jumpAge=(this.jumpAge||0)+1;
+      const holdingJump=['Space','ArrowUp','KeyW'].some(key=>this.keys.has(key));
+      if(p.vy< -7 && this.jumpAge>=6 && !holdingJump)p.vy=-7;
       this.jumpQueued=false; p.vy=Math.min(p.vy+(cfg.theme==='space'?.36:cfg.theme==='forest'?.58:.54),15);
       const blocks=this.solids(); p.x+=p.vx;
       for(const b of blocks)if(this.overlaps(p,b)){if(p.vx>0)p.x=b.x-p.w;else if(p.vx<0)p.x=b.x+b.w;}
@@ -86,7 +96,7 @@
         const target={x:x*40+7,y:y*40+7,w:26,h:31}; if(!this.overlaps(p,target))return;
         if(tile===2 && !this.collected.has(`${x},${y}`)) {this.collected.add(`${x},${y}`);this.onState({type:'score',count:this.collected.size,total:this.total});}
         if(tile===3)this.finish(false,'Os espinhos pegaram você. Respire e tente de novo!');
-        if(tile===4){if(this.collected.size>=this.total)this.finish(true,'Todas as estrelas no bolso. Essa aventura é sua!');else this.onState({type:'hint',message:`Faltam ${this.total-this.collected.size} estrela(s)!`});}
+        if(tile===4){const left=this.total-this.collected.size;if(left<=0)this.finish(true,'Você chegou à bandeira!');else this.onState({type:'hint',message:left===1?'Falta 1 estrela.':`Faltam ${left} estrelas.`});}
       }));
     }
     finish(won,message) {this.running=false;this.keys.clear();this.onState({type:'finish',won,message});}

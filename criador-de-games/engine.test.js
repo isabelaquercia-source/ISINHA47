@@ -52,8 +52,30 @@ test('mouse resume returns keyboard focus to the canvas for studio and exports',
   try{
     const canvas={tagName:'CANVAS',getContext(){return {};},focus(){active=this;}};
     const game=new GameEngine(canvas);Object.assign(game,simulation(createProject()));game.canvas=canvas;game.mode='play';
-    game.togglePause();assert.equal(game.paused,true);assert.equal(active.tagName,'BUTTON');
+    game.togglePause();assert.equal(game.paused,true);assert.equal(active,canvas);
     game.togglePause();assert.equal(game.paused,false);assert.equal(active,canvas);
     const before=game.player.x;game.keyDown({target:active,code:'ArrowRight',preventDefault(){}});game.update();assert.ok(game.player.x>before);
   }finally{global.window=oldWindow;global.document=oldDocument;}
+});
+test('a jump shortly after leaving a ledge works, but cannot be repeated in midair',()=>{
+  const p=createProject();p.grid=Array.from({length:14},()=>Array(24).fill(0));p.grid[10][5]=1;
+  const g=simulation(p);Object.assign(g.player,{x:230,y:366,grounded:true});
+  g.keys.add('ArrowRight');for(let i=0;i<6;i++)g.update();
+  assert.equal(g.player.grounded,false);g.jumpQueued=true;g.keys.add('Space');g.update();assert.ok(g.player.vy< -10);
+  const before=g.player.vy;g.jumpQueued=true;g.update();assert.ok(g.player.vy>before);
+  const late=simulation(p);Object.assign(late.player,{x:230,y:366,grounded:true});late.keys.add('ArrowRight');for(let i=0;i<12;i++)late.update();late.jumpQueued=true;late.update();assert.ok(late.player.vy>0);
+});
+test('jump buffering accepts a press before landing and expires after seven frames',()=>{
+  const early=simulation(createProject());Object.assign(early.player,{y:480,vy:4});early.jumpQueued=true;early.keys.add('Space');
+  early.update();early.update();early.update();assert.ok(early.player.vy<0);
+  const expired=simulation(createProject());Object.assign(expired.player,{y:100,vy:0});expired.jumpQueued=true;
+  for(let i=0;i<12;i++)expired.update();Object.assign(expired.player,{y:486,vy:0,grounded:true});expired.update();assert.equal(expired.player.vy,0);
+});
+test('a short tap keeps a minimum jump, while holding reaches a higher apex',()=>{
+  const short=simulation(createProject()),held=simulation(createProject());
+  for(const g of [short,held]){Object.assign(g.player,{y:486,grounded:true});g.jumpQueued=true;}
+  held.keys.add('Space');let shortApex=486,heldApex=486;
+  for(let i=0;i<45;i++){short.update();held.update();shortApex=Math.min(shortApex,short.player.y);heldApex=Math.min(heldApex,held.player.y);if(i<5)assert.equal(short.player.y,held.player.y);}
+  assert.ok(shortApex<420);assert.ok(heldApex<shortApex-25);
+  const space=createProject('space');assert.deepEqual(space.grid[8].slice(17,19),[1,1]);
 });
