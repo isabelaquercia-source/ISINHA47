@@ -1,5 +1,44 @@
 # ISINHA47
 
+## Prancha de pontos
+
+Editor de paths a partir de imagens, ampliado do HTML de referência: importe uma
+imagem, marque e arraste pontos e crie vários traçados nomeados no mesmo desenho.
+Cada path pode usar retas ou curvas suaves, ser aberto ou fechado e ter cores e
+espessura próprias. As coordenadas também podem ser editadas numericamente.
+
+Abra `prancha-de-pontos/index.html` diretamente no navegador, ou use:
+
+```bash
+python -m http.server 8768 --bind 127.0.0.1 --directory prancha-de-pontos
+```
+
+Depois acesse `http://127.0.0.1:8768`.
+
+- **Minha imagem:** PNG, JPEG, GIF, WebP, SVG, AVIF ou BMP de até 10 MB. A prancha
+  adota a proporção da imagem (até 10000 unidades por lado) e redimensiona os
+  pontos existentes. Ao aplicar um tamanho manual, a imagem e os pontos são
+  redimensionados juntos, inclusive se mudar a proporção. Metrônomo e palheta
+  continuam disponíveis como referências.
+- **Paths:** use `+ Novo`, selecione um path na lista e marque os pontos. Clique
+  em um ponto para selecioná-lo; arraste, edite X/Y ou exclua-o. `Desfazer` e
+  `Refazer` recuperam edições, inclusive limpeza, exclusão e troca de projeto.
+- **Código:** escolha todos os paths ou somente o selecionado. Copie o SVG, os
+  pontos JSON ou a função Canvas `desenharPrancha(ctx, x, y, escala)`. O SVG
+  baixado contém os traçados, não a imagem de referência. A prévia Canvas usa a
+  mesma geometria exportada. Pontos de controle de curvas suaves são automáticos.
+- **Projetos:** `Salvar projeto` baixa um JSON com paths, dimensões, estilos e a
+  imagem incorporada; `Abrir projeto` permite continuar em outro momento.
+  Nada é enviado a um servidor nem salvo automaticamente: baixe o projeto antes
+  de fechar a página. Imagens vetoriais com recursos externos precisam ser
+  autocontidas para funcionar offline.
+
+Sem dependências de instalação. Testes de geometria, exportação e projetos:
+
+```bash
+node --test prancha-de-pontos/core.test.js
+```
+
 ## Queen UI Lab
 
 Lab interativo para testar UIs: hub, torre de projeto, estudo, jogo, foco e veredito.

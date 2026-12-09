@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Prancha de pontos — imagens viram caminhos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="mark">p.</span><span>prancha de pontos<small>DO DESENHO AO CÓDIGO</small></span></a>
+    <div class="project-actions">
+      <label class="button secondary file-button">Abrir projeto<input id="open-project" type="file" accept=".json,application/json"></label>
+      <button id="save-project" class="secondary">Salvar projeto</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro"><div><p class="eyebrow">UM PONTO DE CADA VEZ</p><h1>Trace suas próprias ideias.</h1><p>Coloque uma imagem atrás, marque os pontos e leve seus caminhos para onde quiser.</p></div><span class="local-badge">Sem conta. Tudo no seu navegador.</span></div>
+    <div class="workspace">
+      <aside class="panel settings" aria-label="Ferramentas de desenho">
+        <section><h2><span>01</span> Referência</h2>
+          <label class="button upload file-button">+ Usar minha imagem<input id="image-file" type="file" accept="image/*"></label>
+          <label>Desenho de trás<select id="reference"><option value="metronome">Metrônomo · retas</option><option value="pick">Palheta · curvas</option><option value="none">Sem referência</option></select></label>
+          <label class="range-label">Opacidade <output id="opacity-value">55%</output><input id="opacity" type="range" min="0" max="100" step="5" value="55"></label>
+          <details><summary>Tamanho da prancha</summary><div class="two-col"><label>Largura<input id="width" type="number" min="1" max="10000" value="300"></label><label>Altura<input id="height" type="number" min="1" max="10000" value="300"></label></div><button id="resize" class="secondary">Aplicar tamanho</button><p class="help">Os pontos acompanham a nova proporção.</p></details>
+        </section>
+        <section><div class="section-title"><h2><span>02</span> Seus paths</h2><button id="add-path" class="small secondary">+ Novo</button></div>
+          <div id="path-list" class="path-list" role="group" aria-label="Selecionar path"></div>
+          <label>Nome do path<input id="path-name" maxlength="80" value="Path 1"></label>
+          <div class="two-col"><label>Ligação<select id="connection"><option value="line">Reta</option><option value="curve">Curva suave</option></select></label><label>Espessura<input id="stroke-width" type="number" min="0.1" max="100" step="0.1" value="2"></label></div>
+          <div class="two-col"><label>Cor do traço<input id="stroke" type="color" value="#2563eb"></label><label>Cor de dentro<input id="fill" type="color" value="#c7d7fe"></label></div>
+          <label class="check"><input id="closed" type="checkbox"> Fechar forma</label>
+          <label class="check"><input id="filled" type="checkbox"> Preencher forma fechada</label>
+          <button id="delete-path" class="text-button danger">Excluir este path</button>
+        </section>
+      </aside>
+      <section class="panel drawing" aria-label="Prancha de desenho">
+        <div class="drawing-toolbar"><span id="dimensions">300 × 300</span><div><button id="undo" class="small secondary" disabled>Desfazer</button><button id="redo" class="small secondary" disabled>Refazer</button><button id="clear-path" class="small secondary">Limpar path</button></div></div>
+        <div class="board-wrap"><svg id="board" viewBox="0 0 300 300" role="img" aria-label="Prancha: clique para adicionar pontos e arraste para ajustar">
+          <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#dce2ec" stroke-width="0.5"/></pattern></defs>
+          <rect width="100%" height="100%" fill="url(#grid)"/>
+          <g id="reference-layer" pointer-events="none"><g id="demo-reference"><g id="metronome"><rect x="83" y="255" width="134" height="14" rx="3" fill="#777f8e"/><polygon points="126,35 174,35 213,255 87,255" fill="#adb8c9"/><polygon points="134,52 166,52 192,234 108,234" fill="#e4e9f0"/><path d="M150 52V220" stroke="#424d60" stroke-width="2.5"/><rect x="139" y="98" width="22" height="17" rx="2" fill="#ed895a"/><circle cx="150" cy="220" r="5" fill="#424d60"/></g><path id="pick" fill="#adb8c9" d="M150 42C212 42 246 84 236 136C226 190 172 262 150 262C128 262 74 190 64 136C54 84 88 42 150 42Z"/></g><image id="reference-image" preserveAspectRatio="none"/></g>
+          <g id="paths-layer" pointer-events="none"></g><g id="points-layer"></g>
+        </svg></div>
+        <div class="board-footer"><span class="live-dot"></span><p id="board-status">Clique na prancha para marcar o primeiro ponto.</p></div>
+        <div class="point-editor"><strong>Ponto selecionado</strong><label>X<input id="point-x" type="number" step="0.01" disabled></label><label>Y<input id="point-y" type="number" step="0.01" disabled></label><button id="delete-point" class="small secondary" disabled>Excluir ponto</button></div>
+        <p class="help board-help">Clique para adicionar · arraste para ajustar · selecione um ponto para editar suas coordenadas.</p>
+      </section>
+      <aside class="panel output-panel" aria-label="Código e prévia">
+        <h2><span>03</span> Pronto para usar</h2>
+        <label>Exportar<select id="scope"><option value="all">Todos os paths</option><option value="selected">Somente o selecionado</option></select></label>
+        <div class="output-tabs" role="group" aria-label="Formato de saída"><button data-tab="svg" aria-pressed="true">SVG</button><button data-tab="canvas" aria-pressed="false">Canvas 2D</button><button data-tab="points" aria-pressed="false">Pontos</button></div>
+        <pre id="code" tabindex="0" aria-label="Código gerado"></pre>
+        <div class="two-col"><button id="copy" class="secondary">Copiar código</button><button id="download">Baixar SVG</button></div>
+        <div class="preview-heading"><h3>Seu desenho, sem a referência</h3><span>CANVAS 2D</span></div><canvas id="preview" width="400" height="400" aria-label="Prévia dos paths em Canvas 2D"></canvas>
+        <p class="help">SVG para ícones e ilustrações. Canvas gera uma função com posição e escala. Salve o projeto para continuar editando depois.</p>
+      </aside>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <footer>Feito de pontos. Aberto a possibilidades.<span>Ctrl/Cmd + Z para desfazer</span></footer>
+  </main>
+  <script src="core.js"></script><script src="app.js"></script>
+</body>
+</html>
