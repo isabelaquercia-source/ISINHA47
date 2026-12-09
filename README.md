@@ -17,7 +17,9 @@ Depois acesse `http://127.0.0.1:8768`.
 
 - **Minha imagem:** PNG, JPEG, GIF, WebP, SVG, AVIF ou BMP de até 10 MB. A prancha
   adota a proporção da imagem (até 10000 unidades por lado) e redimensiona os
-  pontos existentes. Metrônomo e palheta continuam disponíveis como referências.
+  pontos existentes. Ao aplicar um tamanho manual, a imagem e os pontos são
+  redimensionados juntos, inclusive se mudar a proporção. Metrônomo e palheta
+  continuam disponíveis como referências.
 - **Paths:** use `+ Novo`, selecione um path na lista e marque os pontos. Clique
   em um ponto para selecioná-lo; arraste, edite X/Y ou exclua-o. `Desfazer` e
   `Refazer` recuperam edições, inclusive limpeza, exclusão e troca de projeto.
