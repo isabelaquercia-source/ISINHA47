@@ -1,5 +1,27 @@
 # ISINHA47
 
+## Criador de Games
+
+Estúdio de jogos de plataforma em português, sem instalação ou dependências.
+Abra `criador-de-games/index.html` ou sirva a pasta com:
+
+```bash
+python -m http.server 8770 --bind 127.0.0.1 --directory criador-de-games
+```
+
+Escolha um dos três mundos, desenhe plataformas, estrelas e espinhos, posicione
+o herói e a chegada e teste com setas/A/D e espaço. Há controles de toque,
+desfazer/refazer, pausa, dificuldade e personalização. O rascunho e a coleção
+ficam apenas no armazenamento do navegador (até 40 versões na coleção).
+“Baixar jogo jogável” exporta um HTML independente, que funciona offline.
+As fontes do estúdio usam Google Fonts, com alternativas locais automáticas.
+
+Testes de modelos, validação, física e condições de vitória/derrota:
+
+```bash
+node --test criador-de-games/engine.test.js
+```
+
 ## Prancha de pontos
 
 Editor de paths a partir de imagens, ampliado do HTML de referência: importe uma
