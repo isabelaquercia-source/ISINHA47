@@ -50,6 +50,7 @@
 
   body.is-playing .bottom {
     margin-top: auto;
+    pointer-events: none;
   }
 }
 
