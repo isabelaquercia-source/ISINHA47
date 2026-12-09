@@ -1376,9 +1376,11 @@ button {
     width: min(100%, 22rem);
   }
 
-  .orbita-node {
-    left: calc(50% + sin(var(--a)) * 37%);
-    top: calc(50% - cos(var(--a)) * 37%);
-    transform: translate(-50%, -50%);
+  @supports (left: calc(sin(1deg) * 1%)) {
+    .orbita-node {
+      left: calc(50% + sin(var(--a)) * 37%);
+      top: calc(50% - cos(var(--a)) * 37%);
+      transform: translate(-50%, -50%);
+    }
   }
 }
