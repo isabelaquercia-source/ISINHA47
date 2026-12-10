@@ -4,7 +4,7 @@ import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
 const statNames=["Ataque","Defesa","Magia","Velocidade","Vida"];
-let selected=classes[0], saved=readSave();
+let selected=classes[0], saved=readSave(), saveBaseline=null;
 for (const cls of classes) {
   const card=document.createElement("button");
   card.className="class-card"; card.type="button"; card.style.setProperty("--accent",cls.accent);
@@ -19,14 +19,21 @@ function updateSelection(){
 }
 updateSelection();
 
-function readSave(){
-  try { return fromSave(localStorage.getItem(saveKey)); }
+function readStoredSave(){
+  try { return localStorage.getItem(saveKey); }
   catch { return null; }
 }
+function readSave(){ return fromSave(readStoredSave()); }
 function save(){
   if (!player) return;
+  const current=readStoredSave();
+  if(current!==saveBaseline){
+    saved=fromSave(current);
+    return;
+  }
   saved={classId:cls.id,name:player.name,x:avatar.g.position.x,z:avatar.g.position.z,yaw,learned:player.learned,forge:player.forge};
-  try { localStorage.setItem(saveKey,JSON.stringify(saved)); } catch { /* browser storage unavailable */ }
+  const next=JSON.stringify(saved);
+  try { localStorage.setItem(saveKey,next); saveBaseline=next; } catch { /* browser storage unavailable */ }
 }
 
 const scene=new T.Scene();
@@ -62,7 +69,8 @@ function resize(){
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth,window.innerHeight,false);
 }
-function start(data){
+function start(data,baseline){
+  saveBaseline=baseline;
   cls=classes.find(c=>c.id===data.classId);
   player={name:data.name,learned:!!data.learned,forge:!!data.forge,hp:cls.hp,mana:cls.mana,defense:cls.stats[1],element:0,ready:{},lastSwing:-2};
   pitch=.31; yaw=data.yaw;
@@ -86,15 +94,24 @@ if (renderer) {
     e.preventDefault();
     const name=$("name").value.trim();
     if (!name) { $("name").focus(); return; }
-    saved=readSave();
+    const baseline=readStoredSave();
+    saved=fromSave(baseline);
     if(saved && !window.confirm("Entrar em Auralis substituirá o progresso salvo de "+saved.name+". Deseja começar um novo jogo?")){
       updateSelection();
       return;
     }
-    start({...spawn,classId:selected.id,name});
+    start({...spawn,classId:selected.id,name},baseline);
   });
-  $("resume").onclick=()=>{ if(saved) start(saved); };
+  $("resume").onclick=()=>{
+    const baseline=readStoredSave();
+    saved=fromSave(baseline);
+    if(saved) start(saved,baseline);
+    else updateSelection();
+  };
 }
+window.addEventListener("storage",e=>{
+  if((e.key===saveKey || e.key===null) && !playing){saved=readSave();updateSelection();}
+});
 $("menu").onclick=()=>{
   save(); playing=false; hud.hidden=true; entry.hidden=false; keys.clear(); resetPad(); drag=null;
   document.body.style.overflow="";
