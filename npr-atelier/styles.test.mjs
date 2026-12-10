@@ -38,6 +38,17 @@ test('medieval art is self-contained and prompts preserve the selected character
  }
  for(const character of characters)assert.ok(medievalPrompt().includes(character.name.toLowerCase()));
 });
+
+test('RPG prompts describe the selected hero rather than adding paladin equipment to everyone',()=>{
+ for(const c of characters){
+  const prompt=variantPrompt(c.name,'original');
+  assert.ok(prompt.includes(c.description));
+  if(c.id!=='paladin')assert.ok(!prompt.includes(characters[0].description));
+ }
+ const party=variantPrompt('Grupo de paladino, arqueira e mago','original');
+ for(const word of ['espada e escudo','arco e aljava','chapéu e cajado'])assert.ok(party.includes(word));
+ assert.ok(variantPrompt('Mago','ink').includes('Feiticeira'));
+});
 test('recipe prompts reflect every combination without claiming disabled effects',()=>{
  for(let bits=0;bits<8;bits++)for(const palette of Object.keys(palettes)){
   const recipe={cel:!!(bits&1),outline:!!(bits&2),rim:!!(bits&4),palette};const text=recipePrompt(recipe);

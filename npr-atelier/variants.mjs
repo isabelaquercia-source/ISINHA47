@@ -1,5 +1,5 @@
 import {drawings} from './drawings.mjs';
-import {heroNames} from './characters.mjs';
+import {characters,heroNames} from './characters.mjs';
 
 export const variants=[
  {id:'original',name:'RPG ilustrado',member:'paladin',characterName:'Paladino',tag:'PROPORÇÕES CLÁSSICAS',paper:'#dce4c7',ink:'#273e3c',description:'Paladino de armadura ornamentada, pose de guarda, volumes suaves e proporções clássicas de ilustração de RPG.'},
@@ -14,5 +14,6 @@ export function variantSVG(source,id='original'){
 }
 export function variantPrompt(subject,id){
  const drawing=variants.find(v=>v.id===id)||variants[0];
- return `${id==='original'?subject:drawing.characterName} de fantasia medieval em desenho 2D, direção de arte ${drawing.name.toLowerCase()}. ${drawing.description} Arte de corpo inteiro, pose e proporções próprias, em um cenário de ruínas e floresta 3D com luz suave e profundidade de RPG 2.5D.`;
+ const description=id==='original'?(characters.find(c=>c.name===subject)?.description||'Elenco de RPG: paladino com espada e escudo, arqueira com arco e aljava e mago com chapéu e cajado.'):drawing.description;
+ return `${id==='original'?subject:drawing.characterName} de fantasia medieval em desenho 2D, direção de arte ${drawing.name.toLowerCase()}. ${description} Arte de corpo inteiro, pose e proporções próprias, em um cenário de ruínas e floresta 3D com luz suave e profundidade de RPG 2.5D.`;
 }
