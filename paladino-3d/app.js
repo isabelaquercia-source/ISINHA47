@@ -22,7 +22,7 @@ async function loadModel(id){
  if(busy&&model)return;
  busy=true;$('loading').hidden=false;$('loading').textContent='Abrindo seu paladino…';document.querySelectorAll('button,select,input').forEach(b=>b.disabled=true);
  try{
-  if(!cache.has(id)){const gltf=await new GLTFLoader().parseAsync(bytes(ASSETS[id]),'');gltf.scene.rotation.y+=Math.PI;cache.set(id,preparePaladin(T,gltf.scene));}
+  if(!cache.has(id)){const gltf=await new GLTFLoader().parseAsync(bytes(ASSETS[id]),'');if(id==='painted')gltf.scene.rotation.y+=Math.PI;cache.set(id,preparePaladin(T,gltf.scene));}
   if(model)scene.remove(model.root);model=cache.get(id);modelId=id;scene.add(model.root);yaw=.14;pitch=.04;zoom=1;face=false;$('view').value='body';
   $('model-status').textContent=`${model.textured?'Textura original preservada':'Modelo de geometria · sem textura no arquivo'} · ${model.triangles.toLocaleString('pt-BR')} triângulos · pose estática`;
   // The shared renderer captures three previews without resize/animation races.
