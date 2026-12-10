@@ -32,7 +32,7 @@ async function selectFinish(id,scroll=false){
 }
 document.querySelector('#finish-select').addEventListener('change',e=>selectFinish(e.target.value));
 document.querySelectorAll('[data-variant]').forEach(b=>b.addEventListener('click',()=>selectFinish(b.dataset.variant,true)));
-function currentMedievalPrompt(){const subject=characters.find(c=>c.id===partyState.member)?.name||'Grupo de paladino, arqueira e mago';return variantPrompt(subject,partyState.variant)+(partyState.pixel?' Versão reduzida a 44 × 64 pixels, com acabamento pixel art.':'');}
+function currentMedievalPrompt(){const subject=characters.find(c=>c.id===partyState.member)?.name||'Grupo de paladino, arqueira e mago';return variantPrompt(subject,partyState.variant,partyState.dusk)+(partyState.pixel?' Versão reduzida a 44 × 64 pixels, com acabamento pixel art.':'');}
 document.querySelector('#character-buttons').innerHTML=characters.map(c=>`<button class="character-button" data-character="${c.id}" aria-pressed="false" style="--character-color:${c.color}"><span class="character-portrait" aria-hidden="true">${c.svg.replace('viewBox="0 0 440 640"','viewBox="110 15 220 255"')}</span><span class="character-name"><small>${c.title}</small><b>${c.name}</b><span>${c.role}</span></span><span class="character-arrow" aria-hidden="true">↗</span></button>`).join('');
 function updateMedieval(){
  const view=gallery?.views.get(document.querySelector('.medieval-stage'));if(view){view.study.update(partyState);view.dirty=true;}

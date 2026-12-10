@@ -12,8 +12,9 @@ export function variantSVG(source,id='original'){
  if(!drawing)throw new Error(`Desenho desconhecido: ${id}`);
  return drawing.svg;
 }
-export function variantPrompt(subject,id){
+export function variantPrompt(subject,id,dusk=false){
  const drawing=variants.find(v=>v.id===id)||variants[0];
  const description=id==='original'?(characters.find(c=>c.name===subject)?.description||'Elenco de RPG: paladino com espada e escudo, arqueira com arco e aljava e mago com chapéu e cajado.'):drawing.description;
- return `${id==='original'?subject:drawing.characterName} de fantasia medieval em desenho 2D, direção de arte ${drawing.name.toLowerCase()}. ${description} Arte de corpo inteiro, pose e proporções próprias, em um cenário de ruínas e floresta 3D com luz suave e profundidade de RPG 2.5D.`;
+ const lighting=dusk?'Luz fria de luar e ambiente noturno.':'Luz quente de amanhecer.';
+ return `${id==='original'?subject:drawing.characterName} de fantasia medieval em desenho 2D, direção de arte ${drawing.name.toLowerCase()}. ${description} Arte de corpo inteiro, pose e proporções próprias, em um cenário de ruínas e floresta 3D com luz suave e profundidade de RPG 2.5D. ${lighting}`;
 }

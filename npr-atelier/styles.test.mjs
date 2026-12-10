@@ -49,6 +49,17 @@ test('RPG prompts describe the selected hero rather than adding paladin equipmen
  for(const word of ['espada e escudo','arco e aljava','chapéu e cajado'])assert.ok(party.includes(word));
  assert.ok(variantPrompt('Mago','ink').includes('Feiticeira'));
 });
+
+test('every drawing prompt exports the selected dawn or moonlight',()=>{
+ for(const v of variants){
+  const dawn=variantPrompt(v.characterName,v.id,false);
+  const moonlight=variantPrompt(v.characterName,v.id,true);
+  assert.ok(dawn.includes('Luz quente de amanhecer.'));
+  assert.ok(!dawn.includes('ambiente noturno'));
+  assert.ok(moonlight.includes('Luz fria de luar e ambiente noturno.'));
+  assert.ok(!moonlight.includes('amanhecer'));
+ }
+});
 test('recipe prompts reflect every combination without claiming disabled effects',()=>{
  for(let bits=0;bits<8;bits++)for(const palette of Object.keys(palettes)){
   const recipe={cel:!!(bits&1),outline:!!(bits&2),rim:!!(bits&4),palette};const text=recipePrompt(recipe);
