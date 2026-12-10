@@ -7,7 +7,7 @@ halftone, hand-painted, painterly/sumi-e, HD-2D e stylized PBR.
 Da raiz do repositório, sem instalar dependências:
 
 ```sh
-python -m http.server 8770 --bind 0.0.0.0
+python -m http.server 8770 --bind 127.0.0.1
 ```
 
 Abra `http://localhost:8770/npr-atelier/`. É necessário servir a **raiz**:
