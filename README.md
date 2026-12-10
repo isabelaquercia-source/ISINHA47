@@ -1,5 +1,31 @@
 # ISINHA47
 
+## Criador de Games
+
+Estúdio de jogos de plataforma em português, sem instalação ou dependências.
+Abra `criador-de-games/index.html` ou sirva a pasta com:
+
+```bash
+python -m http.server 8770 --bind 127.0.0.1 --directory criador-de-games
+```
+
+Escolha um dos três mundos, desenhe plataformas, estrelas e espinhos, posicione
+o herói e a chegada e teste com setas/A/D e espaço. Há controles de toque,
+desfazer/refazer, pausa, dificuldade e personalização. O rascunho e a coleção
+ficam apenas no armazenamento do navegador (até 40 versões na coleção).
+“Baixar jogo” exporta um HTML independente, que funciona offline.
+No celular, alterne entre Rolar (sem pintar) e Desenhar. Um segundo dedo
+cancela o traço; “Ampliar cenário” facilita acertar as células pequenas.
+Os saltos têm tolerância ao sair da plataforma e ao apertar pouco antes de
+aterrissar. Segure o botão de pulo para saltar mais alto.
+As fontes do estúdio usam Google Fonts, com alternativas locais automáticas.
+
+Testes de modelos, validação, física e condições de vitória/derrota:
+
+```bash
+node --test criador-de-games/engine.test.js criador-de-games/editor.test.js criador-de-games/export.test.js
+```
+
 ## Devin Studio
 
 Playground interativo em português com laboratório visual e exportação de HTML,
