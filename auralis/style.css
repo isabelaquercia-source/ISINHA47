@@ -20,3 +20,15 @@
 dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background:linear-gradient(145deg,#2b213b,#171224);color:var(--cream);border-radius:8px;padding:1.3rem;box-shadow:0 12px 64px #0d091bc9}dialog::backdrop{background:#0e0919aa}dialog h2{font:normal 1.9rem/1.05 var(--serif);margin:.55rem 0 .8rem}#talk-text{color:#e6d3c1;font-size:.94rem;line-height:1.55}.dialog-buttons{display:flex;gap:.55rem;margin-top:1.1rem;flex-wrap:wrap}
 @media(max-width:660px){#classes{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px;margin:auto}.choose h2{max-width:440px;margin:.65rem auto}.class-desc{min-height:0}.class-card{padding:.68rem}.class-card:last-child{grid-column:1/-1;width:calc(50% - .325rem);justify-self:center}.intro h1{font-size:clamp(2.5rem,12vw,4rem)}.controls{display:none}}
 @media(pointer:coarse){.controls{display:none}#pad{display:block;position:absolute;left:max(var(--g),env(safe-area-inset-left));bottom:calc(var(--g) + env(safe-area-inset-bottom));width:94px;height:94px;border:1px solid #f3ce8d85;border-radius:50%;background:#1d152783}#pad i{position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;background:#eed0a2aa;border:1px solid #ffe1aa;transform:translate(-50%,-50%)}.actions{display:grid;grid-template-columns:repeat(2,minmax(58px,1fr));bottom:calc(var(--g) + env(safe-area-inset-bottom))}.actions button{min-height:43px}#prompt{bottom:calc(var(--g) + 103px + env(safe-area-inset-bottom))}}
+#menu{min-width:44px;min-height:44px}
+@media(pointer:coarse){
+  #hud{--hud-top:calc(var(--g) + env(safe-area-inset-top));--hud-left:calc(var(--g) + env(safe-area-inset-left));--hud-right:calc(var(--g) + env(safe-area-inset-right));--hud-bottom:calc(var(--g) + env(safe-area-inset-bottom));--map-size:clamp(85px,16vw,155px)}
+  .profile,.map{top:var(--hud-top)}.profile,#objective,#pad{left:var(--hud-left)}
+  #objective{top:calc(var(--hud-top) + 115px)}.map,.actions,#menu{right:var(--hud-right)}
+  .map{width:var(--map-size)}#menu{top:calc(var(--hud-top) + var(--map-size) + 27px)}
+  #pad,.actions{bottom:var(--hud-bottom)}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  #hud{--map-size:85px}
+  .actions{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(58px,1fr)}
+}
