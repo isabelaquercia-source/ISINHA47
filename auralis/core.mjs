@@ -52,6 +52,19 @@ export function attackDamage(cls, player, now) {
   return Math.round(cls.damage * (player.forge ? 1.2 : 1) * (cls.id === "barbaro" ? (1 + missing * .65) * (player.furyUntil > now ? 2 : 1) : 1));
 }
 
+export function healingWard(targets, playerMaxHp, now){
+  let healed=false;
+  for(const target of targets){
+    const maxHp=target.maxHp ?? playerMaxHp;
+    if(target.hp<maxHp){
+      target.hp=Math.min(maxHp,target.hp+35);
+      healed=true;
+    }
+    target.wardUntil=now+4;
+  }
+  return healed;
+}
+
 export function strike(target, amount, now) {
   if (target.stealthUntil > now || target.furyUntil > now) return {damage:0, reflected:0};
   if (target.shieldUntil > now) return {damage:0, reflected:amount};

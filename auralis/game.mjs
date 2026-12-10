@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -315,12 +315,8 @@ function cast(){
     notice("Aprenda magia com Mestra Íria na Academia.");
     return;
   }
-  const healTargets=cls.id==="paladino" ? allies(here(),7) : [];
-  if(healTargets.length && healTargets.every(a=>a.hp>=(a.maxHp||cls.hp))){
-    notice("Vida cheia");
-    return;
-  }
-  if(!ready("spell",18,1.2)) return;
+  const cost=18;
+  if(!ready("spell",cost,1.2)) return;
   if(rotations[cls.id]){
     const cycle=rotations[cls.id], e=target(cls.range+3), element=elements[cycle[player.element++%cycle.length]];
     const end=e?pos(e):direction(temp,13);
@@ -333,8 +329,9 @@ function cast(){
     }
     notice(element.name+" · Próxima: "+elements[cycle[player.element%cycle.length]].name);
   } else if(cls.id==="paladino"){
-    for (const a of healTargets) {heal(a,35); a.wardUntil=now+4;}
-    pulse(here(),0xffdb94,7,.8); notice("Luz curativa · proteção por 4 segundos.");
+    const healed=healingWard(allies(here(),7),cls.hp,now);
+    pulse(here(),0xffdb94,7,.8);
+    notice((healed?"Luz curativa":"Vida cheia")+" · proteção por 4 segundos ("+cost+" de mana).");
   } else if(cls.id==="cavaleiro"){
     for (const a of allies(here(),7)) a.wardUntil=now+5;
     area(here(),5,e=>hitEnemy(e,24)); pulse(here(),0xadcaff,7,.8);

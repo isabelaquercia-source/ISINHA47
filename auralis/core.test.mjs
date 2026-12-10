@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard} from "./core.mjs";
+
+test("luz curativa protege todos por quatro segundos mesmo com vida cheia",()=>{
+  const player={hp:168}, ally={hp:100,maxHp:100};
+  assert.equal(healingWard([player,ally],168,2),false);
+  assert.deepEqual([player,ally],[{hp:168,wardUntil:6},{hp:100,maxHp:100,wardUntil:6}]);
+  ally.hp=79;
+  assert.equal(healingWard([player,ally],168,7),true);
+  assert.deepEqual(ally,{hp:100,maxHp:100,wardUntil:11});
+});
 
 test("joystick ignora movimento perto do centro e mantém aceleração analógica",()=>{
   assert.deepEqual(joystickVector(.08,.08),{x:0,y:0});
