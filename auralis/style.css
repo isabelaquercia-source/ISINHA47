@@ -27,8 +27,13 @@ dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background
   #objective{top:calc(var(--hud-top) + 115px)}.map,.actions,#menu{right:var(--hud-right)}
   .map{width:var(--map-size)}#menu{top:calc(var(--hud-top) + var(--map-size) + 27px)}
   #pad,.actions{bottom:var(--hud-bottom)}
+  #hud{--action-row:44px;--action-gap:.35rem;--action-height:calc(2 * var(--action-row) + var(--action-gap))}
+  #hud:has(#trap:not([hidden])){--action-height:calc(3 * var(--action-row) + 2 * var(--action-gap))}
+  .actions{grid-auto-rows:var(--action-row);gap:var(--action-gap)}
+  #prompt{bottom:calc(var(--hud-bottom) + max(94px,var(--action-height)) + .55rem);max-width:calc(100% - var(--hud-left) - var(--hud-right));white-space:normal;text-align:center}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
   #hud{--map-size:85px}
   .actions{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(58px,1fr)}
+  #hud:has(#trap:not([hidden])),#hud{--action-height:var(--action-row)}
 }
