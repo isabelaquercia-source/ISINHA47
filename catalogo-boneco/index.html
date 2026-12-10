@@ -459,7 +459,7 @@ const classCards=classDefinitions.map(c=>{
 function renderLineup(){
  renderer.setPixelRatio(1);renderer.setScissorTest(false);renderer.setViewport(0,0,300,390);renderer.setSize(300,390,false);renderer.setClearColor(0xe8ebde,1);
  for(let i=0;i<classDefinitions.length;i++){
-   const model=cast.get(classDefinitions[i].id);lineupScene.add(model.root);model.animate(0,false);model.style(lineupFinish,lineupCamera);renderer.render(lineupScene,lineupCamera);
+   const model=cast.get(classDefinitions[i].id);model.root.visible=true;lineupScene.add(model.root);model.animate(0,false);model.style(lineupFinish,lineupCamera);renderer.render(lineupScene,lineupCamera);
    classCards[i].querySelector('img').src=renderer.domElement.toDataURL('image/webp',.94);lineupScene.remove(model.root);
  }
  scene.add(hero.root);

@@ -73,3 +73,21 @@ test('cinco classes preservam volume finito ao variar proporção, rosto, detalh
    }
  }
 });
+test('a equipe restaura modelos ocultos pelo HD-2D antes de capturar os retratos',async()=>{
+ const app=await read('app.js'),renderLineup=app.match(/function renderLineup\(\)\{[\s\S]*?\n\}/)[0];
+ const classDefinitions=['mago','barbaro','paladino','arqueiro','cavaleiro'].map(id=>({id}));
+ const cast=new Map(classDefinitions.map(c=>[c.id,create(T,{classId:c.id})]));
+ const scene=new T.Scene(),lineupScene=new T.Scene(),lineupCamera=new T.PerspectiveCamera();lineupCamera.updateMatrixWorld();
+ const hero=cast.get('cavaleiro');scene.add(hero.root);
+ const captures=[],classCards=classDefinitions.map(()=>({querySelector:()=>({})}));
+ const renderer={setPixelRatio(){},setScissorTest(){},setViewport(){},setSize(){},setClearColor(){},render(){captures.push(lineupScene.children.filter(o=>o.visible).length);},domElement:{toDataURL:()=>''}};
+ const ctx={renderer,classDefinitions,cast,hero,scene,lineupScene,lineupCamera,classCards,lineupFinish:0};
+ // HD-2D hides the selected mesh while displaying its sprite. Editing it, then
+ // switching classes, must never carry that hidden flag into a team portrait.
+ hero.root.visible=false;
+ runInNewContext(renderLineup+';renderLineup();',ctx);
+ cast.get('mago').root.visible=false;ctx.hero=cast.get('barbaro');
+ runInNewContext(renderLineup+';renderLineup();',ctx);
+ assert.deepEqual(captures,Array(10).fill(1));
+ assert.equal(ctx.hero.root.parent,scene);
+});
