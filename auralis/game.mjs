@@ -116,7 +116,7 @@ if (renderer) {
     const baseline=readStoredSave();
     saved=fromSave(baseline);
     if(saved){
-      const position=blocked(saved.x,saved.z)?spawn:saved;
+      const position=blockedWorld(saved.x,saved.z)?spawn:saved;
       start({...saved,x:position.x,z:position.z},baseline);
     }
     else updateSelection();
@@ -546,10 +546,13 @@ function insideTrunk(trunk,x,z,padding){
   const extent=trunk.radius+padding;
   return Math.abs(x-trunk.x)<extent && Math.abs(z-trunk.z)<extent;
 }
-function blocked(x,z,from) {
+function blockedWorld(x,z,from) {
   if(x<bounds.minX || x>bounds.maxX || z<bounds.minZ || z>bounds.maxZ) return true;
   if(solids.some(b=>Math.abs(b.x-x)<b.w/2+.38 && Math.abs(b.z-z)<b.d/2+.38)) return true;
-  if(treeTrunks.some(n=>insideTrunk(n,x,z,.38) && (!from || Math.hypot(x-n.x,z-n.z)<gap(from,n)))) return true;
+  return treeTrunks.some(n=>insideTrunk(n,x,z,.38) && (!from || Math.hypot(x-n.x,z-n.z)<gap(from,n)));
+}
+function blocked(x,z,from) {
+  if(blockedWorld(x,z,from)) return true;
   return locations.some(n=>{
     if(n===trainerHome && trial) return false;
     const next=Math.hypot(n.x-x,n.z-z);
