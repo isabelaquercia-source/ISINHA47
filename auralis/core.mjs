@@ -14,7 +14,7 @@ export const elements = {
 };
 export const rotations = {mago:["fire","ice","lightning"],arqueiro:["fire","ice","light"]};
 export const locations = [
-  {id:"academia", x:-9,z:7, name:"Mestra Íria · Academia", text:"Bem-vindo à Academia Auralis. Os círculos do pátio despertam a sua magia. À esquerda fica a arena de treino; pelo portão ao sul, a estrada leva à Vila de Pedrafria."},
+  {id:"academia", x:-9,z:7, name:"Mestra Íria · Academia", text:"Bem-vindo à Academia Auralis. Os círculos do pátio despertam a sua magia. Olhando para o castelo, a arena de treino fica à direita; pelo portão ao sul, a estrada leva à Vila de Pedrafria."},
   {id:"treino", x:9,z:13, name:"Sentinela Neral · Arena", text:"Treine nos alvos ou enfrente três ecos arcanos. Lutarei ao seu lado. A vitória repõe vida e mana; se cair, você volta para o pátio."},
   {id:"mercado", x:-13,z:65, name:"Mercado · Sera", text:"Bem-vindo ao mercado de Pedrafria! Escolha uma ração ou um pão para o caminho."},
   {id:"ferreiro", x:13,z:59, name:"Ferreiro · Brenor", text:"Uma boa arma merece um bom fio. Posso aprimorar o seu equipamento e aumentar o dano dos seus ataques."},
