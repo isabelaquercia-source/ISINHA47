@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {spawnSync} from 'node:child_process';
+import * as T from '../auralis/vendor/three.module.min.js';
+const read=p=>readFile(new URL(p,import.meta.url));
+const prepare=runInNewContext((await read('model.js')).toString()+';preparePaladin');
+test('os GLBs originais são autocontidos e o segundo preserva a textura',async()=>{
+ for(const [name,painted,count] of [['paladino-texturizado.glb',true,25462],['paladino-geometria.glb',false,20000]]){
+  const b=await read('assets/'+name);assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);
+  const d=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  assert.equal((d.images||[]).length>0,painted);
+  assert.ok([...(d.buffers||[]),...(d.images||[])].every(v=>!v.uri));
+  const p=d.meshes[0].primitives[0];assert.equal(d.accessors[p.indices].count/3,count);
+  assert.equal((d.skins||[]).length,0);assert.equal((d.animations||[]).length,0);
+ }
+});
+test('normalizar e trocar a pintura preserva geometria, UVs e imagem original',()=>{
+ const geo=new T.BoxGeometry(2,6,1.5),positions=Array.from(geo.attributes.position.array),uvs=Array.from(geo.attributes.uv.array),map=new T.DataTexture(new Uint8Array([100,150,200,255]),1,1);
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({map})),root=new T.Group();root.position.set(3,2,-4);root.add(mesh);
+ const model=prepare(T,root),box=new T.Box3().setFromObject(model.root);assert.ok(Math.abs(box.min.y)<.0001);assert.ok(Math.abs(box.max.y-3.2)<.0001);
+ const camera=new T.PerspectiveCamera(32);camera.updateMatrixWorld();
+ for(const mode of ['original','anime','cel','soft']){model.style(mode,camera);assert.deepEqual(Array.from(geo.attributes.position.array),positions);assert.deepEqual(Array.from(geo.attributes.uv.array),uvs);const study=mesh.userData.studies;assert.equal(study.unlit.map,map);assert.equal(study.toon.uniforms.colorMap.value,map);assert.equal(study.outline.visible,mode==='anime');}
+ model.style('anime',camera,0);assert.equal(mesh.userData.studies.outline.visible,false);
+ for(const aspect of [.68,1.25,2]){const frame=model.frame(aspect);assert.ok(Number.isFinite(frame.distance)&&frame.distance>0);assert.equal(frame.target.y,1.58);assert.ok(frame.distance>3.2/(2*Math.tan(T.MathUtils.degToRad(16))));}
+});
+test('le HTML embarque bibliotecas, GLBs, licença e módulo sintaticamente válido',async()=>{
+ const html=(await read('index.html')).toString();assert.ok(!html.includes('/* BUNDLED_APP */'));assert.ok(html.includes('Copyright 2010-2025 Three.js Authors'));assert.ok(!/<(?:script|link|img)[^>]+(?:src|href)=["']https?:/i.test(html));
+ for(const name of ['paladino-texturizado.glb','paladino-geometria.glb'])assert.ok(html.includes((await read('assets/'+name)).toString('base64')));
+ const inline=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];const check=spawnSync(process.execPath,['--check','--input-type=module'],{input:inline,encoding:'utf8'});assert.equal(check.status,0,check.stderr);
+});

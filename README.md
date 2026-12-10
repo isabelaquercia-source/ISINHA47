@@ -1,5 +1,11 @@
 # ISINHA47
 
+## Seu paladino — Modelo enviado em 3D
+
+Visualizador offline dos dois GLBs enviados, com textura original, anime,
+cel-shading, giro, zoom, comparação e PNG. Abra [`paladino-3d/index.html`](paladino-3d/index.html)
+diretamente no navegador. [Fontes e testes](paladino-3d/README.md).
+
 ## Ateliê de heróis — Catálogo do boneco
 
 Cinco classes 3D lado a lado, com proporção, rosto, detalhe e traço ajustáveis,

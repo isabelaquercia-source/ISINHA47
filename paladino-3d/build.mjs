@@ -1,0 +1,16 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=p=>readFile(new URL(p,import.meta.url),'utf8');
+const safe=s=>JSON.stringify(s).replaceAll('<','\\u003c');
+const [template,core,three,loader,utils,model,app,license]=await Promise.all(['index.template.html','../auralis/vendor/three.core.min.js','../auralis/vendor/three.module.min.js','vendor/GLTFLoader.js','vendor/BufferGeometryUtils.js','model.js','app.js','../auralis/vendor/LICENSE'].map(read));
+const assets=Object.fromEntries(await Promise.all([['painted','assets/paladino-texturizado.glb'],['geometry','assets/paladino-geometria.glb']].map(async([id,path])=>[id,(await readFile(new URL(path,import.meta.url))).toString('base64')])));
+const bundle=`const url=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+const coreURL=url(${safe(core)});
+const threeURL=url(${safe(three)}.replaceAll('./three.core.min.js',coreURL));
+const T=await import(threeURL);
+const utilsURL=url(${safe(utils)}.replaceAll("from 'three'",'from '+JSON.stringify(threeURL)));
+const loaderURL=url(${safe(loader)}.replaceAll("from 'three'",'from '+JSON.stringify(threeURL)).replaceAll('../utils/BufferGeometryUtils.js',utilsURL));
+const {GLTFLoader}=await import(loaderURL);
+const ASSETS=${safe(assets)};
+${model}\n${app}`;
+await writeFile(new URL('index.html',import.meta.url),template.replace('<!-- LICENSE -->',()=>`<!-- Three.js r180 — MIT License\n${license}-->`).replace('/* BUNDLED_APP */',()=>bundle));
+console.log('Paladino offline gerado: paladino-3d/index.html');
