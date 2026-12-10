@@ -15,6 +15,7 @@ for (const cls of classes) {
 function updateSelection(){
   [...$("classes").children].forEach((card,i)=>card.setAttribute("aria-pressed",String(classes[i]===selected)));
   $("resume").hidden=!saved;
+  if(saved) $("resume").textContent="Continuar ("+saved.name+" · "+classes.find(c=>c.id===saved.classId).name+")";
 }
 updateSelection();
 
@@ -85,6 +86,11 @@ if (renderer) {
     e.preventDefault();
     const name=$("name").value.trim();
     if (!name) { $("name").focus(); return; }
+    saved=readSave();
+    if(saved && !window.confirm("Entrar em Auralis substituirá o progresso salvo de "+saved.name+". Deseja começar um novo jogo?")){
+      updateSelection();
+      return;
+    }
     start({...spawn,classId:selected.id,name});
   });
   $("resume").onclick=()=>{ if(saved) start(saved); };
