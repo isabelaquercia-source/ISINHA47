@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Cinco minutos antes da aula — Rhiannon</title>
+  <meta name="description" content="Passada rápida pelas partes da música treinadas na semana, com som de violão." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --paper: #fafafa;
+  --ink: #060606;
+  --muted: #555555;
+  --line: #d8d8d8;
+  --soft: #efefef;
+  --chip: #f3f3f3;
+  --ok: #1a7a4c;
+  --display: "Fraunces", Georgia, serif;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(900px 480px at 12% -8%, rgba(0, 0, 0, 0.035), transparent 55%),
+    radial-gradient(700px 420px at 100% 0%, rgba(0, 0, 0, 0.03), transparent 50%),
+    linear-gradient(180deg, #fcfcfc 0%, var(--paper) 40%, #f4f4f4 100%);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 36px) clamp(16px, 4vw, 28px) 40px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.35rem, 9vw, 4.4rem);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  margin: 0 0 14px;
+  max-width: 12ch;
+}
+
+.lead {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: clamp(0.98rem, 2.6vw, 1.08rem);
+  line-height: 1.45;
+  max-width: 38ch;
+}
+
+.part-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.part-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.part-name {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.beats {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.beat {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.beat.on {
+  background: var(--ink);
+  transform: scale(1.08);
+}
+
+.stage {
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  padding: clamp(18px, 4vw, 28px);
+  margin: 14px 0 22px;
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr;
+  gap: 12px;
+  min-height: 160px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: auto -10% -40% auto;
+  width: 55%;
+  height: 80%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.04), transparent 70%);
+  pointer-events: none;
+}
+
+.chord-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.chord-block.next {
+  opacity: 0.55;
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+
+.chord-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chord-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(3.4rem, 16vw, 5.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+
+.chord-block.next .chord-name {
+  font-size: clamp(2.2rem, 10vw, 3.4rem);
+}
+
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+
+.chip {
+  appearance: none;
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.chip:hover {
+  background: var(--soft);
+}
+
+.chip:active {
+  transform: scale(0.98);
+}
+
+.chip.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.chip .dims {
+  font-weight: 500;
+  opacity: 0.72;
+  margin-left: 4px;
+}
+
+.tempo {
+  margin-bottom: 18px;
+}
+
+.tempo-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.tempo-value {
+  font-family: var(--display);
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1.5px solid var(--ink);
+  margin-bottom: 14px;
+}
+
+.mode {
+  appearance: none;
+  border: 0;
+  background: #fff;
+  padding: 14px 12px;
+  font-weight: 700;
+  font-size: 15px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode + .mode {
+  border-left: 1.5px solid var(--ink);
+}
+
+.mode.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.cta {
+  appearance: none;
+  width: 100%;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 16px 18px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.cta:hover {
+  background: #1a1a1a;
+}
+
+.cta:active {
+  transform: scale(0.985);
+}
+
+.cta.ghost {
+  background: #fff;
+  color: var(--ink);
+  margin-top: 10px;
+}
+
+.play-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.back {
+  appearance: none;
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.play-status {
+  text-align: right;
+}
+
+.play-status .eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 2px;
+}
+
+.play-status strong {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.play-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48vh;
+}
+
+.play-stage .stage {
+  min-height: 220px;
+  margin: 18px 0;
+  animation: rise 0.45s ease both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hint {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0 0 18px;
+}
+
+.progress {
+  height: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  margin: 8px 0 20px;
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  width: 0%;
+  transition: width 0.2s linear;
+}
+
+.done {
+  text-align: center;
+  padding: 48px 8px 24px;
+  animation: rise 0.4s ease both;
+}
+
+.done h2 {
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 10vw, 3.6rem);
+  letter-spacing: -0.04em;
+  margin: 0 0 10px;
+}
+
+.done p {
+  color: var(--muted);
+  margin: 0 0 28px;
+  line-height: 1.45;
+}
+
+.tab-card {
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  padding: 14px 14px 12px;
+  margin: 14px 0 22px;
+  overflow-x: auto;
+}
+
+.tab-card.live {
+  animation: rise 0.35s ease both;
+}
+
+.tab-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.tab {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(11px, 3.1vw, 13px);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: pre;
+  color: var(--ink);
+}
+
+.pulse {
+  animation: pulseBeat 0.18s ease;
+}
+
+@keyframes pulseBeat {
+  from {
+    transform: scale(0.985);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 420px) {
+  .stage {
+    grid-template-columns: 1fr 0.75fr;
+    padding: 16px;
+  }
+
+  .chord-block.next {
+    padding-left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-stage .stage,
+  .done,
+  .beat,
+  .cta,
+  .chip {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <main class="shell" id="app"></main>
+  <script>
+/* Verse Riff — Drop D (E B G D A D), da tablatura enviada */
+window.CINCO_RIFF = (() => {
+  "use strict";
+
+  const TUNING = ["E", "B", "G", "D", "A", "D"];
+  // Open-string Hz high→low (Drop D)
+  const OPEN = [329.63, 246.94, 196.0, 146.83, 110.0, 73.42];
+
+  // ASCII blocks for display (monospace). Each block is 6 lines high→low.
+  const BLOCKS = [
+    [
+      "E|-------------------|",
+      "B|-------3-----2h3---|",
+      "G|-------------------|",
+      "D|-------4-----2h4---|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+    [
+      "E|---------5-----5---|",
+      "B|-------3-----3-----|",
+      "G|---2-----2-----2---|",
+      "D|-------4-----4-----|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+    [
+      "E|-------------------|",
+      "B|---3p2-------5-----|",
+      "G|-------------------|",
+      "D|---4p2-------5-----|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+    [
+      "E|---------5-----5---|",
+      "B|---3-----3-----3---|",
+      "G|-----2-----2-------|",
+      "D|-------4-----4-----|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+    [
+      "E|-2-----2-----2-----|",
+      "B|---5-----5-----5---|",
+      "G|-----2-----2-------|",
+      "D|-------5-----5-----|",
+      "A|-0---------0-------|",
+      "D|-------------------|",
+    ],
+    [
+      "E|---2-----2-----2---|",
+      "B|-----5-----5-------|",
+      "G|-------2-----2-----|",
+      "D|---------5-----5---|",
+      "A|-0---------0-------|",
+      "D|-------------------|",
+    ],
+    [
+      "E|-------------------|",
+      "B|-3-----5/7---5-----|",
+      "G|---2---------------|",
+      "D|-------4-5/7---5---|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+    [
+      "E|---------5---------|",
+      "B|---3-------------3-|",
+      "G|-------------2-----|",
+      "D|-------4-----4-----|",
+      "A|-----------0-------|",
+      "D|-0-----------------|",
+    ],
+  ];
+
+  /**
+   * Timed pluck events for one loop of the verse riff.
+   * beat: quarter-note position from start
+   * string: 0=high E … 5=low D
+   * fret: fret number
+   */
+  const EVENTS = [
+    // Bar 1 — open D drone + dyad + hammer
+    { beat: 0.0, string: 5, fret: 0 },
+    { beat: 1.0, string: 3, fret: 4 },
+    { beat: 1.0, string: 1, fret: 3 },
+    { beat: 2.0, string: 4, fret: 0 },
+    { beat: 2.5, string: 3, fret: 2 },
+    { beat: 2.5, string: 1, fret: 2 },
+    { beat: 2.75, string: 3, fret: 4 }, // h
+    { beat: 2.75, string: 1, fret: 3 }, // h
+
+    // Bar 2 — arpeggio with 5 on high E
+    { beat: 4.0, string: 5, fret: 0 },
+    { beat: 4.5, string: 2, fret: 2 },
+    { beat: 5.0, string: 3, fret: 4 },
+    { beat: 5.0, string: 1, fret: 3 },
+    { beat: 5.5, string: 0, fret: 5 },
+    { beat: 5.5, string: 2, fret: 2 },
+    { beat: 6.0, string: 4, fret: 0 },
+    { beat: 6.5, string: 3, fret: 4 },
+    { beat: 6.5, string: 1, fret: 3 },
+    { beat: 7.0, string: 0, fret: 5 },
+    { beat: 7.0, string: 2, fret: 2 },
+
+    // Bar 3 — pull-offs then 5ths
+    { beat: 8.0, string: 5, fret: 0 },
+    { beat: 8.5, string: 3, fret: 4 },
+    { beat: 8.5, string: 1, fret: 3 },
+    { beat: 8.75, string: 3, fret: 2 }, // p
+    { beat: 8.75, string: 1, fret: 2 }, // p
+    { beat: 10.0, string: 4, fret: 0 },
+    { beat: 10.5, string: 3, fret: 5 },
+    { beat: 10.5, string: 1, fret: 5 },
+
+    // Bar 4 — same arpeggio flavor
+    { beat: 12.0, string: 5, fret: 0 },
+    { beat: 12.5, string: 1, fret: 3 },
+    { beat: 13.0, string: 2, fret: 2 },
+    { beat: 13.5, string: 3, fret: 4 },
+    { beat: 13.5, string: 0, fret: 5 },
+    { beat: 14.0, string: 4, fret: 0 },
+    { beat: 14.5, string: 1, fret: 3 },
+    { beat: 14.5, string: 2, fret: 2 },
+    { beat: 15.0, string: 3, fret: 4 },
+    { beat: 15.0, string: 0, fret: 5 },
+
+    // Bar 5 — D-shape arpeggio
+    { beat: 16.0, string: 4, fret: 0 },
+    { beat: 16.0, string: 0, fret: 2 },
+    { beat: 16.5, string: 1, fret: 5 },
+    { beat: 17.0, string: 2, fret: 2 },
+    { beat: 17.5, string: 3, fret: 5 },
+    { beat: 18.0, string: 4, fret: 0 },
+    { beat: 18.0, string: 0, fret: 2 },
+    { beat: 18.5, string: 1, fret: 5 },
+    { beat: 19.0, string: 2, fret: 2 },
+    { beat: 19.5, string: 3, fret: 5 },
+
+    // Bar 6 — continue arpeggio
+    { beat: 20.0, string: 4, fret: 0 },
+    { beat: 20.5, string: 0, fret: 2 },
+    { beat: 21.0, string: 1, fret: 5 },
+    { beat: 21.5, string: 2, fret: 2 },
+    { beat: 22.0, string: 4, fret: 0 },
+    { beat: 22.0, string: 3, fret: 5 },
+    { beat: 22.5, string: 0, fret: 2 },
+    { beat: 23.0, string: 1, fret: 5 },
+    { beat: 23.5, string: 2, fret: 2 },
+    { beat: 23.75, string: 3, fret: 5 },
+
+    // Bar 7 — slides 5/7
+    { beat: 24.0, string: 5, fret: 0 },
+    { beat: 24.0, string: 1, fret: 3 },
+    { beat: 24.5, string: 2, fret: 2 },
+    { beat: 25.0, string: 3, fret: 4 },
+    { beat: 25.5, string: 1, fret: 5 },
+    { beat: 25.5, string: 3, fret: 5 },
+    { beat: 26.0, string: 1, fret: 7 }, // /
+    { beat: 26.0, string: 3, fret: 7 }, // /
+    { beat: 26.0, string: 4, fret: 0 },
+    { beat: 26.5, string: 1, fret: 5 },
+    { beat: 26.5, string: 3, fret: 5 },
+
+    // Bar 8 — resolve
+    { beat: 28.0, string: 5, fret: 0 },
+    { beat: 28.5, string: 1, fret: 3 },
+    { beat: 29.0, string: 3, fret: 4 },
+    { beat: 29.5, string: 0, fret: 5 },
+    { beat: 30.0, string: 4, fret: 0 },
+    { beat: 30.5, string: 2, fret: 2 },
+    { beat: 30.5, string: 3, fret: 4 },
+    { beat: 31.5, string: 1, fret: 3 },
+  ];
+
+  const TOTAL_BEATS = 32;
+  const LOOPS = 2;
+
+  function freq(string, fret) {
+    return OPEN[string] * Math.pow(2, fret / 12);
+  }
+
+  function buildSequence() {
+    const seq = [];
+    for (let loop = 0; loop < LOOPS; loop++) {
+      const offset = loop * TOTAL_BEATS;
+      EVENTS.forEach((ev) => {
+        seq.push({
+          beat: offset + ev.beat,
+          string: ev.string,
+          fret: ev.fret,
+          hz: freq(ev.string, ev.fret),
+          loop,
+        });
+      });
+    }
+    return seq.sort((a, b) => a.beat - b.beat);
+  }
+
+  function blockIndexForBeat(beatInLoop) {
+    const bar = Math.floor(beatInLoop / 4) % BLOCKS.length;
+    return bar;
+  }
+
+  function asciiForBeat(beatAbsolute) {
+    const inLoop = ((beatAbsolute % TOTAL_BEATS) + TOTAL_BEATS) % TOTAL_BEATS;
+    const idx = blockIndexForBeat(inLoop);
+    return {
+      index: idx,
+      lines: BLOCKS[idx],
+      bar: idx + 1,
+      bars: BLOCKS.length,
+    };
+  }
+
+  return {
+    TUNING,
+    BLOCKS,
+    EVENTS,
+    TOTAL_BEATS,
+    LOOPS,
+    buildSequence,
+    asciiForBeat,
+    freq,
+    label: "Verse Riff · Drop D",
+  };
+})();
+
+(() => {
+  "use strict";
+
+  const BPM = 77;
+  const BEATS_PER_CHORD = 4;
+  const RIFF = window.CINCO_RIFF;
+
+  const CHORDS = {
+    Am: { name: "Am", freqs: [329.63, 261.63, 220, 164.81, 110, null] },
+    F: { name: "F", freqs: [329.63, 261.63, 220, 174.61, null, null] },
+    C: { name: "C", freqs: [329.63, 261.63, 196, 164.81, 130.81, null] },
+  };
+
+  const PARTS = [
+    { id: "intro", name: "Intro", chords: ["Am", "F"], loops: 2 },
+    { id: "verso", name: "Verso", chords: ["Am", "F"], loops: 2 },
+    { id: "pre", name: "Pré-refrão", chords: ["C", "F"], loops: 2 },
+    { id: "refrao", name: "Refrão", chords: ["Am", "F"], loops: 2 },
+    { id: "final", name: "Final", chords: ["Am"], loops: 2 },
+  ];
+
+  const app = document.getElementById("app");
+
+  const state = {
+    view: "home", // home | play | done
+    mode: "passada", // passada | riff
+    partIndex: 0,
+    sequence: [],
+    step: 0,
+    beat: 0,
+    timer: null,
+    audio: null,
+    // riff playback
+    riffEvents: [],
+    riffBeat: 0,
+    riffCursor: 0,
+    riffRaf: null,
+    riffStartMs: 0,
+  };
+
+  function buildPassadaSequence(fromPart) {
+    const start = typeof fromPart === "number" ? fromPart : 0;
+    const seq = [];
+    PARTS.slice(start).forEach((part, offset) => {
+      for (let i = 0; i < part.loops; i++) {
+        part.chords.forEach((chord) => {
+          seq.push({
+            section: part.name,
+            chord,
+            partIndex: start + offset,
+          });
+        });
+      }
+    });
+    return seq;
+  }
+
+  function ensureAudio() {
+    if (!state.audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) state.audio = new AC();
+    }
+    if (state.audio && state.audio.state === "suspended") {
+      state.audio.resume().catch(() => {});
+    }
+    return state.audio;
+  }
+
+  function tone(freq, t0, dur, gain) {
+    const ac = ensureAudio();
+    if (!ac || !freq) return;
+    const o1 = ac.createOscillator();
+    const o2 = ac.createOscillator();
+    const f = ac.createBiquadFilter();
+    const g = ac.createGain();
+    o1.type = "triangle";
+    o2.type = "sine";
+    o1.frequency.setValueAtTime(freq, t0);
+    o2.frequency.setValueAtTime(freq * 2, t0);
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(2800, t0);
+    f.frequency.exponentialRampToValueAtTime(550, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o1.connect(f);
+    o2.connect(f);
+    f.connect(g);
+    g.connect(ac.destination);
+    o1.start(t0);
+    o2.start(t0);
+    o1.stop(t0 + dur + 0.02);
+    o2.stop(t0 + dur + 0.02);
+  }
+
+  function pluck(hz, gain = 0.12, dur = 0.55) {
+    const ac = ensureAudio();
+    if (!ac || !hz) return;
+    tone(hz, ac.currentTime, dur, gain);
+  }
+
+  function click(soft) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(soft ? 880 : 1320, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(soft ? 0.03 : 0.05, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    o.connect(g);
+    g.connect(ac.destination);
+    o.start(t0);
+    o.stop(t0 + 0.06);
+  }
+
+  function strum(key) {
+    const ac = ensureAudio();
+    const ch = CHORDS[key];
+    if (!ac || !ch) return;
+    const now = ac.currentTime;
+    const order = [5, 4, 3, 2, 1, 0];
+    let step = 0;
+    order.forEach((s) => {
+      if (!ch.freqs[s]) return;
+      tone(ch.freqs[s], now + step * 0.014, 1.05, 0.11);
+      step += 1;
+    });
+  }
+
+  function stopTimer() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    if (state.riffRaf) {
+      cancelAnimationFrame(state.riffRaf);
+      state.riffRaf = null;
+    }
+  }
+
+  function currentStep() {
+    return state.sequence[state.step] || null;
+  }
+
+  function nextStep() {
+    return state.sequence[state.step + 1] || null;
+  }
+
+  function progressPct() {
+    if (state.mode === "riff") {
+      const total = RIFF.TOTAL_BEATS * RIFF.LOOPS;
+      return Math.min(100, (state.riffBeat / total) * 100);
+    }
+    if (!state.sequence.length) return 0;
+    const totalBeats = state.sequence.length * BEATS_PER_CHORD;
+    const done = state.step * BEATS_PER_CHORD + state.beat;
+    return Math.min(100, (done / totalBeats) * 100);
+  }
+
+  function renderBeats(activeBeat) {
+    return Array.from({ length: BEATS_PER_CHORD }, (_, i) => {
+      const on = i < activeBeat ? " on" : "";
+      return `<span class="beat${on}" aria-hidden="true"></span>`;
+    }).join("");
+  }
+
+  function stageMarkup(nowChord, nextChord, pulse) {
+    const next = nextChord
+      ? `<div class="chord-block next">
+           <span class="chord-kicker">Próximo</span>
+           <p class="chord-name">${nextChord}</p>
+         </div>`
+      : `<div class="chord-block next">
+           <span class="chord-kicker">Próximo</span>
+           <p class="chord-name" style="font-size:1.4rem">—</p>
+         </div>`;
+
+    return `<div class="stage${pulse ? " pulse" : ""}" id="chordStage">
+      <div class="chord-block">
+        <span class="chord-kicker">Agora</span>
+        <p class="chord-name">${nowChord}</p>
+      </div>
+      ${next}
+    </div>`;
+  }
+
+  function tabPreviewMarkup(activeBar) {
+    const block = RIFF.BLOCKS[activeBar] || RIFF.BLOCKS[0];
+    return `<pre class="tab" aria-label="Tablatura Verse Riff">${block
+      .map((line) => line.replace(/</g, "&lt;"))
+      .join("\n")}</pre>`;
+  }
+
+  function renderHome() {
+    const part = PARTS[state.partIndex];
+    const now = part.chords[0];
+    const next = part.chords[1] || null;
+    const cta = state.mode === "riff" ? "Fazer o riff" : "Fazer a passada";
+
+    if (state.mode === "riff") {
+      app.innerHTML = `
+        <p class="meta">Rhiannon · Drop D · ${RIFF.TUNING.join(" ")}</p>
+        <h1 class="brand">Cinco minutos antes da aula</h1>
+        <p class="lead">Verse Riff da tablatura: lê o compasso, escuta o padrão, toca junto no seu andamento.</p>
+
+        <div class="part-row">
+          <div>
+            <p class="part-label">${RIFF.label}</p>
+            <h2 class="part-name">Riff</h2>
+          </div>
+          <div class="beats" aria-hidden="true">${renderBeats(0)}</div>
+        </div>
+
+        <div class="tab-card">
+          <p class="tab-kicker">Compasso 1 de ${RIFF.BLOCKS.length}</p>
+          ${tabPreviewMarkup(0)}
+        </div>
+
+        <div class="tempo">
+          <p class="tempo-label">Andamento</p>
+          <p class="tempo-value">${BPM} bpm</p>
+        </div>
+
+        <div class="modes" role="group" aria-label="Modo">
+          <button type="button" class="mode" data-mode="passada">Passada</button>
+          <button type="button" class="mode active" data-mode="riff">Riff</button>
+        </div>
+
+        <button type="button" class="cta" id="startBtn">${cta}</button>
+      `;
+    } else {
+      app.innerHTML = `
+        <p class="meta">Rhiannon · sem capo · Am F C</p>
+        <h1 class="brand">Cinco minutos antes da aula</h1>
+        <p class="lead">Uma passada pelas partes treinadas na semana, na ordem da música, no seu andamento.</p>
+
+        <div class="part-row">
+          <div>
+            <p class="part-label">Parte ${state.partIndex + 1} de ${PARTS.length}</p>
+            <h2 class="part-name">${part.name}</h2>
+          </div>
+          <div class="beats" aria-hidden="true">${renderBeats(0)}</div>
+        </div>
+
+        ${stageMarkup(now, next, false)}
+
+        <div class="sections" role="tablist" aria-label="Partes da música">
+          ${PARTS.map(
+            (p, i) => `
+            <button type="button" class="chip${i === state.partIndex ? " active" : ""}" data-part="${i}" role="tab" aria-selected="${i === state.partIndex}">
+              ${i + 1}. ${p.name} <span class="dims">${p.chords.join(" ")}</span>
+            </button>`
+          ).join("")}
+        </div>
+
+        <div class="tempo">
+          <p class="tempo-label">Andamento</p>
+          <p class="tempo-value">${BPM} bpm</p>
+        </div>
+
+        <div class="modes" role="group" aria-label="Modo">
+          <button type="button" class="mode active" data-mode="passada">Passada</button>
+          <button type="button" class="mode" data-mode="riff">Riff</button>
+        </div>
+
+        <button type="button" class="cta" id="startBtn">${cta}</button>
+      `;
+    }
+
+    app.querySelectorAll("[data-part]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.partIndex = Number(btn.dataset.part);
+        render();
+      });
+    });
+
+    app.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startPlay);
+  }
+
+  function renderPassadaPlay() {
+    const cur = currentStep();
+    const nxt = nextStep();
+    if (!cur) {
+      finishPlay();
+      return;
+    }
+
+    const partNum = cur.partIndex + 1;
+    const partTotal = PARTS.length;
+
+    app.innerHTML = `
+      <div class="play-top">
+        <button type="button" class="back" id="stopBtn">← Parar</button>
+        <div class="play-status">
+          <p class="eyebrow">Parte ${partNum} de ${partTotal}</p>
+          <strong>${cur.section}</strong>
+        </div>
+      </div>
+
+      <div class="play-stage">
+        <div class="part-row">
+          <div>
+            <p class="part-label">Na ordem da música</p>
+            <h2 class="part-name">${cur.section}</h2>
+          </div>
+          <div class="beats" id="beatRow" aria-label="Batidas">${renderBeats(state.beat)}</div>
+        </div>
+
+        ${stageMarkup(cur.chord, nxt ? nxt.chord : null, true)}
+
+        <div class="progress" aria-hidden="true"><span style="width:${progressPct()}%"></span></div>
+        <p class="hint">Toque no acorde pra avançar · ${BPM} bpm</p>
+      </div>
+
+      <button type="button" class="cta ghost" id="skipBtn">Próximo acorde</button>
+    `;
+
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      stopTimer();
+      state.view = "home";
+      render();
+    });
+
+    document.getElementById("skipBtn").addEventListener("click", () => advanceChord(true));
+    document.getElementById("chordStage").addEventListener("click", () => advanceChord(true));
+  }
+
+  function renderRiffPlay() {
+    const view = RIFF.asciiForBeat(state.riffBeat);
+    const loopNum = Math.min(RIFF.LOOPS, Math.floor(state.riffBeat / RIFF.TOTAL_BEATS) + 1);
+
+    app.innerHTML = `
+      <div class="play-top">
+        <button type="button" class="back" id="stopBtn">← Parar</button>
+        <div class="play-status">
+          <p class="eyebrow">Loop ${loopNum} de ${RIFF.LOOPS}</p>
+          <strong>Verse Riff</strong>
+        </div>
+      </div>
+
+      <div class="play-stage">
+        <div class="part-row">
+          <div>
+            <p class="part-label">Drop D · ${RIFF.TUNING.join(" ")}</p>
+            <h2 class="part-name">Compasso ${view.bar}</h2>
+          </div>
+          <div class="beats" id="beatRow" aria-label="Batidas">${renderBeats((Math.floor(state.riffBeat) % 4) + 1)}</div>
+        </div>
+
+        <div class="tab-card live" id="tabCard">
+          <p class="tab-kicker">Compasso ${view.bar} de ${view.bars}</p>
+          ${tabPreviewMarkup(view.index)}
+        </div>
+
+        <div class="progress" aria-hidden="true"><span id="riffProgress" style="width:${progressPct()}%"></span></div>
+        <p class="hint">Segue a tab · ${BPM} bpm · toque pra pular o compasso</p>
+      </div>
+
+      <button type="button" class="cta ghost" id="skipBtn">Próximo compasso</button>
+    `;
+
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      stopTimer();
+      state.view = "home";
+      render();
+    });
+
+    document.getElementById("skipBtn").addEventListener("click", skipRiffBar);
+    document.getElementById("tabCard").addEventListener("click", skipRiffBar);
+  }
+
+  function updateRiffDom() {
+    const view = RIFF.asciiForBeat(state.riffBeat);
+    const card = document.getElementById("tabCard");
+    const row = document.getElementById("beatRow");
+    const bar = document.getElementById("riffProgress");
+    const title = app.querySelector(".part-name");
+    const kicker = app.querySelector(".tab-kicker");
+    const loopLabel = app.querySelector(".play-status .eyebrow");
+
+    if (title) title.textContent = `Compasso ${view.bar}`;
+    if (kicker) kicker.textContent = `Compasso ${view.bar} de ${view.bars}`;
+    if (card) {
+      const pre = card.querySelector(".tab");
+      if (pre) pre.textContent = view.lines.join("\n");
+    }
+    if (row) row.innerHTML = renderBeats((Math.floor(state.riffBeat) % 4) + 1);
+    if (bar) bar.style.width = `${progressPct()}%`;
+    if (loopLabel) {
+      const loopNum = Math.min(RIFF.LOOPS, Math.floor(state.riffBeat / RIFF.TOTAL_BEATS) + 1);
+      loopLabel.textContent = `Loop ${loopNum} de ${RIFF.LOOPS}`;
+    }
+  }
+
+  function renderDone() {
+    const label = state.mode === "riff" ? "Riff completo" : "Passada completa";
+    app.innerHTML = `
+      <div class="done">
+        <p class="meta">Rhiannon · ${BPM} bpm</p>
+        <h2>${label}</h2>
+        <p>Bom aquecimento. Se sobrar um minuto, faz o outro modo.</p>
+        <button type="button" class="cta" id="againBtn">De novo</button>
+        <button type="button" class="cta ghost" id="homeBtn">Voltar ao início</button>
+      </div>
+    `;
+
+    document.getElementById("againBtn").addEventListener("click", () => startPlay());
+    document.getElementById("homeBtn").addEventListener("click", () => {
+      state.view = "home";
+      render();
+    });
+  }
+
+  function render() {
+    if (state.view === "home") renderHome();
+    else if (state.view === "play") {
+      if (state.mode === "riff") renderRiffPlay();
+      else renderPassadaPlay();
+    } else renderDone();
+  }
+
+  function tickBeat() {
+    const cur = currentStep();
+    if (!cur) {
+      finishPlay();
+      return;
+    }
+
+    state.beat += 1;
+    click(state.beat !== 1);
+    if (state.beat === 1) strum(cur.chord);
+
+    if (state.beat >= BEATS_PER_CHORD) {
+      advanceChord(false);
+      return;
+    }
+
+    const row = document.getElementById("beatRow");
+    if (row) row.innerHTML = renderBeats(state.beat);
+    const bar = app.querySelector(".progress > span");
+    if (bar) bar.style.width = `${progressPct()}%`;
+  }
+
+  function advanceChord(manual) {
+    if (state.view !== "play" || state.mode !== "passada") return;
+    state.step += 1;
+
+    if (state.step >= state.sequence.length) {
+      finishPlay();
+      return;
+    }
+
+    const cur = currentStep();
+    state.beat = 1;
+    if (manual) click(false);
+    strum(cur.chord);
+    renderPassadaPlay();
+  }
+
+  function skipRiffBar() {
+    if (state.view !== "play" || state.mode !== "riff") return;
+    const nextBarStart = (Math.floor(state.riffBeat / 4) + 1) * 4;
+    const elapsedBeats = nextBarStart;
+    // Jump timeline: recompute start so current beat lands on nextBarStart
+    const msPerBeat = (60 / BPM) * 1000;
+    state.riffStartMs = performance.now() - elapsedBeats * msPerBeat;
+    state.riffBeat = nextBarStart;
+    // Fast-forward cursor past events before this beat
+    while (
+      state.riffCursor < state.riffEvents.length &&
+      state.riffEvents[state.riffCursor].beat < state.riffBeat - 0.001
+    ) {
+      state.riffCursor += 1;
+    }
+    if (state.riffBeat >= RIFF.TOTAL_BEATS * RIFF.LOOPS) {
+      finishPlay();
+      return;
+    }
+    updateRiffDom();
+  }
+
+  function riffFrame(now) {
+    if (state.view !== "play" || state.mode !== "riff") return;
+
+    const msPerBeat = (60 / BPM) * 1000;
+    const beat = (now - state.riffStartMs) / msPerBeat;
+    state.riffBeat = beat;
+
+    if (beat >= RIFF.TOTAL_BEATS * RIFF.LOOPS) {
+      finishPlay();
+      return;
+    }
+
+    while (
+      state.riffCursor < state.riffEvents.length &&
+      state.riffEvents[state.riffCursor].beat <= beat + 0.02
+    ) {
+      const ev = state.riffEvents[state.riffCursor];
+      pluck(ev.hz, 0.13, 0.5);
+      state.riffCursor += 1;
+    }
+
+    updateRiffDom();
+    state.riffRaf = requestAnimationFrame(riffFrame);
+  }
+
+  function finishPlay() {
+    stopTimer();
+    state.view = "done";
+    render();
+  }
+
+  function startPlay() {
+    ensureAudio();
+    stopTimer();
+    state.view = "play";
+
+    if (state.mode === "riff") {
+      state.riffEvents = RIFF.buildSequence();
+      state.riffCursor = 0;
+      state.riffBeat = 0;
+      state.riffStartMs = performance.now();
+      renderRiffPlay();
+      state.riffRaf = requestAnimationFrame(riffFrame);
+      return;
+    }
+
+    state.sequence = buildPassadaSequence(state.partIndex);
+    state.step = 0;
+    state.beat = 0;
+    renderPassadaPlay();
+
+    const ms = (60 / BPM) * 1000;
+    tickBeat();
+    state.timer = setInterval(tickBeat, ms);
+  }
+
+  render();
+})();
+
+  </script>
+</body>
+</html>
