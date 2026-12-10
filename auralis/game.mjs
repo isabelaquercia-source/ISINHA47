@@ -37,7 +37,7 @@ function save(){
 }
 
 const scene=new T.Scene();
-scene.background=new T.Color(0x9d87a8);
+scene.background=new T.Color(0xa596b6);
 scene.fog=new T.FogExp2(0xa596b6,.014);
 const camera=new T.PerspectiveCamera(57,1,.15,200);
 let renderer;

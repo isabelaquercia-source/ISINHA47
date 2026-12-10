@@ -91,7 +91,7 @@ export function makeWorld(scene) {
     mesh(terrain,"box",gold,x,y+1,z,1.15,.07,.11);
     const gem=mesh(terrain,"crystal",gold,x,y+.05,z+.05,.44,.61,.08,true); gem.rotation.z=.15;
   };
-  mesh(terrain,"box",grass,0,-.27,36,150,.49,165);
+  mesh(terrain,"box",grass,0,-.27,36,540,.49,540);
   scene.add(new T.HemisphereLight(0xffdef4,0x584d7e,2.35));
   const sun = new T.DirectionalLight(0xffddad,2.35);
   sun.position.set(-30,48,24); scene.add(sun);
