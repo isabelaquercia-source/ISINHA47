@@ -1376,6 +1376,12 @@ button {
     width: min(100%, 22rem);
   }
 
+  .orbita-node {
+    z-index: 1;
+    transform: translate(-50%, -50%) rotate(var(--a))
+      translateY(calc(-1 * min(165px, 33vw))) rotate(calc(-1 * var(--a)));
+  }
+
   @supports (left: calc(sin(1deg) * 1%)) {
     .orbita-node {
       left: calc(50% + sin(var(--a)) * 37%);
