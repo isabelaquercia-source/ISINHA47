@@ -130,6 +130,7 @@ export function makeWorld(scene) {
       mesh(terrain,"box",random()<.5?0x948b96:0x817880,x+(Math.floor(z/2.6)%2)*.36,.024,z,2.63,.037,2.48);
   }
   wall(-17,7,1.1,36,5.6); wall(17,7,1.1,36,5.6);
+  for(const x of [-13.7,13.7]) wall(x,-10,6.6,1.1,5.6);
   wall(-11.7,26,10.6,1.1,5.5); wall(11.7,26,10.6,1.1,5.5);
   for(const x of [-17,17]) { tower(x,-10,12.4); tower(x,25,9.1); }
   for(const x of [-6.4,6.4]) tower(x,28,10.5);
