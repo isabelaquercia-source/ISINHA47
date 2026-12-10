@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import {palettes} from './styles.mjs';
+import {createMedievalStudy,prepareCharacters} from './medieval.mjs';
+import {buildHero,studyCharacters,heroPalettes} from './models.mjs';
+
+await prepareCharacters();
 
 const vertex = `
 varying vec3 vNormal;
@@ -93,48 +97,26 @@ function material(style,color){
  const mode={rim:1,flat:2,hatching:3,halftone:4,painted:5,sumie:6}[style]||0;
  return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{uColor:{value:new THREE.Color(color)},uLight:{value:new THREE.Vector3(-2,3,4)},uMode:{value:mode},uCel:{value:['cel','combo','lab'].includes(style)?1:0},uRim:{value:['rim','combo','lab'].includes(style)?1:0},uPaint:{value:getPaint()}}});
 }
-function spriteTexture(){
- const rows=[
- '.......oo..........oo.......','.......odo........odo.......','.......oddo......oddo.......','.......odddoooooodddo.......','.......oooooooooooooo.......','......oooooooooooooooo......','.....oooooooooooooooooo.....','.....ooodoooooooooodooo.....','.....oookkooooooookkooo.....','.....ooowwoooooooowwooo.....','......owwwwokowwwwwo........','.......wwwwkkkwwwww.........','........wwwwkwwwww..........','.........owwwwwoo...........','........oowwwwoooo..........','.......ooowwwwooooo.........','.......ooowwwwooooo...ooo....','......oooowwwwooooo..ooooo...','......oooowwwwooooo.oooooo...','......oooowwwwooooooooooo...','......oooowwwwoooooooooww...','......oooowwwwooooooowwww...','.......oowwwwwwoooowwwww....','.......ooddooddoooowwwww....','.......ooddooddoo...www.....','........kk...kk.............'
- ];
- const c=document.createElement('canvas');c.width=28;c.height=30;const ctx=c.getContext('2d');const colors={o:'#e18c44',d:'#a65531',w:'#f8e2b2',k:'#27342c'};
- rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(colors[v]){ctx.fillStyle=colors[v];ctx.fillRect(x,y+2,1,1);}}));
- const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;
-}
-let spriteMap;
-export function createStudy(style){
+export function createStudy(style,member=studyCharacters[style]){
+ if(['illustrated','medieval-hd','medieval-pixel','hd2d'].includes(style))return createMedievalStudy(style,member);
+ member ||= 'paladin';
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(4,2.6,6);camera.lookAt(0,1.1,0);
+ const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(4,2.9,6);camera.lookAt(0,1.8,0);
  const ambient=new THREE.HemisphereLight('#fff4d2','#403452',2.6);scene.add(ambient);
  const light=new THREE.DirectionalLight('#fff2d0',4);light.position.set(-3,5,6);scene.add(light);
  const backlight=new THREE.DirectionalLight('#c6c7ff',2);backlight.position.set(4,3,-4);scene.add(backlight);
  const root=new THREE.Group();scene.add(root);root.rotation.y=-.33;
  const character=new THREE.Group();root.add(character);
  const materials=[];const outlines=[];const colored=[];
- const colors=palettes.amber;
+ const colors=style==='lab'?palettes.amber:heroPalettes[member];
  const sphere=style==='flat'?geometries.low:geometries.sphere;
  function piece(geo,scale,pos,color=0,outline=true,rot=null,parent=character){
-  const mat=material(style,colors[color]);materials.push(mat);
-  const mesh=new THREE.Mesh(geo,mat);mesh.scale.set(...scale);mesh.position.set(...pos);if(rot)mesh.rotation.set(...rot);parent.add(mesh);colored.push({mat,color});
+  const mat=material(style,colors[color]||color);materials.push(mat);
+  const mesh=new THREE.Mesh(geo,mat);mesh.scale.set(...scale);mesh.position.set(...pos);if(rot)mesh.rotation.set(...rot);parent.add(mesh);if(Number.isInteger(color))colored.push({mat,color});
   if(outline){const hull=new THREE.Mesh(geo,style==='sumie'?paperInk:ink);hull.scale.setScalar(style==='sumie'?1.045:1.035);mesh.add(hull);outlines.push(hull);hull.visible=['outline','combo','lab','sumie'].includes(style);}
   return mesh;
  }
- // A single original, expressive sculptural fox, shared by all material studies.
- piece(sphere,[.59,.84,.49],[0,1.04,0]);
- piece(sphere,[.44,.66,.16],[0,1.08,.40],1);
- piece(sphere,[.24,.37,.28],[-.40,.49,.20]);piece(sphere,[.24,.37,.28],[.40,.49,.20]);
- piece(sphere,[.22,.13,.33],[-.34,.31,.40],2);piece(sphere,[.22,.13,.33],[.34,.31,.40],2);
- piece(sphere,[.79,.65,.57],[0,1.94,.03]);
- piece(geometries.cone,[.45,.89,.36],[-.48,2.58,-.02],0,true,[0,.15,.23]);
- piece(geometries.cone,[.45,.89,.36],[.48,2.58,-.02],0,true,[0,-.15,-.23]);
- piece(geometries.cone,[.24,.56,.12],[-.49,2.61,.16],2,false,[0,.15,.23]);
- piece(geometries.cone,[.24,.56,.12],[.49,2.61,.16],2,false,[0,-.15,-.23]);
- piece(sphere,[.40,.30,.25],[-.32,1.73,.43],1);piece(sphere,[.40,.30,.25],[.32,1.73,.43],1);
- piece(sphere,[.18,.15,.15],[0,1.76,.68],2);
- piece(sphere,[.075,.105,.043],[-.33,2.03,.56],2,false);piece(sphere,[.075,.105,.043],[.33,2.03,.56],2,false);
- piece(sphere,[.022,.033,.02],[-.35,2.065,.60],1,false);piece(sphere,[.022,.033,.02],[.31,2.065,.60],1,false);
- const tail=new THREE.Group();tail.position.set(.61,.61,-.25);tail.rotation.z=-.48;character.add(tail);
- piece(sphere,[.40,.72,.42],[.06,.35,0],0,true,null,tail);piece(sphere,[.30,.41,.32],[.06,.94,.01],1,true,null,tail);
+ buildHero(member,piece,geometries,sphere);
  // Three-dimensional display plinth and small satellite stones.
  const baseMat=new THREE.MeshStandardMaterial({color:style==='hd2d'?'#657a69':'#6d7960',roughness:.95,metalness:0});
  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.62,1.37,.22,style==='hd2d'?8:64),baseMat);base.position.y=.10;root.add(base);
@@ -143,14 +125,6 @@ export function createStudy(style){
  for(const [x,z,s] of [[-1.04,.54,.14],[.94,.88,.12],[-1.12,-.49,.18]]){const stone=new THREE.Mesh(geometries.crystal,new THREE.MeshStandardMaterial({color:'#bdd394',roughness:.7}));stone.scale.set(s,s*1.5,s);stone.position.set(x,.23+s,z);root.add(stone);}
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const sc=shadowCanvas.getContext('2d');const grad=sc.createRadialGradient(32,32,0,32,32,30);grad.addColorStop(0,'#111c15bb');grad.addColorStop(1,'#111c1500');sc.fillStyle=grad;sc.fillRect(0,0,64,64);
  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.221;root.add(shadow);
- if(style==='hd2d'){
-  character.visible=false;
-  spriteMap ||= spriteTexture();const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:spriteMap,transparent:true,alphaTest:.1}));sprite.scale.set(2.23,2.39,1);sprite.position.set(0,1.42,.1);root.add(sprite);
-  for(const [x,z,s] of [[-1,-.6,.7],[1,-.7,.55],[-1.15,.4,.35]]){
-   const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.BoxGeometry(.1,.5,.1),new THREE.MeshStandardMaterial({color:'#685844'}));tree.add(trunk);
-   for(let i=0;i<3;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.42-i*.07,.65,5),new THREE.MeshStandardMaterial({color:['#3b6a58','#5a8b68','#88ad70'][i],flatShading:true}));leaf.position.y=.45+i*.25;tree.add(leaf);}tree.position.set(x,.35,z);tree.scale.setScalar(s);root.add(tree);
-  }
- }
  function setLight(angle){light.position.set(Math.sin(angle)*6,4,Math.cos(angle)*6);const v=light.position.clone().normalize().transformDirection(camera.matrixWorldInverse);materials.forEach(m=>{if(m.uniforms)m.uniforms.uLight.value.copy(v);});}
  function update(options){
   if(options.palette){colored.forEach(({mat,color})=>{const c=palettes[options.palette][color];if(mat.uniforms)mat.uniforms.uColor.value.set(c);else mat.color.set(c);});}
@@ -158,13 +132,13 @@ export function createStudy(style){
   if('outline'in options)outlines.forEach(o=>o.visible=options.outline);
  }
  camera.updateMatrixWorld();setLight(-Math.PI/4);
- return {scene,camera,root,character,update,setLight,angle:-.33,dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk){if(o.material.map&&o.material.map!==spriteMap)o.material.map.dispose();o.material.dispose();if(!Object.values(geometries).includes(o.geometry))o.geometry.dispose();}});}};
+ return {scene,camera,root,character,update,setLight,angle:-.33,dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&!Object.values(geometries).includes(o.geometry))o.geometry.dispose();});}};
 }
 
 // All thumbnails share one WebGL context; only visible studies are rendered.
 export class GalleryRenderer{
  constructor(){this.views=new Map();this.paused=matchMedia('(prefers-reduced-motion: reduce)').matches;this.last=0;this.running=false;this.frame=0;this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});this.renderer.setPixelRatio(1);this.renderer.setClearColor(0,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.observer=new IntersectionObserver(entries=>{entries.forEach(e=>{const v=this.views.get(e.target);if(v)v.visible=e.isIntersecting;});},{rootMargin:'70px'});this.resizeObserver=new ResizeObserver(entries=>{entries.forEach(e=>{const v=this.views.get(e.target);if(v)v.dirty=true;});});document.addEventListener('visibilitychange',()=>{this.last=0;});}
- add(el,style){const study=createStudy(style);const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');el.append(canvas);const view={el,canvas,ctx:canvas.getContext('2d'),study,style,visible:false,dirty:true,dragging:false,lastDraw:0};this.views.set(el,view);this.observer.observe(el);this.resizeObserver.observe(el);
+ add(el,style,member){const study=createStudy(style,member);const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');el.append(canvas);const view={el,canvas,ctx:canvas.getContext('2d'),study,style,visible:false,dirty:true,dragging:false,lastDraw:0};this.views.set(el,view);this.observer.observe(el);this.resizeObserver.observe(el);
   let startX=0,startAngle=0;el.addEventListener('pointerdown',e=>{if(e.button!==0)return;startX=e.clientX;startAngle=study.angle;view.dragging=true;el.classList.add('dragging');el.setPointerCapture(e.pointerId);});
   el.addEventListener('pointermove',e=>{if(!view.dragging)return;study.angle=startAngle+(e.clientX-startX)*.012;view.dirty=true;});
   const release=()=>{view.dragging=false;el.classList.remove('dragging');};el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);el.addEventListener('lostpointercapture',release);
@@ -174,12 +148,12 @@ export class GalleryRenderer{
  render(time){if(!this.running)return;this.frame=requestAnimationFrame(t=>this.render(t));if(document.hidden){this.last=0;return;}const delta=this.last?Math.min((time-this.last)/1000,.05):0;this.last=time;
   for(const v of this.views.values()){
    if(!v.visible||v.el.closest('[hidden]')||(!v.el.getClientRects().length))continue;
-   if(!this.paused&&!v.dragging){v.study.angle+=delta*.18;v.dirty=true;}
+   if(!this.paused&&!v.dragging){v.study.angle+=delta*.18;v.study.tick?.(delta);v.dirty=true;}
    if(!v.dirty||time-v.lastDraw<(v.style==='combo'||v.style==='lab'?40:80))continue;
    const rect=v.el.getBoundingClientRect();if(rect.width<1||rect.height<1)continue;
    const ratio=Math.min(devicePixelRatio,1.5);const w=Math.round(rect.width*ratio),h=Math.round(rect.height*ratio);
    if(v.canvas.width!==w||v.canvas.height!==h){v.canvas.width=w;v.canvas.height=h;}
-   this.renderer.setSize(w,h,false);v.study.camera.aspect=w/h;v.study.camera.updateProjectionMatrix();v.study.root.rotation.y=v.study.angle;
+   this.renderer.setSize(w,h,false);v.study.camera.aspect=w/h;v.study.resize?.(w/h);v.study.camera.updateProjectionMatrix();v.study.root.rotation.y=v.study.angle;
    this.renderer.render(v.study.scene,v.study.camera);v.ctx.clearRect(0,0,w,h);v.ctx.drawImage(this.renderer.domElement,0,0);v.dirty=false;v.lastDraw=time;
   }
  }

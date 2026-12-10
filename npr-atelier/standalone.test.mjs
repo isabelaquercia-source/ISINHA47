@@ -14,8 +14,14 @@ test('standalone build preserves base CSS and embeds every module without networ
  assert.ok(!html.includes('src="./app.mjs"'));
  assert.ok(!html.includes('href="./style.css"'));
  const {imports}=JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
- for(const name of ['three','npr-core','npr-styles','npr-scene'])assert.ok(imports[name].startsWith('data:text/javascript;base64,'));
+ for(const name of ['three','npr-core','npr-styles','npr-characters','npr-drawings','npr-variants','npr-models','npr-medieval','npr-scene']){
+  assert.ok(imports[name].startsWith('data:text/javascript;base64,'));
+  const source=Buffer.from(imports[name].split(',')[1],'base64').toString();
+  assert.ok(!/from\s*['"]\.\.?\//.test(source),`${name} still contains a filesystem import`);
+ }
  const three=Buffer.from(imports.three.split(',')[1],'base64').toString();
  assert.ok(!three.includes('./three.core.min.js'));
  assert.ok(three.includes('npr-core'));
+ assert.ok(!html.includes('href="./variants.css"'));
+ assert.ok(html.includes('.variant-grid'));
 });

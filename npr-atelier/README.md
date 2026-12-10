@@ -4,9 +4,41 @@
 moderno com WebGL. A versão autocontida inclui o Three.js e funciona sem internet
 ou servidor. Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
 
-Catálogo interativo em português com dez estudos originais de renderização:
+Catálogo interativo em português com onze estudos originais de renderização:
 cel-shading, rim light, flat shading, outline/inverted hull, cross-hatching,
-halftone, hand-painted, painterly/sumi-e, HD-2D e stylized PBR.
+halftone, hand-painted, painterly/sumi-e, HD-2D, 2.5D ilustrado e stylized PBR.
+
+## Heróis medievais, sem pixel art
+
+A seção **Heróis medievais** traz paladino, arqueira e mago em ilustrações
+vetoriais originais, incorporadas ao arquivo e rasterizadas em 880 × 1280.
+O grupo habita um diorama 3D com portal de pedra, árvores e vegetação.
+Selecione cada herói ou o grupo completo; alterne ilustração HD / pixel e
+amanhecer / luar, gire o cenário e copie o prompt do visual escolhido.
+A comparação pixel usa a mesma arte reduzida a 44 × 64, com filtro nearest;
+não é uma animação de pixel art desenhada quadro a quadro. O estudo clássico
+de HD-2D agora traz a arqueira em pixel art. Tecnicamente, a versão
+sem pixels é 2.5D ilustrado, uma extensão da mistura de personagens 2D e mundo 3D.
+
+## Oito desenhos 2D independentes
+
+RPG ilustrado, chibi, anime de aventura, cartoon ocidental, HQ sombria,
+livro de contos, recorte gráfico e fantasia em nanquim. Cada desenho tem
+geometria vetorial independente, com outra pose, anatomia, figurino e
+construção de linha — não são filtros ou recolorizações da mesma arte.
+Cada cartão tem um personagem próprio; ao selecioná-lo, ele ocupa o
+diorama sozinho, em HD ou pixel. Os retratos do elenco original voltam
+ao paladino, arqueira e mago de RPG. Texturas HD são geradas só ao abrir
+o desenho; não há serviço de imagens, CDN ou downloads.
+
+## Cinco arquétipos nos estudos 3D
+
+Cada estudo agora usa um só herói, alternando paladino, arqueira, mago,
+bárbaro e cavaleiro. São esculturas 3D originais de primitivas, não sprites;
+cel-shading, Fresnel, inverted hull e os demais shaders continuam reais.
+Os dois lados de cada comparação usam o mesmo personagem. O laboratório
+usa o mago, e o herói de abertura é o paladino. A versão anterior com a
+raposa foi substituída, conforme o pedido.
 
 Da raiz do repositório, sem instalar dependências:
 
@@ -33,4 +65,5 @@ renderizadas, com resolução limitada. O HD-2D usa um sprite pixel art original
 num diorama 3D. Textura pintada e sumi-e são estudos procedurais, identificados
 como aproximações; não usam capturas dos jogos, modelos externos ou IA.
 
-Validação de dados e prompts: `node --test npr-atelier/styles.test.mjs`.
+Validação de dados, prompts e HTML offline:
+`node --test npr-atelier/styles.test.mjs npr-atelier/standalone.test.mjs`.
