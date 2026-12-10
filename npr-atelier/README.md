@@ -1,5 +1,9 @@
 # NPR Ateliê
 
+**Mais fácil:** baixe `catalogo-npr.html` e abra com dois cliques em um navegador
+moderno com WebGL. A versão autocontida inclui o Three.js e funciona sem internet
+ou servidor. Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
+
 Catálogo interativo em português com dez estudos originais de renderização:
 cel-shading, rim light, flat shading, outline/inverted hull, cross-hatching,
 halftone, hand-painted, painterly/sumi-e, HD-2D e stylized PBR.
