@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141021">
+  <meta name="description" content="Escolha seu campeão e explore o mundo de Auralis em um jogo 3D de fantasia medieval.">
+  <link rel="icon" href="./sigilo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>AURALIS — A Arena dos Escolhidos</title>
+</head>
+<body>
+  <canvas id="world" aria-label="Mundo 3D de Auralis"></canvas>
+  <main id="entry">
+    <div class="crest" aria-hidden="true">✧</div>
+    <header class="intro">
+      <p class="eyebrow"><span></span> CRÔNICAS DE AURALIS <span></span></p>
+      <h1>AURALIS</h1>
+      <p class="subtitle">A Arena dos Escolhidos</p>
+      <p class="flavor">Cinco caminhos. Um só chamado.</p>
+    </header>
+    <section class="choose" aria-labelledby="choose-title">
+      <h2 id="choose-title">I <b>Escolha sua classe</b></h2>
+      <div id="classes" role="group" aria-labelledby="choose-title"></div>
+    </section>
+    <form id="start">
+      <label>Nome do personagem<input id="name" maxlength="24" placeholder="Ex.: Liora" required autocomplete="off"></label>
+      <button class="gold">Entrar em Auralis <span aria-hidden="true">→</span></button>
+      <button type="button" id="resume" hidden>Continuar</button>
+    </form>
+    <p class="entry-foot">✦ &nbsp; ACADEMIA AURALIS &nbsp; · &nbsp; VILA DE PEDRAFRIA &nbsp; ✦</p>
+  </main>
+  <section id="hud" aria-label="Interface de jogo" hidden>
+    <div class="profile">
+      <div class="avatar" id="avatar" aria-hidden="true"></div>
+      <div>
+        <strong id="player-name"></strong>
+        <div id="player-class"></div>
+        <div class="vital hp"><i></i><span></span></div>
+        <div class="vital mp"><i></i><span></span></div>
+      </div>
+    </div>
+    <aside class="map"><canvas id="minimap" width="148" height="148" aria-label="Minimapa"></canvas><strong id="location"></strong></aside>
+    <div id="objective"></div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <div id="aim" aria-hidden="true">✦</div>
+    <p id="prompt"></p>
+    <div id="pad" aria-label="Joystick de movimento"><i></i></div>
+    <div class="actions">
+      <button id="act"><kbd>E</kbd><span>Ação</span></button>
+      <button id="hit"><kbd>F</kbd><span>Ataque</span></button>
+      <button id="spell"><kbd>Q</kbd><span>Magia</span></button>
+      <button id="trap" hidden><kbd>T</kbd><span>Armadilha</span></button>
+      <button id="ult"><kbd>R</kbd><span>Suprema</span></button>
+    </div>
+    <p class="controls">WASD mover &nbsp;·&nbsp; Arraste o mouse para olhar &nbsp;·&nbsp; Clique ou E para interagir</p>
+    <button id="menu" title="Salvar e voltar à seleção" aria-label="Salvar e voltar à seleção">☰</button>
+  </section>
+  <dialog id="talk">
+    <p class="eyebrow">✦ &nbsp; AURALIS</p>
+    <h2 id="talk-title"></h2>
+    <p id="talk-text"></p>
+    <div class="dialog-buttons"><button id="talk-action" class="gold"></button><button id="talk-close">Fechar</button></div>
+  </dialog>
+  <script type="module" src="./game.mjs"></script>
+</body>
+</html>

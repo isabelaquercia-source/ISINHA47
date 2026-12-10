@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations} from "./core.mjs";
+
+test("cinco classes e apenas Mago e Paladino começam com magia",()=>{
+  assert.deepEqual(classes.map(c=>c.name),["Mago","Paladino","Cavaleiro","Arqueiro","Bárbaro"]);
+  assert.deepEqual(classes.filter(c=>hasMagic(c,{})).map(c=>c.id),["mago","paladino"]);
+  assert.ok(classes.every(c=>hasMagic(c,{learned:true}) && c.stats.length===5));
+  assert.deepEqual(rotations.mago,["fire","ice","lightning"]);
+  assert.deepEqual(rotations.arqueiro,["fire","ice","light"]);
+});
+
+test("progresso válido mantém identidade, magia, aprimoramento e posição",()=>{
+  const data={classId:"cavaleiro",name:"Íria",x:12,z:68,yaw:2,learned:true,forge:true};
+  assert.deepEqual(fromSave(JSON.stringify(data)),data);
+  assert.equal(fromSave('{"classId":"extra","name":"Íria"}'),null);
+  assert.equal(fromSave("dados inválidos"),null);
+  assert.deepEqual(fromSave(JSON.stringify({...data,x:200,z:undefined})),{...data,x:bounds.maxX,z:spawn.z});
+});
+
+test("fúria aumenta com vida baixa, dobra o dano e ignora ataques enquanto ativa",()=>{
+  const cls=classes.find(c=>c.id==="barbaro");
+  const p={hp:cls.hp/2,furyUntil:10};
+  assert.ok(attackDamage(cls,p,11)>cls.damage);
+  assert.ok(Math.abs(attackDamage(cls,p,9)-attackDamage(cls,p,11)*2)<=1);
+  assert.deepEqual(strike(p,23,9),{damage:0,reflected:0});
+  assert.equal(strike(p,23,10).damage,23);
+});
+
+test("muralha reflete dano e a proteção reduz dano recebido",()=>{
+  const p={hp:100,shieldUntil:8,wardUntil:10};
+  assert.deepEqual(strike(p,20,7.99),{damage:0,reflected:20});
+  assert.equal(p.hp,100);
+  assert.deepEqual(strike(p,20,8),{damage:9,reflected:0});
+  assert.equal(p.hp,91);
+});
