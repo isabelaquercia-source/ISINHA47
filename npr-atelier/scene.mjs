@@ -28,14 +28,33 @@ uniform float uRim;
 uniform sampler2D uPaint;
 uniform sampler2D uMap;
 uniform float uUseMap;
+uniform sampler2D uNormalMap;
+uniform vec2 uNormalScale;
+uniform float uUseNormalMap;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
 varying vec2 vUv;
 float noise(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float smoothNoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(noise(i),noise(i+vec2(1.,0.)),f.x),mix(noise(i+vec2(0.,1.)),noise(i+vec2(1.)),f.x),f.y);}
+// Three.js' derivative tangent frame: the uploaded GLB has no tangent attribute.
+mat3 tangentFrame(vec3 eyePosition,vec3 surfaceNormal,vec2 texcoord){
+ vec3 q0=dFdx(eyePosition),q1=dFdy(eyePosition);
+ vec2 st0=dFdx(texcoord),st1=dFdy(texcoord);
+ vec3 q1perp=cross(q1,surfaceNormal),q0perp=cross(surfaceNormal,q0);
+ vec3 T=q1perp*st0.x+q0perp*st1.x;
+ vec3 B=q1perp*st0.y+q0perp*st1.y;
+ float det=max(dot(T,T),dot(B,B));
+ float scale=det==0.0?0.0:inversesqrt(det);
+ return mat3(T*scale,B*scale,surfaceNormal);
+}
 void main(){
  vec3 n = normalize(vNormal);
+ if(uUseNormalMap>.5){
+  vec3 mapN=texture2D(uNormalMap,vUv).xyz*2.0-1.0;
+  mapN.xy*=uNormalScale;
+  n=normalize(tangentFrame(-vView,n,vUv)*mapN);
+ }
  float d = dot(n,normalize(uLight));
  float lit = max(d,0.0);
  float shade = .45 + .55*lit;
@@ -101,7 +120,7 @@ function getPaint(){
 function material(style,color){
  if(style==='pbr')return new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.15});
  const mode={rim:1,flat:2,hatching:3,halftone:4,painted:5,sumie:6}[style]||0;
- return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{uColor:{value:new THREE.Color(color)},uLight:{value:new THREE.Vector3(-2,3,4)},uMode:{value:mode},uCel:{value:['cel','combo','lab','uploaded'].includes(style)?1:0},uRim:{value:['rim','combo','lab','uploaded'].includes(style)?1:0},uPaint:{value:getPaint()},uMap:{value:null},uUseMap:{value:0}}});
+ return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{uColor:{value:new THREE.Color(color)},uLight:{value:new THREE.Vector3(-2,3,4)},uMode:{value:mode},uCel:{value:['cel','combo','lab','uploaded'].includes(style)?1:0},uRim:{value:['rim','combo','lab','uploaded'].includes(style)?1:0},uPaint:{value:getPaint()},uMap:{value:null},uUseMap:{value:0},uNormalMap:{value:null},uNormalScale:{value:new THREE.Vector2(1,1)},uUseNormalMap:{value:0}}});
 }
 export function createStudy(style,member=studyCharacters[style]){
  if(['illustrated','medieval-hd','medieval-pixel','hd2d'].includes(style))return createMedievalStudy(style,member);
@@ -130,7 +149,7 @@ export function createStudy(style,member=studyCharacters[style]){
   for(const mesh of meshes){
    const source=mesh.material;
    const mat=style==='pbr'?source.clone():material(style,source.color);
-   if(mat.uniforms){mat.uniforms.uMap.value=source.map;mat.uniforms.uUseMap.value=source.map?1:0;}
+   if(mat.uniforms){mat.uniforms.uMap.value=source.map;mat.uniforms.uUseMap.value=source.map?1:0;mat.uniforms.uNormalMap.value=source.normalMap;mat.uniforms.uUseNormalMap.value=source.normalMap?1:0;if(source.normalScale)mat.uniforms.uNormalScale.value.copy(source.normalScale);}
    mesh.material=mat;materials.push(mat);
    const hull=new THREE.Mesh(mesh.geometry,importedInk);mesh.add(hull);outlines.push(hull);
    hull.visible=['outline','combo','uploaded'].includes(style);
