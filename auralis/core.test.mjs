@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector} from "./core.mjs";
+
+test("joystick ignora movimento perto do centro e mantém aceleração analógica",()=>{
+  assert.deepEqual(joystickVector(.08,.08),{x:0,y:0});
+  assert.deepEqual(joystickVector(0,-1.5),{x:0,y:-1});
+  assert.ok(Math.abs(joystickVector(.59,0).x-.5)<1e-6);
+});
 
 test("o portão para a estrada e o exterior do pátio ficam fora do desafio",()=>{
   assert.equal(inTrialCourt(spawn),true);

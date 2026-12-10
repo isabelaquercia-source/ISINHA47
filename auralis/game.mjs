@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -134,31 +134,33 @@ window.addEventListener("keyup",e=>keys.delete(e.code));
 canvas.addEventListener("pointerdown",e=>{
   if(!playing || talk.open || drag || e.button!==0) return;
   canvas.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,delta:0};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==="touch",turning:false};
 });
 canvas.addEventListener("pointermove",e=>{
   if(drag?.id!==e.pointerId) return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  drag.x=e.clientX; drag.y=e.clientY; drag.delta+=Math.hypot(dx,dy);
-  if(drag.delta>4) {
+  drag.x=e.clientX; drag.y=e.clientY; drag.moved+=Math.hypot(dx,dy);
+  if(drag.turning || drag.moved>=(drag.touch?8:4)) {
+    drag.turning=true;
     yaw+=dx*.006;
     pitch=T.MathUtils.clamp(pitch+dy*.005,.08,.88);
   }
 });
 canvas.addEventListener("pointerup",e=>{
   if(drag?.id!==e.pointerId) return;
-  const click=drag.delta<=4;
+  const moved=drag.moved+Math.hypot(e.clientX-drag.x,e.clientY-drag.y);
+  const click=!drag.turning && moved<(drag.touch?2.5:4);
   drag=null;
   if(click) interact();
 });
-canvas.addEventListener("lostpointercapture",e=>{if(drag?.id===e.pointerId) drag=null;});
+for(const event of ["pointercancel","lostpointercapture"])
+  canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId) drag=null;});
 
 function movePad(e){
   if(padId!==e.pointerId) return;
   const r=padEl.getBoundingClientRect(), h=r.width*.36;
   const x=(e.clientX-r.left-r.width/2)/h, y=(e.clientY-r.top-r.height/2)/h;
-  const d=Math.max(1,Math.hypot(x,y));
-  pad.x=x/d; pad.y=y/d;
+  Object.assign(pad,joystickVector(x,y));
   padEl.firstElementChild.style.transform=`translate(calc(-50% + ${pad.x*h}px),calc(-50% + ${pad.y*h}px))`;
 }
 function resetPad(){

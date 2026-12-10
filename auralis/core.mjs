@@ -40,6 +40,13 @@ export function hasMagic(cls, player) { return cls.innate || player.learned; }
 
 export function inTrialCourt({x,z}) { return x>=-17 && x<=17 && z>=-10 && z<=25; }
 
+export function joystickVector(x,y){
+  const length=Math.hypot(x,y), deadzone=.18;
+  if(length<=deadzone) return {x:0,y:0};
+  const scale=(Math.min(length,1)-deadzone)/(1-deadzone)/length;
+  return {x:x*scale,y:y*scale};
+}
+
 export function attackDamage(cls, player, now) {
   const missing = 1 - Math.max(0,player.hp) / cls.hp;
   return Math.round(cls.damage * (player.forge ? 1.2 : 1) * (cls.id === "barbaro" ? (1 + missing * .65) * (player.furyUntil > now ? 2 : 1) : 1));
