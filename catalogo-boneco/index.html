@@ -353,11 +353,12 @@ async function makePreviews(){
  generatingPreviews=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
 }
 await makePreviews();
-let previous=0,lastDraw=0;const clock=new T.Clock();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-previous)/1000,.05);previous=now;
+let lastDraw=0;const clock=new T.Clock();
+function loop(now){requestAnimationFrame(loop);
  if(document.hidden || now-lastDraw<40)return;
+ const dt=Math.min((now-lastDraw)/1000,.1);lastDraw=now;
  const rect=viewport.getBoundingClientRect();if(rect.bottom<0||rect.top>innerHeight)return;
- lastDraw=now;if(auto)yaw+=dt*.23;hero.animate(clock.getElapsedTime(),motion);if(motion)motes.rotation.y+=dt*.025;
+ if(auto)yaw+=dt*.23;hero.animate(clock.getElapsedTime(),motion);if(motion)motes.rotation.y+=dt*.025;
  if(motion||auto)render();
 }
 requestAnimationFrame(loop);

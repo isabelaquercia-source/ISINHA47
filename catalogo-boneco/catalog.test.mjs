@@ -50,3 +50,14 @@ test('o HTML distribuído é autocontido e contém os 11 estudos e créditos MIT
  const check=spawnSync(process.execPath,['--check','--input-type=module'],{input:inline,encoding:'utf8'});
  assert.equal(check.status,0,check.stderr);
 });
+test('o giro acumula o tempo dos frames descartados em telas de 60 e 120 Hz',async()=>{
+ const app=await read('app.js'),loop=app.match(/function loop\(now\)\{[\s\S]*?\n\}/)[0];
+ const simulate=hz=>{
+   const ctx={requestAnimationFrame:()=>{},document:{hidden:false},viewport:{getBoundingClientRect:()=>({top:0,bottom:100})},innerHeight:800,hero:{animate:()=>{}},clock:{getElapsedTime:()=>0},motes:{rotation:{y:0}},render:()=>{}};
+   runInNewContext('let lastDraw=0,auto=true,yaw=0,motion=false;'+loop+';this.tick=loop;this.angle=()=>yaw;',ctx);
+   for(let i=0;i<=hz*4;i++)ctx.tick(i*1000/hz);
+   return ctx.angle();
+ };
+ assert.ok(Math.abs(simulate(60)-simulate(120))<.012);
+ assert.ok(simulate(120)>.89);
+});
