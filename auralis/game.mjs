@@ -51,10 +51,11 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,roofs,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies}=renderer ? makeWorld(scene) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
+const canopyLine=new T.Line3(), canopyPoint=new T.Vector3();
 const cameraOffsets=[0,.50,-.50,1,-1,1.55,-1.55,2.1,-2.1,Math.PI];
 let cls,player,avatar,playing=false, yaw=0,pitch=.31,now=0,lastSave=0,lastFrame=0,lastHud=-1;
 let effects=[],enemies=[],ally=null,trial=null,drag=null,padId=null;
@@ -507,6 +508,16 @@ function cameraFollow(smooth){
   avatar.rig.visible=space>1.15;
   const lead=Math.min(1.65,space*.22);
   camera.lookAt(p.x-dx*lead,1.72,p.z-dz*lead);
+  canopyLine.set(cameraFocus,camera.position);
+  for(const canopy of gardenCanopies){
+    canopyLine.closestPointToPoint(canopy.center,true,canopyPoint);
+    const occluding=canopyPoint.distanceTo(canopy.center)<canopy.radius;
+    canopy.alpha=T.MathUtils.lerp(canopy.alpha,occluding?.16:1,smooth);
+    for(const leaf of canopy.foliage.children){
+      leaf.material.opacity=canopy.alpha;
+      leaf.material.depthWrite=canopy.alpha>.98;
+    }
+  }
 }
 function cameraClearance(origin,end){
   const distance=origin.distanceTo(end);

@@ -165,17 +165,22 @@ export function makeWorld(scene) {
   disc(9,2,6.2,0xd6a46d);
 
   const plants=group(terrain,0,0,0);
-  const tree=(x,z,s)=>{
+  const gardenCanopies=[];
+  const tree=(x,z,s,garden=false)=>{
     mesh(plants,"pillar",wood,x,1.5*s,z,.58*s,3*s,.58*s);
-    for(const [dx,y,dz,k] of [[0,3.35,0,2.65],[-.72,2.70,.15,1.9],[.64,2.69,-.17,2.12],[.18,4.13,.16,1.95]])
-      mesh(plants,"orb",random()<.55?0x425d5b:0x556c61,x+dx*s,y*s,z+dz*s,k*s,1.1*k*s,k*s);
+    const foliage=garden?group(plants,0,0,0):plants;
+    for(const [dx,y,dz,k] of [[0,3.35,0,2.65],[-.72,2.70,.15,1.9],[.64,2.69,-.17,2.12],[.18,4.13,.16,1.95]]){
+      const leaf=mesh(foliage,"orb",random()<.55?0x425d5b:0x556c61,x+dx*s,y*s,z+dz*s,k*s,1.1*k*s,k*s);
+      if(garden){leaf.material=leaf.material.clone();leaf.material.transparent=true;}
+    }
+    if(garden) gardenCanopies.push({foliage,center:new T.Vector3(x,3.4*s,z),radius:1.95*s,alpha:1});
   };
   for(const [x,z] of [[-12,11],[-12,18],[-7,18]]){
     mesh(terrain,"box",trim,x,.16,z,3.7,.32,3.55);
     mesh(terrain,"box",0x686a58,x,.34,z,3.42,.12,3.25);
     for(let i=0;i<10;i++) mesh(terrain,"orb",i%2?0xad82c8:0xf1bb76,x+(random()-.5)*2.9,.4+random()*.16,z+(random()-.5)*2.9,.21,.24,.21);
   }
-  tree(-12,18,.9); tree(-12,11,.8);
+  tree(-12,18,.9,true); tree(-12,11,.8,true);
   mesh(terrain,"pillar",trim,-10,.45,-1,3.7,.9,3.7);
   mesh(terrain,"pillar",0x70aac9,-10,.91,-1,3.35,.09,3.35,true);
   mesh(terrain,"pillar",stone,-10,1.24,-1,.59,1.05,.59);
@@ -238,8 +243,8 @@ export function makeWorld(scene) {
     pins.push(pin);
     if(npc.id==="treino"){trainer=a;trainerPin=pin;}
   }
-  batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g]));
-  return {walls,solids,roofs,pins,candles,trainer,trainerPin};
+  batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g,...gardenCanopies.map(c=>c.foliage)]));
+  return {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies};
 }
 
 function batchStatic(terrain,scene,dynamic) {
