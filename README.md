@@ -70,3 +70,15 @@ python3 -m http.server 8767 --bind 127.0.0.1 --directory camera-distante
 ```
 
 Depois acesse `http://127.0.0.1:8767`.
+
+## Crônicas da Arena (JRPG 3D)
+
+Jogo completo em um único HTML + Three.js, inspirado em Dragon Quest Heroes:
+seleção de classe (Paladino, Arqueiro, Mago), mapa aberto, combate e Arena
+central com ondas de inimigos.
+
+```bash
+python3 -m http.server 8769 --bind 127.0.0.1 --directory dq-heroes-jrpg
+```
+
+Depois acesse `http://127.0.0.1:8769`.
