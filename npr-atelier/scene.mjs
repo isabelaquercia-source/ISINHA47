@@ -157,7 +157,7 @@ export function createStudy(style){
   materials.forEach(m=>{if(m.uniforms){if('cel'in options)m.uniforms.uCel.value=+options.cel;if('rim'in options)m.uniforms.uRim.value=+options.rim;}});
   if('outline'in options)outlines.forEach(o=>o.visible=options.outline);
  }
- camera.updateMatrixWorld();setLight(-.7);
+ camera.updateMatrixWorld();setLight(-Math.PI/4);
  return {scene,camera,root,character,update,setLight,angle:-.33,dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk){if(o.material.map&&o.material.map!==spriteMap)o.material.map.dispose();o.material.dispose();if(!Object.values(geometries).includes(o.geometry))o.geometry.dispose();}});}};
 }
 
