@@ -165,15 +165,20 @@ export function makeWorld(scene) {
   disc(9,2,6.2,0xd6a46d);
 
   const plants=group(terrain,0,0,0);
-  const gardenCanopies=[];
+  const gardenCanopies=[], treeTrunks=[];
   const tree=(x,z,s,garden=false)=>{
-    mesh(plants,"pillar",wood,x,1.5*s,z,.58*s,3*s,.58*s);
     const foliage=garden?group(plants,0,0,0):plants;
+    const trunk=mesh(foliage,"pillar",wood,x,1.5*s,z,.58*s,3*s,.58*s);
     for(const [dx,y,dz,k] of [[0,3.35,0,2.65],[-.72,2.70,.15,1.9],[.64,2.69,-.17,2.12],[.18,4.13,.16,1.95]]){
       const leaf=mesh(foliage,"orb",random()<.55?0x425d5b:0x556c61,x+dx*s,y*s,z+dz*s,k*s,1.1*k*s,k*s);
       if(garden){leaf.material=leaf.material.clone();leaf.material.transparent=true;}
     }
-    if(garden) gardenCanopies.push({foliage,center:new T.Vector3(x,3.4*s,z),radius:1.95*s,alpha:1});
+    if(garden){
+      trunk.material=trunk.material.clone();trunk.material.transparent=true;
+      gardenCanopies.push({foliage,center:new T.Vector3(x,3.4*s,z),trunkCenter:new T.Vector3(x,1.5*s,z),radius:1.95*s,alpha:1});
+    } else {
+      treeTrunks.push({x,z,radius:.29*s,h:3*s});
+    }
   };
   for(const [x,z] of [[-12,11],[-12,18],[-7,18]]){
     mesh(terrain,"box",trim,x,.16,z,3.7,.32,3.55);
@@ -204,7 +209,7 @@ export function makeWorld(scene) {
 
   const house=(x,z,c)=>{
     block(x,z,7,5.7,3.4,0xa5968d);
-    roofs.push({x,z,w:7.83,d:6.6,minY:3.16,h:5.42});
+    roofs.push({x,z,w:7.83,d:6.6,minY:3.05,h:5.42});
     for(const a of [-3.42,3.42]) for(const b of [-2.77,2.77]) mesh(terrain,"box",wood,x+a,1.78,z+b,.30,3.6,.30);
     for(const a of [-1,1]){
       const roof=mesh(terrain,"box",c,x,4.2,z+a*1.59,7.83,.30,3.82); roof.rotation.x=a*.56;
@@ -244,7 +249,7 @@ export function makeWorld(scene) {
     if(npc.id==="treino"){trainer=a;trainerPin=pin;}
   }
   batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g,...gardenCanopies.map(c=>c.foliage)]));
-  return {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies};
+  return {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks};
 }
 
 function batchStatic(terrain,scene,dynamic) {

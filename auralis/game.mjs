@@ -51,7 +51,7 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies}=renderer ? makeWorld(scene) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
@@ -592,8 +592,10 @@ function cameraFollow(smooth){
   canopyLine.set(cameraFocus,camera.position);
   for(const canopy of gardenCanopies){
     canopyLine.closestPointToPoint(canopy.center,true,canopyPoint);
-    const occluding=canopyPoint.distanceTo(canopy.center)<canopy.radius;
-    canopy.alpha=T.MathUtils.lerp(canopy.alpha,occluding?.16:1,smooth);
+    const coveringLeaves=canopyPoint.distanceTo(canopy.center)<canopy.radius;
+    canopyLine.closestPointToPoint(canopy.trunkCenter,true,canopyPoint);
+    const coveringTrunk=canopyPoint.distanceTo(canopy.trunkCenter)<1;
+    canopy.alpha=T.MathUtils.lerp(canopy.alpha,coveringLeaves||coveringTrunk?.12:1,smooth);
     for(const leaf of canopy.foliage.children){
       leaf.material.opacity=canopy.alpha;
       leaf.material.depthWrite=canopy.alpha>.98;
@@ -608,7 +610,8 @@ function cameraClearance(origin,end){
     const overlaps=n=>Math.abs(x-n.x)<.66 && Math.abs(z-n.z)<.66 &&
       Math.hypot(x-n.x,z-n.z)<.66 && gap(origin,n)>.66;
     if(solids.some(b=>y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
-        roofs.some(b=>y>=b.minY-.12 && y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
+        roofs.some(b=>y+.64*(1-t)>=b.minY-.12 && y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
+        treeTrunks.some(n=>y<n.h+.24 && Math.abs(x-n.x)<n.radius+.34 && Math.abs(z-n.z)<n.radius+.34) ||
         (y<2.85 && (locations.some(n=>n!==trainerHome && overlaps(n)) ||
           (trainer.g.visible && overlaps(trainer.g.position))))){
       return Math.max(0,(i-1)/steps);
