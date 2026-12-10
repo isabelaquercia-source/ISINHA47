@@ -41,8 +41,11 @@ scene.background=new T.Color(0xa596b6);
 scene.fog=new T.FogExp2(0xa596b6,.014);
 const camera=new T.PerspectiveCamera(57,1,.15,200);
 let renderer;
+let softwareRenderer=false;
 try {
   renderer=new T.WebGLRenderer({canvas,powerPreference:"high-performance"});
+  const gl=renderer.getContext(), info=gl.getExtension("WEBGL_debug_renderer_info");
+  softwareRenderer=!!info && /swiftshader|llvmpipe|softpipe|software renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
 } catch {
   const message=document.createElement("p");
   message.setAttribute("role","alert");
@@ -64,7 +67,7 @@ const keys=new Set(), pad={x:0,y:0}, padEl=$("pad");
 const action={KeyE:interact,KeyF:attack,KeyQ:cast,KeyT:layTrap,KeyR:ultimate};
 
 function run(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+  renderer.setPixelRatio(softwareRenderer?Math.min(devicePixelRatio,.75):Math.min(devicePixelRatio,1.35));
   window.addEventListener("resize",resize); resize();
   renderer.setAnimationLoop(frame);
 }
