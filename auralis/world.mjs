@@ -230,14 +230,16 @@ export function makeWorld(scene) {
   mesh(terrain,"pillar",0x77a8c7,0,1.24,66,2.6,.13,2.6,true);
   solids.push({x:0,z:66,w:2.7,d:2.7,h:1.25});
 
+  let trainer,trainerPin;
   for(const [i,npc] of locations.entries()){
     const a=figure(terrain,{id:i===0?"mago":i===1?"cavaleiro":"npc",accent:[0xc19ae4,0x9baecf,0xc99982,0xba9882,0x91c7cc][i]},npc.x,npc.z);
     a.g.rotation.y=i<2?0:Math.PI;
     const pin=mesh(terrain,"crystal",0xffd78e,npc.x,3.11,npc.z,.36,.68,.36,true);
     pins.push(pin);
+    if(npc.id==="treino"){trainer=a;trainerPin=pin;}
   }
-  batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins]));
-  return {walls,solids,pins,candles};
+  batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g]));
+  return {walls,solids,pins,candles,trainer,trainerPin};
 }
 
 function batchStatic(terrain,scene,dynamic) {

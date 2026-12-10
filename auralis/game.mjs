@@ -51,7 +51,7 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,pins,candles}=renderer ? makeWorld(scene) : {};
+const {walls,solids,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 let cls,player,avatar,playing=false, yaw=0,pitch=.31,now=0,lastSave=0,lastFrame=0,lastHud=-1;
@@ -173,9 +173,10 @@ $("talk-close").onclick=()=>talk.close();
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const here=()=>avatar.g.position;
+const trainerHome=locations.find(n=>n.id==="treino");
 function nearby(){
   const p=here();
-  return locations.reduce((best,n)=>gap(p,n)<(best?gap(p,best):4.3)?n:best,null);
+  return locations.reduce((best,n)=>!(trial && n===trainerHome) && gap(p,n)<(best?gap(p,best):4.3)?n:best,null);
 }
 function say(title,text,label,doAction){
   $("talk-title").textContent=title; $("talk-text").textContent=text;
@@ -187,7 +188,7 @@ function say(title,text,label,doAction){
 function interact(){
   if(!playing || talk.open) return;
   const npc=nearby();
-  if(!npc) { notice("Aproxime-se de um losango dourado para interagir."); return; }
+  if(!npc) { if(!trial) notice("Aproxime-se de um losango dourado para interagir."); return; }
   if(npc.id==="academia" && !hasMagic(cls,player)){
     const school=cls.school || cls.spell.replace(" / "," e ");
     say(npc.name,npc.text+" Sua vocação: "+school+".","Aprender magia",()=>{
@@ -195,7 +196,7 @@ function interact(){
       notice("Magia aprendida · "+school+(cls.school?" · "+cls.spell:"")); save();
     });
   } else if(npc.id==="treino"){
-    say(npc.name,npc.text,trial?"Reiniciar desafio":"Começar desafio",beginTrial);
+    say(npc.name,npc.text,"Começar desafio",beginTrial);
   } else if(npc.id==="mercado"){
     say(npc.name,npc.text,"Comer ração",()=>{heal(player,35); notice("Ração de Pedrafria · +35 de vida");});
   } else if(npc.id==="ferreiro" && !player.forge){
@@ -212,7 +213,9 @@ function notice(text){$("notice").textContent=text; if(player) player.noticeUnti
 
 function clearTrial(){
   for(const e of enemies) e.model.g.removeFromParent();
-  enemies=[]; ally?.model.g.removeFromParent(); ally=null; trial=null;
+  enemies=[]; ally=null; trial=null;
+  trainer.g.position.set(trainerHome.x,0,trainerHome.z);
+  trainer.g.rotation.y=0; trainer.g.visible=true; trainerPin.visible=true;
 }
 function clearEffects(){
   for (const e of effects) e.obj.removeFromParent();
@@ -233,7 +236,8 @@ function beginTrial(){
   player.wonTrial=false;
   trial={};
   enemies=[[8,0],[13,2],[11,5]].map(([x,z])=>enemy(x,z,false));
-  ally={model:figure(scene,{id:"cavaleiro",accent:0x8dc6b6},8,9),hp:100,maxHp:100,defense:25,ready:now+.9};
+  trainer.g.position.set(8,0,9); trainerPin.visible=false;
+  ally={model:trainer,hp:100,maxHp:100,defense:25,ready:now+.9};
   notice("Desafio iniciado · derrote os três ecos arcanos com Neral!");
 }
 const pos=e=>e.model.g.position;
@@ -525,7 +529,7 @@ function drawMap(p){
   map.fillStyle="#9183a4";
   for(const w of walls) map.fillRect(x(w.x-w.w/2),z(w.z-w.d/2),Math.max(1,w.w*1.08),Math.max(1,w.d*1.19));
   map.fillStyle="#e7ba77";
-  for(const loc of locations){map.beginPath();map.arc(x(loc.x),z(loc.z),2.5,0,Math.PI*2);map.fill();}
+  for(const loc of locations){if(trial && loc===trainerHome) continue;map.beginPath();map.arc(x(loc.x),z(loc.z),2.5,0,Math.PI*2);map.fill();}
   map.fillStyle="#d6bcfa";map.font="9px system-ui";map.fillText("N",7,13);
   map.save();map.translate(x(p.x),z(p.z));map.rotate(yaw);
   map.fillStyle="#fff5d2";map.beginPath();map.moveTo(0,-6);map.lineTo(4,4);map.lineTo(-4,4);map.closePath();map.fill();map.restore();
