@@ -230,6 +230,7 @@ function dummies(){
 }
 function beginTrial(){
   clearTrial(); clearEffects();
+  player.wonTrial=false;
   trial={};
   enemies=[[8,0],[13,2],[11,5]].map(([x,z])=>enemy(x,z,false));
   ally={model:figure(scene,{id:"cavaleiro",accent:0x8dc6b6},8,9),hp:100,maxHp:100,defense:25,ready:now+.9};
@@ -437,7 +438,7 @@ function updateTrial(dt){
     notice("Você voltou ao pátio. Tente novamente com Neral."); save();
   } else if(trial && enemies.every(e=>e.hp<=0)){
     clearTrial(); player.hp=cls.hp; player.mana=cls.mana;
-    pulse(p,0xffd587,7,1.4); notice("Vitória! Vida e mana restauradas.");
+    player.wonTrial=true; pulse(p,0xffd587,7,1.4);
   }
 }
 
@@ -496,7 +497,10 @@ function cameraClearance(p,end){
 function updateHud(){
   const p=here(), npc=nearby(), awake=hasMagic(cls,player), region=p.z<30?"Academia Auralis":p.z<56?"Estrada do Vale":"Vila de Pedrafria";
   $("location").textContent=region;
-  $("objective").textContent=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
+  const objective=$("objective"), won=!!player.wonTrial && p.z<30;
+  const objectiveText=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":won?"✦ Vitória! Vida e mana restauradas.":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
+  if(objective.textContent!==objectiveText) objective.textContent=objectiveText;
+  objective.classList.toggle("victory",won);
   $("prompt").textContent=npc?"E / Ação · "+npc.name:"";
   if(player.noticeUntil<now && $("notice").textContent) $("notice").textContent="";
   for(const [selector,value,max,label] of [[".hp",player.hp,cls.hp,"Vida"],[".mp",player.mana,cls.mana,"Mana"]]){
