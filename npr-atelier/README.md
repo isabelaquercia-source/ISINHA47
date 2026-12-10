@@ -34,11 +34,28 @@ o desenho; não há serviço de imagens, CDN ou downloads.
 ## Cinco arquétipos nos estudos 3D
 
 Cada estudo agora usa um só herói, alternando paladino, arqueira, mago,
-bárbaro e cavaleiro. São esculturas 3D originais de primitivas, não sprites;
+bárbaro e cavaleiro. O paladino usa o GLB texturizado enviado por Isabela;
+os demais são esculturas 3D originais de primitivas, não sprites;
 cel-shading, Fresnel, inverted hull e os demais shaders continuam reais.
 Os dois lados de cada comparação usam o mesmo personagem. O laboratório
 usa o mago, e o herói de abertura é o paladino. A versão anterior com a
 raposa foi substituída, conforme o pedido.
+
+## Seu paladino: GLB real e duas referências
+
+O arquivo `assets/paladin.glb` corresponde ao `tmpk1kphpp0.glb` enviado:
+foi escolhido por conter textura de cor e normal map incorporados, ao
+contrário do segundo GLB, sem materiais. O GLTFLoader oficial do Three.js
+r180 está em `vendor/` com sua licença MIT; somente o caminho do utilitário
+foi adaptado à pasta local. O script Godot enviado não é executado: o navegador
+aplica os shaders do catálogo ao próprio GLB, sem depender de Godot.
+
+O modelo substitui o paladino nas cenas 3D e nas comparações, mas não altera
+os oito desenhos 2D. A nova seção permite ligar cel-shading, inverted hull e
+rim light separadamente, mudar a luz, ver sem efeitos, restaurar e copiar o
+prompt. As duas imagens enviadas ficam ao lado. A textura original permanece
+presente, inclusive sua iluminação já pintada; os efeitos NPR são adicionais.
+O builder incorpora o GLB binário e as imagens ao HTML, sem arquivos externos.
 
 Da raiz do repositório, sem instalar dependências:
 
@@ -63,7 +80,8 @@ há fontes de sistema como fallback; o 3D não depende de CDN ou APIs.
 Um único contexto WebGL alimenta canvases 2D; somente cenas visíveis são
 renderizadas, com resolução limitada. O HD-2D usa um sprite pixel art original
 num diorama 3D. Textura pintada e sumi-e são estudos procedurais, identificados
-como aproximações; não usam capturas dos jogos, modelos externos ou IA.
+como aproximações; não usam capturas dos jogos. O GLB do paladino e as duas
+referências são os arquivos enviados pela usuária, não modelos gerados aqui.
 
 Validação de dados, prompts e HTML offline:
 `node --test npr-atelier/styles.test.mjs npr-atelier/standalone.test.mjs`.

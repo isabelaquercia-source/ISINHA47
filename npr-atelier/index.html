@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#141714">
-  <meta name="description" content="Heróis medievais em onze estudos de NPR e doze vertentes 2D. Compare acabamentos, gire os personagens e crie sua combinação.">
+  <meta name="description" content="Seu paladino 3D com cel-shading, contorno e rim light, onze estudos NPR e oito desenhos 2D diferentes.">
   <title>NPR Ateliê — O 3D de outro jeito</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23c6ef87'/%3E%3Cpath d='m10 29 8-18 4 12 8-12-6 18' fill='none' stroke='%23141714' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
@@ -19,6 +19,23 @@
       <div class="hero-art"><div class="art-grid"></div><span class="art-label">ESTUDO Nº 001 / PALADINO</span><span class="live-tag"><i></i> LIVE RENDER</span><div class="stage hero-stage" data-style="combo" role="img" aria-label="Paladino 3D com cel-shading, contorno preto e rim light. Arraste para girar." tabindex="0"></div><div class="art-caption"><span class="swatch-stack"><i></i><i></i><i></i></span><span>Cel-shading <b>+</b> Outline <b>+</b> Rim light</span></div><span class="orbit-tip">↔ Arraste para olhar ao redor</span></div>
     </section>
     <div class="intro-strip"><p><span>Não é filtro. É linguagem.</span> Paladino, arqueira, mago, bárbaro e cavaleiro. Cada cena, um herói.</p><a href="#vertentes">8 desenhos diferentes <span>↗</span></a></div>
+    <section id="seu-paladino" class="uploaded-paladin section" aria-labelledby="uploaded-title">
+      <div class="section-heading"><div><p class="eyebrow">NOVO / O PERSONAGEM QUE VOCÊ ENVIOU</p><h2 id="uploaded-title">O seu paladino.<br><em>Agora em outro traço.</em></h2></div><p>Seu modelo 3D de verdade, com a textura preservada.<br>Gire, mude a luz e ligue cada técnica para comparar.</p></div>
+      <div class="uploaded-workspace">
+        <div class="uploaded-model">
+          <div class="uploaded-toolbar"><span><i></i> SEU GLB · RENDER AO VIVO</span><button id="paladin-reset">Restaurar ↺</button></div>
+          <div class="stage paladin-stage" data-style="uploaded" role="img" aria-label="Modelo 3D do paladino enviado pela Isabela, com textura original, cel-shading, contorno e rim light. Arraste ou use as setas para girar." tabindex="0"></div>
+          <div class="uploaded-options" role="group" aria-label="Técnicas aplicadas ao seu paladino"><label><input id="paladin-cel" type="checkbox" checked> Cel-shading</label><label><input id="paladin-outline" type="checkbox" checked> Contorno preto</label><label><input id="paladin-rim" type="checkbox" checked> Rim light</label></div>
+          <div class="uploaded-light"><label for="paladin-light">Direção da luz</label><input id="paladin-light" type="range" min="-160" max="160" value="-45"><button id="paladin-plain">Ver sem os efeitos</button></div>
+          <p class="uploaded-hint">↔ Arraste para ver de todos os lados. A textura do arquivo continua presente; as técnicas são aplicadas sobre o modelo 3D.</p>
+        </div>
+        <aside class="uploaded-references" aria-label="As duas imagens de referência enviadas">
+          <figure><img src="./assets/paladin-reference.jpg" width="1344" height="756" alt="Referência enviada: paladino loiro de armadura prateada e dourada, roupa azul, espada e escudo solar."><figcaption><span>01 / REFERÊNCIA ILUSTRADA</span><b>A imagem que orienta o personagem</b></figcaption></figure>
+          <figure><img src="./assets/paladin-reference.webp" width="512" height="512" alt="Segunda referência enviada do mesmo paladino, sobre um fundo quadriculado."><figcaption><span>02 / SEGUNDA IMAGEM ENVIADA</span><b>Mesmo herói, outra apresentação</b></figcaption></figure>
+        </aside>
+      </div>
+      <div class="uploaded-prompt"><p id="paladin-prompt"></p><button class="button primary" id="paladin-copy">Copiar este visual <span>↗</span></button></div>
+    </section>
     <section id="catalogo" class="catalog section" aria-labelledby="catalog-title"><div class="section-heading"><div><p class="eyebrow">01 / BIBLIOTECA VISUAL</p><h2 id="catalog-title">Encontre o seu traço<span>.</span></h2></div><p>Compare de verdade.<br>Cada exemplo é uma cena que você pode girar.</p></div>
       <div class="filter-row"><div class="filters" role="group" aria-label="Filtrar por família"><button class="selected" data-filter="all" aria-pressed="true">Todos os estilos <span>11</span></button><button data-filter="light" aria-pressed="false">◐ Luz e sombra <span>3</span></button><button data-filter="line" aria-pressed="false">⌁ Contorno <span>2</span></button><button data-filter="surface" aria-pressed="false">▧ Superfície <span>3</span></button><button data-filter="form" aria-pressed="false">◇ Forma <span>3</span></button></div><button id="motion-toggle" class="motion-button" aria-pressed="false" aria-label="Pausar rotação automática">Ⅱ <span>Pausar rotação</span></button></div>
       <p id="result-count" class="sr-only" aria-live="polite">Mostrando 11 estilos</p><div id="cards" class="cards"></div>

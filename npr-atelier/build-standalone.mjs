@@ -4,6 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const read = path=>readFile(new URL(path,import.meta.url),'utf8');
 const data = source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const asset=async(path,type)=>`data:${type};base64,`+(await readFile(new URL(path,import.meta.url))).toString('base64');
 const core=await read('../auralis/vendor/three.core.min.js');
 const three=(await read('../auralis/vendor/three.module.min.js')).replaceAll('./three.core.min.js','npr-core');
 const styles=(await read('./styles.mjs')).replaceAll('./characters.mjs','npr-characters');
@@ -11,13 +12,17 @@ const characters=await read('./characters.mjs');
 const drawings=await read('./drawings.mjs');
 const variants=(await read('./variants.mjs')).replaceAll('./drawings.mjs','npr-drawings').replaceAll('./characters.mjs','npr-characters');
 const models=(await read('./models.mjs')).replaceAll('./characters.mjs','npr-characters');
+const bufferUtils=await read('./vendor/BufferGeometryUtils.mjs');
+const gltfLoader=(await read('./vendor/GLTFLoader.mjs')).replaceAll('./BufferGeometryUtils.mjs','npr-buffer-utils');
+const paladin=(await read('./paladin.mjs')).replaceAll('./vendor/GLTFLoader.mjs','npr-gltf-loader').replace("new URL('./assets/paladin.glb',import.meta.url).href",JSON.stringify(await asset('./assets/paladin.glb','model/gltf-binary')));
 const medieval=(await read('./medieval.mjs')).replaceAll('./characters.mjs','npr-characters').replaceAll('./variants.mjs','npr-variants');
-const scene=(await read('./scene.mjs')).replaceAll('./styles.mjs','npr-styles').replaceAll('./medieval.mjs','npr-medieval').replaceAll('./models.mjs','npr-models');
+const scene=(await read('./scene.mjs')).replaceAll('./styles.mjs','npr-styles').replaceAll('./medieval.mjs','npr-medieval').replaceAll('./models.mjs','npr-models').replaceAll('./paladin.mjs','npr-paladin');
 const app=(await read('./app.mjs')).replaceAll('./styles.mjs','npr-styles').replaceAll('./scene.mjs','npr-scene').replaceAll('./characters.mjs','npr-characters').replaceAll('./variants.mjs','npr-variants').replaceAll('./medieval.mjs','npr-medieval');
 const css=(await read('./style.css')).replace(/^@import[^\r\n]*(?:\r?\n|$)/m,'')+'\n'+await read('./variants.css');
-const imports={'npr-core':data(core),three:data(three),'npr-styles':data(styles),'npr-characters':data(characters),'npr-drawings':data(drawings),'npr-variants':data(variants),'npr-models':data(models),'npr-medieval':data(medieval),'npr-scene':data(scene)};
+const imports={'npr-core':data(core),three:data(three),'npr-styles':data(styles),'npr-characters':data(characters),'npr-drawings':data(drawings),'npr-variants':data(variants),'npr-models':data(models),'npr-buffer-utils':data(bufferUtils),'npr-gltf-loader':data(gltfLoader),'npr-paladin':data(paladin),'npr-medieval':data(medieval),'npr-scene':data(scene)};
 const license=await read('../auralis/vendor/LICENSE');
 let html=await read('./index.html');
+for(const [path,type] of [['./assets/paladin-reference.webp','image/webp'],['./assets/paladin-reference.jpg','image/jpeg']])html=html.replaceAll(path,await asset(path,type));
 html=html.replace('<link rel="stylesheet" href="./style.css">',`<style>${css}</style>`)
  .replace(/^[ \t]*<link rel="stylesheet" href="\.\/variants\.css">[ \t]*(?:\r?\n)?/m,'')
  .replace(/<script type="importmap">[\s\S]*?<\/script>/,`<script type="importmap">${JSON.stringify({imports})}</script>`)

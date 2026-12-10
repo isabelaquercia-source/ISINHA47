@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {palettes} from './styles.mjs';
 import {createMedievalStudy,prepareCharacters} from './medieval.mjs';
 import {buildHero,studyCharacters,heroPalettes} from './models.mjs';
+import {preparePaladin,createPaladin} from './paladin.mjs';
 
-await prepareCharacters();
+await Promise.all([prepareCharacters(),preparePaladin()]);
 
 const vertex = `
 varying vec3 vNormal;
@@ -25,6 +26,8 @@ uniform float uMode;
 uniform float uCel;
 uniform float uRim;
 uniform sampler2D uPaint;
+uniform sampler2D uMap;
+uniform float uUseMap;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
@@ -37,8 +40,10 @@ void main(){
  float lit = max(d,0.0);
  float shade = .45 + .55*lit;
  if(uCel>.5) shade = d>.55 ? 1.0 : (d>-.08 ? .71 : .36);
- vec3 col = uColor * shade;
- if(uMode==1.0) col = uColor * (.20+.48*lit);
+ vec3 base = uColor;
+ if(uUseMap>.5) base *= texture2D(uMap,vUv).rgb;
+ vec3 col = base * shade;
+ if(uMode==1.0) col = base * (.20+.48*lit);
  if(uMode==2.0){
    vec3 facen=normalize(cross(dFdx(vView),dFdy(vView)));
    float faceLit=max(dot(facen,normalize(uLight)),0.0);
@@ -82,6 +87,7 @@ const geometries = {
  cube:new THREE.BoxGeometry(1,1,1),crystal:new THREE.OctahedronGeometry(1,0)
 };
 const ink = new THREE.MeshBasicMaterial({color:'#19231e',side:THREE.BackSide});
+const importedInk=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*.004,1.0);}',fragmentShader:'void main(){gl_FragColor=vec4(.035,.045,.06,1.0);}'});
 const paperInk = new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:`varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec3 pos;void main(){float n=fract(sin(dot(floor(pos.xy*27.),vec2(12.9898,78.233)))*43758.5453);if(n<.13)discard;gl_FragColor=vec4(.10,.15,.12,1.);}`});
 let paintTexture;
 function getPaint(){
@@ -95,13 +101,15 @@ function getPaint(){
 function material(style,color){
  if(style==='pbr')return new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.15});
  const mode={rim:1,flat:2,hatching:3,halftone:4,painted:5,sumie:6}[style]||0;
- return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{uColor:{value:new THREE.Color(color)},uLight:{value:new THREE.Vector3(-2,3,4)},uMode:{value:mode},uCel:{value:['cel','combo','lab'].includes(style)?1:0},uRim:{value:['rim','combo','lab'].includes(style)?1:0},uPaint:{value:getPaint()}}});
+ return new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{uColor:{value:new THREE.Color(color)},uLight:{value:new THREE.Vector3(-2,3,4)},uMode:{value:mode},uCel:{value:['cel','combo','lab','uploaded'].includes(style)?1:0},uRim:{value:['rim','combo','lab','uploaded'].includes(style)?1:0},uPaint:{value:getPaint()},uMap:{value:null},uUseMap:{value:0}}});
 }
 export function createStudy(style,member=studyCharacters[style]){
  if(['illustrated','medieval-hd','medieval-pixel','hd2d'].includes(style))return createMedievalStudy(style,member);
  member ||= 'paladin';
+ const imported=member==='paladin';
  const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(4,2.9,6);camera.lookAt(0,1.8,0);
+ if(imported){camera.position.set(.1,2.5,8.4);camera.lookAt(0,2,0);}
  const ambient=new THREE.HemisphereLight('#fff4d2','#403452',2.6);scene.add(ambient);
  const light=new THREE.DirectionalLight('#fff2d0',4);light.position.set(-3,5,6);scene.add(light);
  const backlight=new THREE.DirectionalLight('#c6c7ff',2);backlight.position.set(4,3,-4);scene.add(backlight);
@@ -116,7 +124,18 @@ export function createStudy(style,member=studyCharacters[style]){
   if(outline){const hull=new THREE.Mesh(geo,style==='sumie'?paperInk:ink);hull.scale.setScalar(style==='sumie'?1.045:1.035);mesh.add(hull);outlines.push(hull);hull.visible=['outline','combo','lab','sumie'].includes(style);}
   return mesh;
  }
- buildHero(member,piece,geometries,sphere);
+ if(imported){
+  const model=createPaladin();character.add(model);
+  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  for(const mesh of meshes){
+   const source=mesh.material;
+   const mat=style==='pbr'?source.clone():material(style,source.color);
+   if(mat.uniforms){mat.uniforms.uMap.value=source.map;mat.uniforms.uUseMap.value=source.map?1:0;}
+   mesh.material=mat;materials.push(mat);
+   const hull=new THREE.Mesh(mesh.geometry,importedInk);mesh.add(hull);outlines.push(hull);
+   hull.visible=['outline','combo','uploaded'].includes(style);
+  }
+ }else buildHero(member,piece,geometries,sphere);
  // Three-dimensional display plinth and small satellite stones.
  const baseMat=new THREE.MeshStandardMaterial({color:style==='hd2d'?'#657a69':'#6d7960',roughness:.95,metalness:0});
  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.62,1.37,.22,style==='hd2d'?8:64),baseMat);base.position.y=.10;root.add(base);
@@ -132,7 +151,7 @@ export function createStudy(style,member=studyCharacters[style]){
   if('outline'in options)outlines.forEach(o=>o.visible=options.outline);
  }
  camera.updateMatrixWorld();setLight(-Math.PI/4);
- return {scene,camera,root,character,update,setLight,angle:-.33,dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&!Object.values(geometries).includes(o.geometry))o.geometry.dispose();});}};
+ return {scene,camera,root,character,update,setLight,angle:imported?-.12:-.33,resize(aspect){if(imported)camera.zoom=1.05*Math.min(1,aspect/.85);},dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk&&o.material!==importedInk){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&!Object.values(geometries).includes(o.geometry))o.geometry.dispose();});}};
 }
 
 // All thumbnails share one WebGL context; only visible studies are rendered.

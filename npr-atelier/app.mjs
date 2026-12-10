@@ -9,6 +9,7 @@ let gallery;
 document.querySelector('.lab-stage').setAttribute('aria-label','Mago medieval com sua combinação de técnicas. Arraste para girar.');
 document.querySelector('.lab-copy .eyebrow').textContent='04 / SEU PEQUENO LABORATÓRIO';
 const variantsLink=document.querySelector('nav a[href="#medieval"]');variantsLink.href='#vertentes';variantsLink.innerHTML=`Desenhos 2D <span class="new">${variants.length}</span>`;
+variantsLink.insertAdjacentHTML('beforebegin','<a href="#seu-paladino">Seu paladino</a>');
 try{const {GalleryRenderer}=await import('./scene.mjs');gallery=new GalleryRenderer();document.querySelectorAll('.stage[data-style]').forEach(el=>gallery.add(el,el.dataset.style));gallery.start();}catch(error){console.error('NPR rendering unavailable:',error);document.querySelector('#webgl-error').hidden=false;}
 
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
@@ -19,6 +20,16 @@ document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListen
 const motionButton=document.querySelector('#motion-toggle');
 function syncMotion(){const paused=gallery?.paused??true;motionButton.setAttribute('aria-pressed',String(paused));motionButton.setAttribute('aria-label',paused?'Ativar rotação automática':'Pausar rotação automática');motionButton.innerHTML=paused?'▷ <span>Ativar rotação</span>':'Ⅱ <span>Pausar rotação</span>';const medieval=document.querySelector('#medieval-rotate');medieval.setAttribute('aria-pressed',String(paused));medieval.textContent=paused?'▷ Girar':'Ⅱ Pausar';}
 syncMotion();motionButton.addEventListener('click',()=>{if(gallery){gallery.paused=!gallery.paused;syncMotion();}});
+
+const paladinRecipe={cel:true,outline:true,rim:true};
+function paladinPrompt(){const effects=[paladinRecipe.cel?'cel-shading em três faixas de sombra':null,paladinRecipe.outline?'contorno preto':null,paladinRecipe.rim?'rim light nas bordas':null].filter(Boolean);return `Paladino medieval 3D com armadura prateada e dourada, roupa azul, capa branca, espada e escudo solar; textura original preservada, ${effects.length?effects.join(', '):'iluminação contínua sem efeitos NPR adicionais'}, luz na direção de ${document.querySelector('#paladin-light').value} graus.`;}
+function updatePaladin(){const view=gallery?.views.get(document.querySelector('.paladin-stage'));view?.study.update(paladinRecipe);if(view)view.dirty=true;document.querySelector('#paladin-prompt').textContent=paladinPrompt();}
+for(const key of ['cel','outline','rim'])document.querySelector(`#paladin-${key}`).addEventListener('change',e=>{paladinRecipe[key]=e.target.checked;updatePaladin();});
+document.querySelector('#paladin-light').addEventListener('input',e=>{const view=gallery?.views.get(document.querySelector('.paladin-stage'));view?.study.setLight(Number(e.target.value)*Math.PI/180);if(view)view.dirty=true;updatePaladin();});
+document.querySelector('#paladin-plain').addEventListener('click',()=>{for(const key of ['cel','outline','rim']){paladinRecipe[key]=false;document.querySelector(`#paladin-${key}`).checked=false;}updatePaladin();});
+document.querySelector('#paladin-reset').addEventListener('click',()=>{for(const key of ['cel','outline','rim']){paladinRecipe[key]=true;document.querySelector(`#paladin-${key}`).checked=true;}document.querySelector('#paladin-light').value=-45;const view=gallery?.views.get(document.querySelector('.paladin-stage'));if(view){view.study.angle=-.12;view.study.setLight(-Math.PI/4);}updatePaladin();});
+document.querySelector('#paladin-copy').addEventListener('click',()=>copy(paladinPrompt()));
+updatePaladin();
 
 const partyState={member:'party',pixel:false,dusk:false,variant:'original'};
 document.querySelector('.party-heading').insertAdjacentHTML('afterend','<label class="finish-label" for="finish-select">DESENHO 2D<select id="finish-select">'+variants.map(v=>`<option value="${v.id}">${v.name} · ${v.characterName}</option>`).join('')+'</select></label>');
