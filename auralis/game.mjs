@@ -572,7 +572,7 @@ function drawMap(p){
   map.fillStyle="#e7ba77";
   for(const loc of locations){if(trial && loc===trainerHome) continue;map.beginPath();map.arc(x(loc.x),z(loc.z),2.5,0,Math.PI*2);map.fill();}
   map.fillStyle="#d6bcfa";map.font="9px system-ui";map.fillText("N",7,13);
-  map.save();map.translate(x(p.x),z(p.z));map.rotate(yaw);
+  map.save();map.translate(x(p.x),z(p.z));map.rotate(Math.PI-avatar.g.rotation.y);
   map.fillStyle="#fff5d2";map.beginPath();map.moveTo(0,-6);map.lineTo(4,4);map.lineTo(-4,4);map.closePath();map.fill();map.restore();
 }
 function frame(ms){
