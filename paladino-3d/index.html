@@ -87,7 +87,12 @@ function preparePaladin(T,root){
   }
   function frame(aspect,face=false){
     const height=face?.9:3.2,width=face?.9:size.x*scale;
-    return {target:new T.Vector3(face?focusX:0,face?2.77:1.58,0),distance:Math.max(height,width/aspect)/(2*Math.tan(T.MathUtils.degToRad(16)))*1.16};
+    const angle=T.MathUtils.degToRad(16),limitingAngle=Math.min(angle,Math.atan(Math.tan(angle)*aspect));
+    // A sphere fit accounts for depth/perspective at every orbit angle. A
+    // width/height-only fit clips near-side feet when the sword faces camera.
+    const radius=Math.hypot(size.x,size.y,size.z)*scale/2+.02;
+    const distance=face?Math.max(height,width/aspect)/(2*Math.tan(angle))*1.16:radius/Math.sin(limitingAngle)*1.04;
+    return {target:new T.Vector3(face?focusX:0,face?2.77:1.58,0),distance};
   }
   return {root:pivot,style,frame,triangles:Math.round(triangles),textured:meshes.some(m=>!!m.userData.studies.unlit.map)};
 }
