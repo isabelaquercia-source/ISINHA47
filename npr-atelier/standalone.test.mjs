@@ -24,6 +24,7 @@ test('standalone build preserves base CSS and embeds every module without networ
  assert.ok(three.includes('npr-core'));
  assert.ok(!html.includes('href="./variants.css"'));
  assert.ok(html.includes('.variant-grid'));
+ assert.ok(html.includes('href="./arqueiro.html"'),'Standalone catalog links to the archer');
  const paladin=Buffer.from(imports['npr-paladin'].split(',')[1],'base64').toString();
  assert.ok(!paladin.includes("new URL('./assets/paladin.glb'"),'GLB must be embedded, not resolved from the filesystem');
  const embedded=paladin.match(/data:model\/gltf-binary;base64,([A-Za-z0-9+/=]+)/)[1];

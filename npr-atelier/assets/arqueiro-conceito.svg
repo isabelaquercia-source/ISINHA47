@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="720" viewBox="0 0 640 720" role="img" aria-labelledby="title">
+  <title id="title">Lino Ponta-de-Folha — ilustração original de um jovem arqueiro</title>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#799078" opacity=".24"/></pattern>
+  </defs>
+  <rect width="640" height="720" fill="#faf0d8"/>
+  <path d="M0 0h640v720H0z" fill="url(#dots)"/>
+  <circle cx="322" cy="334" r="223" fill="#f2ce78"/>
+  <circle cx="322" cy="334" r="207" fill="#f9dda0" stroke="#fff2cc" stroke-width="2"/>
+  <path d="M84 414q246 40 475 0M114 461q216 30 416 0M91 364q228 32 467 0" fill="none" stroke="#fff1c7" stroke-width="3"/>
+  <g fill="#5e9664">
+    <path d="M85 502q-25-40-52-31 14 29 52 31m4 4q4-37 27-38 1 27-27 38m452-311q31-14 46 5-20 15-46-5m-5-4q-3-27 19-36 7 18-19 36"/>
+    <path d="M142 198q-21-11-30 4 16 9 30-4m373 339q16-25 36-20-4 21-36 20"/>
+  </g>
+  <g fill="#fff5da">
+    <path d="m122 275 8 18 19 6-19 6-8 19-7-19-19-6 19-6Zm382 76 5 13 14 5-14 5-5 13-5-13-13-5 13-5Z"/>
+    <circle cx="157" cy="355" r="4"/><circle cx="482" cy="211" r="6"/><circle cx="538" cy="332" r="4"/>
+  </g>
+  <ellipse cx="321" cy="599" rx="177" ry="25" fill="#b8a276" opacity=".45"/>
+  <g stroke="#28261d" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cape, quiver and fletching -->
+    <path fill="#dc634a" d="M278 272q-43 24-58 105-13 67-57 117 40 1 53-14 20 18 48 12 60-41 58-179Z"/>
+    <path fill="#a63235" stroke="none" d="M241 332q-12 111-66 155 33-2 41-15 22 17 44 13 35-32 43-95Z"/>
+    <path fill="#8e5835" d="m230 270 33-9 36 129q-9 18-33 12Z"/>
+    <path fill="#f1b96f" d="m224 259 39-12 8 23-39 12Z"/>
+    <path fill="none" d="m235 247-17-60m30 56-6-69"/>
+    <path fill="#e8754f" d="m216 210-15-6-9-32 21 6 12 29Zm24-11-11-12-2-31 18 13 4 28Z"/>
+    <!-- Leggings and boots -->
+    <path fill="#6f634c" d="M270 410q28 1 53 9l-9 62-22 62-44-8 9-69Zm53 9 43-10 16 67 3 62-44 5-17-63-10-36Z"/>
+    <path fill="#524337" stroke="none" d="m318 442-23 70-15 25-11-3 14-79Zm39-6 19 48 7 47-15 4-14-62-16-23Z"/>
+    <path fill="#8f5635" d="m249 511 49 8-10 49q8 21-13 28l-64 2q-19-1-13-16 11-16 42-21Zm88 10 52-10 11 51q26 9 34 18 12 19-13 19l-66-1q-14-4-13-19Z"/>
+    <path fill="#593928" stroke="none" d="m248 532 44 8-5 29q2 18-15 21l-65 2q25-8 38-23Zm130 3 10-3 9 34q25 6 34 19 4 7-10 9l-64-1q-12-2-11-10l24-5Z"/>
+    <path fill="#c28753" d="m245 502 55 9-5 22-56-9Zm89 8 57-11 4 23-58 11Z"/>
+    <!-- Tunic and arms -->
+    <path fill="#61a94c" d="M270 299q-24 0-36 23l-25 42 29 25 38-39Zm88-6q19-5 31 16l31 36-26 29-40-28Z"/>
+    <path fill="#f0ba81" d="m214 352 26 27-33 31-25-20Zm193-12 28 14 20-19 16 27-41 31-37-29Z"/>
+    <path fill="#a1663f" d="M202 377q17 7 22 23l-17 17q-6 18-22 20-19-1-24-17-2-18 20-25Zm243-36q-3-13 10-23 16-13 29-3 12 13-4 27l-17 19Z"/>
+    <path fill="#e6ae68" d="m189 389 18 21 10-10-18-21Zm245-32 13 16 12-9-14-17Z"/>
+    <path fill="#63af53" d="M268 307q50-33 92-7 9 39 6 70l24 65q-31 24-59 9l-10-18-15 20q-33 16-64-11l21-71Z"/>
+    <path fill="#35784d" stroke="none" d="M349 309q23 28 10 61l24 62q-28 18-48 8l-13-23 4-37Z"/>
+    <path fill="none" stroke="#d7df7e" stroke-width="4" d="M250 430q28 17 50 11m38-1q21 9 43-6"/>
+    <path fill="#a4653c" d="M270 305q7-7 21-6l61 89-14 11Z"/>
+    <path fill="#8e5535" d="M259 373q54 17 109 1l6 22q-56 18-123 0Z"/>
+    <rect x="305" y="377" width="33" height="28" rx="6" fill="#ffc958"/>
+    <path fill="#725039" stroke-width="2.5" d="m312 384 19 0 0 12-19 0Z"/>
+    <path fill="#e46246" d="M269 277q34 11 84-5l16 24q-10 24-38 24-37 5-68-18Z"/>
+    <path fill="#a63839" stroke="none" d="M267 295q51 22 94-9l5 9q-24 33-97 7Z"/>
+    <path fill="#ed8055" d="M345 288q11-5 18 3 8 15-7 21-15 1-16-9Z"/>
+    <!-- Recurve bow and string -->
+    <path fill="none" stroke="#625643" stroke-width="2.8" d="M462 258v193"/>
+    <path fill="#c17c39" d="M458 250q33-11 40 22 5 19-9 44-13 24-13 38 0 17 15 39 13 25 6 42-9 30-38 21 18-5 20-22 0-10-13-30-14-24-14-50 0-20 17-49 12-23 11-33-1-16-22-22Z"/>
+    <path fill="none" stroke="#f9cd72" stroke-width="4" d="M467 250q16 3 19 19 4 14-12 43m0 98q18 28-1 42"/>
+    <path fill="#805039" d="M452 335q11 4 26 0l-2 32q-12 4-23-1Z"/>
+    <path fill="none" stroke="#edb36d" stroke-width="2.7" d="m455 344 20 4m-20 3 20 4m-20 3 20 4"/>
+    <!-- Face -->
+    <path fill="#efad75" d="M251 204q-21-13-24 8 0 21 20 28l14 0Zm123 0q19-9 24 8 1 19-22 26l-13 0Z"/>
+    <path fill="#ffd09b" d="M244 179q10-29 64-32 61-3 77 33l-2 46q-1 27-20 43-21 19-48 19-26 2-48-15-24-16-27-43Z"/>
+    <path fill="#e69566" stroke="none" d="M372 182q8 26 5 45-3 29-27 44-22 17-51 10 39 12 64-17 17-17 19-42l2-32Z"/>
+    <path fill="#f8ad86" stroke="none" d="M252 239q14-5 23 4-1 8-12 8-9 0-11-12Zm107 4q9-9 22-4-1 11-11 12-9 0-11-8Z"/>
+    <path fill="#fff9df" stroke-width="4.3" d="M260 220q2-17 16-18 15-1 18 16 1 17-15 19-17 0-19-17Zm72-2q2-17 16-17 15 0 18 17 0 18-16 19-17-1-18-19Z"/>
+    <ellipse cx="281" cy="220" rx="8" ry="12" fill="#267e6e" stroke-width="2.8"/>
+    <ellipse cx="346" cy="219" rx="8" ry="12" fill="#267e6e" stroke-width="2.8"/>
+    <path fill="#fcf7db" stroke="none" d="M276 213a3 3 0 1 0 6 0 3 3 0 0 0-6 0Zm66-1a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z"/>
+    <path fill="none" stroke-width="4.5" d="M257 201q13-13 31-8m47-1q16-5 31 6"/>
+    <path fill="none" stroke="#ad664b" stroke-width="3" d="M313 222q-4 9-8 13l8 3"/>
+    <path fill="#863f38" stroke-width="3.3" d="M300 252q16 5 34-4-6 16-19 16-10 0-15-12Z"/>
+    <path fill="#fff0cf" stroke="none" d="M303 253q14 2 27-3l-4 5q-12 5-22 2Z"/>
+    <!-- Spiky hair and leafy headband -->
+    <path fill="#62382d" d="M240 204l-11-26 6-23-21 4q9-20 32-32l-20-13q30-9 51-4l-3-25q23 10 41 27 21-22 54-24l-10 24q31 2 53 18l-22 9q19 19 16 42l-17-9-11 32-7-30q-38 6-64 23l7-31q-17 18-48 34l6-25-19 12Z"/>
+    <path fill="#a85d37" stroke="none" d="M239 148q25-19 55-16l-9-24q23 15 29 23 14-19 41-26l-9 19q30 0 48 9l-19 7q-22-9-61 5-42-5-67 4Z"/>
+    <path fill="#458850" d="M231 174q10-24 29-27l4 15q-14 6-25 22Zm132-26q18 0 29 11l2 13-12-3-15-6Z"/>
+    <path fill="#73bc5c" d="M376 154q-5-49 42-66-2 28-37 67Z"/>
+    <path fill="none" stroke="#387c48" stroke-width="3" d="M377 153q12-24 29-43"/>
+    <path fill="#ffd15e" stroke-width="3.5" d="m381 151 11 9-11 10-10-10Z"/>
+  </g>
+  <g fill="#2b4638" font-family="system-ui,sans-serif">
+    <text x="37" y="52" font-size="15" font-weight="800" letter-spacing="3">NPR ATELIÊ  /  FICHA 01</text>
+    <path d="M37 65h566M37 641h566" fill="none" stroke="#2b4638" opacity=".4"/>
+    <text x="37" y="683" font-size="30" font-weight="900" letter-spacing="-1">Lino Ponta-de-Folha</text>
+    <text x="603" y="679" font-size="13" font-weight="800" letter-spacing="2" text-anchor="end">ARQUEIRO</text>
+  </g>
+</svg>
