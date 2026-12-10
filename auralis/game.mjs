@@ -56,6 +56,7 @@ const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
 const canopyLine=new T.Line3(), canopyPoint=new T.Vector3();
+const damagePoint=new T.Vector3(), damageNumbers=[];
 const cameraOffsets=[0,.50,-.50,1,-1,1.55,-1.55,2.1,-2.1,Math.PI];
 let cls,player,avatar,playing=false, yaw=0,pitch=.31,now=0,lastSave=0,lastFrame=0,lastHud=-1;
 let effects=[],enemies=[],ally=null,trial=null,drag=null,padId=null;
@@ -266,6 +267,8 @@ function clearTrial(){
 function clearEffects(){
   for (const e of effects) e.obj.removeFromParent();
   effects=[];
+  for(const hit of damageNumbers) hit.label.remove();
+  damageNumbers.length=0;
 }
 function enemy(x,z,dummy){
   const model=figure(scene,{id:"npc",accent:dummy?0xae825e:0xb379ef},x,z);
@@ -294,6 +297,7 @@ function allies(center,r){
 function canHit(e){return e.hp>0 && (e.dummy || inTrialCourt(here()));}
 function hitEnemy(e,amount){
   if(!e || !canHit(e)) return;
+  damageNumber(e.model.g,Math.min(e.hp,amount));
   e.hp=Math.max(0,e.hp-amount);
   e.marker.scale.x=Math.max(.01,e.hp/e.maxHp)*1.1;
   if(e.hp===0){
@@ -447,6 +451,36 @@ function rain(p,r,color,count,delay,kind){
 }
 function spark(p,color){rain(p,1.3,color,6,0,"crystal");}
 
+function damageNumber(target, amount, incoming=false){
+  if(!amount) return;
+  const previous=damageNumbers.find(n=>n.target===target && n.start===now);
+  if(previous){
+    previous.amount+=amount; previous.label.textContent=previous.amount;
+    return;
+  }
+  const label=document.createElement("span");
+  label.className="damage-number"+(incoming?" incoming":"");
+  label.textContent=amount;
+  $("damage").append(label);
+  damageNumbers.push({target,label,pos:target.position.clone(),amount,start:now});
+}
+function updateDamageNumbers(){
+  if(!damageNumbers.length) return;
+  camera.updateMatrixWorld();
+  for(let i=damageNumbers.length-1;i>=0;i--){
+    const n=damageNumbers[i], age=(now-n.start)/.9;
+    if(age>=1){n.label.remove();damageNumbers.splice(i,1);continue;}
+    damagePoint.copy(n.pos);
+    damagePoint.y=2.65+age*1.05;
+    damagePoint.project(camera);
+    const {x,y,z}=damagePoint;
+    n.label.hidden=z < -1 || z > 1 || Math.abs(x)>1 || Math.abs(y)>1;
+    if(n.label.hidden) continue;
+    n.label.style.transform=`translate(${(x+1)*innerWidth/2}px,${(1-y)*innerHeight/2}px) translate(-50%,-50%)`;
+    n.label.style.opacity=Math.min(1,(1-age)*2.5);
+  }
+}
+
 function updateTrial(dt){
   dummies();
   const p=here();
@@ -469,9 +503,13 @@ function updateTrial(dt){
       e.model.legs[1].rotation.x=-e.model.legs[0].rotation.x;
     } else if(e.ready<=now){
       e.ready=now+1.18;
+      const before=a.hp;
       const {damage,reflected}=strike(a,23,now);
       if(reflected) hitEnemy(e,reflected);
-      if(damage) pulse(dest,0xe86b95,1.6,.24);
+      if(damage){
+        damageNumber(a===player?avatar.g:ally.model.g,before-a.hp,true);
+        pulse(dest,0xe86b95,1.6,.24);
+      }
     }
   }
   if(ally?.hp>0){
@@ -629,6 +667,7 @@ function frame(ms){
       } else if(e.obj.visible) e.tick((now-e.start)/(e.end-e.start));
     }
     cameraFollow(Math.min(1,dt*12));
+    updateDamageNumbers();
     if(now-lastHud>=.07){lastHud=now;updateHud();}
     if(now-lastSave>=1.5){lastSave=now;save();}
   } else {

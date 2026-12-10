@@ -52,3 +52,6 @@ dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background
 .shop-actions{display:flex;gap:.3rem;flex-wrap:wrap}
 .shop-actions button{min-height:36px;padding:.25rem .5rem;font-size:.72rem}
 @media(pointer:coarse){.shop-actions button{min-height:44px}}
+#damage{position:absolute;inset:0;overflow:hidden}
+.damage-number{position:absolute;left:0;top:0;color:#ffd991;font-size:.94rem;font-weight:800;text-shadow:0 1px 2px #211327,0 0 4px #211327;will-change:transform,opacity}
+.damage-number.incoming{color:#ffafbf}
