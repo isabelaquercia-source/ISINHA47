@@ -22,12 +22,27 @@ document.querySelector('#light').addEventListener('input',e=>{const v=gallery?.v
 document.querySelector('#reset-lab').addEventListener('click',()=>{Object.assign(recipe,{cel:true,outline:true,rim:true,palette:'amber'});['cel','outline','rim'].forEach(k=>document.querySelector(`#lab-${k}`).checked=true);document.querySelectorAll('[data-palette]').forEach(b=>{const selected=b.dataset.palette==='amber';b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});document.querySelector('#light').value=-45;const v=gallery?.views.get(document.querySelector('.lab-stage'));if(v){v.study.angle=-.33;v.study.setLight(-Math.PI/4);}updateLab();});
 updateLab();
 let toastTimer;
-function toast(message){clearTimeout(toastTimer);const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3500);}
-async function copy(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}else{const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;opacity:0';document.body.append(area);area.select();const copied=document.execCommand('copy');area.remove();if(!copied)throw Error('Clipboard unavailable');}toast('Prompt copiado. Agora é só criar.');}catch{toast('Não foi possível copiar. Selecione o texto do prompt e copie manualmente.');}}
+function toast(message){clearTimeout(toastTimer);const el=document.querySelector('#toast');(document.querySelector('dialog[open]')||document.body).append(el);el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3500);}
+function copyFallback(text){
+ const focus=document.activeElement;
+ const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;opacity:0';
+ // A modal makes the rest of the document inert, including textareas outside it.
+ (document.querySelector('dialog[open]')||document.body).append(area);
+ let copied=false;
+ try{area.focus();area.select();copied=document.execCommand('copy');}finally{area.remove();focus?.focus();}
+ if(!copied)throw Error('Clipboard unavailable');
+}
+async function copy(text){
+ try{
+  if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(text);}catch{copyFallback(text);}}
+  else copyFallback(text);
+  toast('Prompt copiado. Agora é só criar.');
+ }catch{toast('Não foi possível copier. Selecione o texto do prompt e copie manualmente.');}
+}
 document.querySelector('#copy-recipe').addEventListener('click',()=>copy(recipePrompt(recipe)));
 
 const dialog=document.querySelector('#detail');
-function clearDetail(){dialog.querySelectorAll('.stage').forEach(el=>gallery?.remove(el));document.querySelector('#detail-body').replaceChildren();}
+function clearDetail(){const feedback=document.querySelector('#toast');feedback.classList.remove('visible');document.body.append(feedback);dialog.querySelectorAll('.stage').forEach(el=>gallery?.remove(el));document.querySelector('#detail-body').replaceChildren();}
 function closeDetail(){dialog.close();}
 dialog.addEventListener('close',clearDetail);
 document.querySelector('#close-detail').addEventListener('click',closeDetail);
