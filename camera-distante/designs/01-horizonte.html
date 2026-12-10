@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>01 · Horizonte</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; overflow: hidden; font-family: Outfit, sans-serif; background: #0e7c86; color: #fff; }
-    .frame { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .frame { --side-padding: 14px; }
     canvas#highway { position: absolute; inset: 0; width: 100%; height: 100%; }
     .top { position: relative; z-index: 2; padding: 12px 14px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
     .top button, .bottom button { pointer-events: auto; }
@@ -29,7 +29,6 @@
       display: inline-block; font-size: 11px; font-weight: 600; color: rgba(219,234,254,.8);
       background: rgba(2,6,23,.25); border: 1px solid rgba(255,255,255,.12); padding: 6px 14px; border-radius: 999px;
     }
-    body.is-playing .hint { display: none; }
     .bottom {
       position: relative; z-index: 3; padding: 8px 14px 18px; display: flex; align-items: center; gap: 12px;
     }
@@ -44,11 +43,11 @@
     }
     #minimap { width: 100%; height: 22px; display: block; }
     .tag {
-      position: absolute; left: 14px; top: 54px; z-index: 2; font-family: Fraunces, serif;
+      font-family: Fraunces, serif;
       font-size: 13px; opacity: .85; pointer-events: none;
     }
     #speedPanel {
-      display: none; position: absolute; left: 14px; right: 14px; top: 54px; z-index: 4;
+      display: none; z-index: 4;
       background: rgba(8,74,62,.9); border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
       padding: 8px 12px; align-items: center; gap: 8px;
     }
@@ -63,17 +62,21 @@
 <body>
   <div class="frame">
     <canvas id="highway"></canvas>
-    <div class="top">
-      <button class="ghost" id="btnBack" type="button">← Ideias</button>
-      <button class="mint" id="btnSpeed" type="button">⏲ <span data-speed>100%</span></button>
+    <div class="controls">
+      <div class="top">
+        <button class="ghost" id="btnBack" type="button">← Ideias</button>
+        <div class="caption">
+          <div class="tag">01 · Horizonte</div>
+        </div>
+        <button class="mint" id="btnSpeed" type="button">⏲ <span data-speed>100%</span></button>
+      </div>
+      <div id="speedPanel">
+        <button id="speedDown" type="button">−</button>
+        <input id="speedSlider" type="range" min="50" max="125" step="5" value="100" />
+        <button id="speedUp" type="button">+</button>
+        <span class="mint" data-speed>100%</span>
+      </div>
     </div>
-    <div id="speedPanel">
-      <button id="speedDown" type="button">−</button>
-      <input id="speedSlider" type="range" min="50" max="125" step="5" value="100" />
-      <button id="speedUp" type="button">+</button>
-      <span class="mint" data-speed>100%</span>
-    </div>
-    <div class="tag">01 · Horizonte</div>
     <div class="lyrics">
       <div id="lyricNow"><span class="hi">One, two</span></div>
       <div id="lyricNext">Oh, life is bigger</div>

@@ -1,63 +1,124 @@
+.frame {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  align-items: center;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+}
+
+#btnBack, #btnSpeed {
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+}
+
+#btnSpeed {
+  margin-left: 0;
+}
+
+#speedPanel {
+  position: relative;
+  margin: 6px var(--side-padding) 0;
+}
+
+#speedPanel button, #speedSlider {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#speedPanel button, #speedPanel [data-speed] {
+  flex: none;
+}
+
+#speedPanel [data-speed] {
+  display: grid;
+  place-items: center;
+}
+
+body.is-playing .hint {
+  visibility: hidden;
+}
+
+.map {
+  min-width: 0;
+}
+
+#btnPlay {
+  flex: none;
+}
+
 @media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
-  .top button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .caption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 6px 16px 0;
-  }
-
-  .tag,
-  .caption .hud {
-    position: relative;
-    inset: auto;
-  }
-
-  .frame > .tag {
-    margin: 6px 16px 0;
-  }
-
   .lyrics {
     padding-top: 6px;
   }
 
   #speedPanel {
-    position: relative;
-    inset: auto;
-    margin: 6px 12px 0;
     padding-block: 4px;
   }
 
-  #speedPanel button {
-    flex: 0 0 44px;
-    height: 44px;
-  }
-
-  #speedPanel .mint {
-    display: grid;
-    place-items: center;
-  }
-
   #speedSlider {
-    min-width: 0;
-    height: 44px;
     margin: 0;
   }
 
   body.is-playing .bottom {
-    margin-top: auto;
     pointer-events: none;
   }
 }
 
-@media (min-width: 540px) and (max-width: 950px) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px) {
+  html, body {
+    height: auto;
+    overflow: visible;
+  }
+
+  .frame {
+    position: relative;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .lyrics {
+    margin-bottom: 100px;
+  }
+
+  body.is-playing .hint {
+    display: none;
+  }
+
+  body.is-playing .bottom {
+    margin-top: auto;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
+  .controls {
+    display: flex;
+    align-items: center;
+  }
+
+  .top, #speedPanel {
+    flex: 1;
+    min-width: 0;
+  }
+
   #speedPanel {
-    position: absolute;
-    inset: 8px 22% auto;
-    margin: 0;
+    margin-top: 12px;
+    margin-left: 0;
   }
 }

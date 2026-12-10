@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>04 · Pulse</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Space Grotesk", sans-serif; background: #050505; color: #f4ffe0; }
-    .frame { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .frame { --side-padding: 12px; }
     canvas#highway { position: absolute; inset: 0; width: 100%; height: 100%; }
     .scan {
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -31,7 +31,6 @@
     #lyricNext { margin-top: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: rgba(200,255,61,.55); }
     .hint { position: relative; z-index: 2; margin-top: auto; padding: 0 16px 10px; pointer-events: none; }
     .hint span { font-size: 11px; font-weight: 700; color: #c8ff3d; border-left: 3px solid #c8ff3d; padding-left: 8px; }
-    body.is-playing .hint { display: none; }
     .bottom { position: relative; z-index: 3; padding: 8px 12px 16px; display: flex; align-items: center; gap: 10px; }
     #btnPlay {
       width: 48px; height: 48px; border: 2px solid #c8ff3d; border-radius: 0; display: grid; place-items: center;
@@ -44,11 +43,11 @@
     }
     #minimap { width: 100%; height: 22px; display: block; }
     .tag {
-      position: absolute; right: 12px; top: 56px; z-index: 2; font-family: Syne, sans-serif;
+      font-family: Syne, sans-serif;
       font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #c8ff3d; pointer-events: none;
     }
     #speedPanel {
-      display: none; position: absolute; left: 12px; right: 12px; top: 56px; z-index: 4;
+      display: none; z-index: 4;
       background: #0a0a0a; border: 2px solid #c8ff3d; border-radius: 0;
       padding: 8px 10px; align-items: center; gap: 8px;
     }
@@ -64,17 +63,21 @@
   <div class="frame">
     <canvas id="highway"></canvas>
     <div class="scan"></div>
-    <div class="top">
-      <button class="ghost" id="btnBack" type="button">← Ideias</button>
-      <button class="mint" id="btnSpeed" type="button"><span data-speed>100%</span></button>
+    <div class="controls">
+      <div class="top">
+        <button class="ghost" id="btnBack" type="button">← Ideias</button>
+        <div class="caption">
+          <div class="tag">04 Pulse</div>
+        </div>
+        <button class="mint" id="btnSpeed" type="button"><span data-speed>100%</span></button>
+      </div>
+      <div id="speedPanel">
+        <button id="speedDown" type="button">−</button>
+        <input id="speedSlider" type="range" min="50" max="125" step="5" value="100" />
+        <button id="speedUp" type="button">+</button>
+        <span class="mint" data-speed>100%</span>
+      </div>
     </div>
-    <div id="speedPanel">
-      <button id="speedDown" type="button">−</button>
-      <input id="speedSlider" type="range" min="50" max="125" step="5" value="100" />
-      <button id="speedUp" type="button">+</button>
-      <span class="mint" data-speed>100%</span>
-    </div>
-    <div class="tag">04 Pulse</div>
     <div class="lyrics">
       <div id="lyricNow"><span class="hi">One, two</span></div>
       <div id="lyricNext">Oh, life is bigger</div>
