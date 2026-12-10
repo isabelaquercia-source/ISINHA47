@@ -122,6 +122,9 @@ window.addEventListener("pagehide",()=>{if(playing) save();});
 window.addEventListener("blur",()=>{keys.clear();drag=null;resetPad();});
 window.addEventListener("keydown",e=>{
   if (!playing || talk.open) return;
+  if (e.target instanceof HTMLElement &&
+      (e.target.matches("input,textarea,select,[contenteditable]") ||
+       e.code==="Space" && e.target.closest("button"))) return;
   if (e.code.startsWith("Arrow") || e.code==="Space") e.preventDefault();
   keys.add(e.code);
   if (!e.repeat) action[e.code]?.();
