@@ -28,7 +28,7 @@ const classDefinitions=[
  {id:'cavaleiro',name:'Cavaleiro',subtitle:'Elmo, espada e escudo de aço',title:'Cavaleiro · guarda de ferro'}
 ];
 const cast=new Map(classDefinitions.map(c=>[c.id,makeAdventurer(T,{classId:c.id})]));
-let selectedClass='cavaleiro',designState={proportion:3,face:'anime',detail:1,stroke:1},lineupFinish=0;
+let selectedClass='cavaleiro',designState={proportion:6,face:'resolute',detail:2,stroke:1,anatomy:'hero'},lineupFinish=0;
 for(const model of cast.values())model.setDesign(designState);
 let hero=cast.get(selectedClass);scene.add(hero.root);
 const set=new T.Group();scene.add(set);
@@ -49,12 +49,13 @@ const motes=new T.Group();scene.add(motes);
 for(let i=0;i<8;i++){const m=new T.Mesh(new T.OctahedronGeometry(.018),new T.MeshBasicMaterial({color:0xb3bc96}));m.position.set(Math.sin(i*4.1)*1.45,.5+(i%4)*.62,Math.cos(i*2.7)*.65);motes.add(m);}
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=112;spriteCanvas.height=144;
 const spriteTexture=new T.CanvasTexture(spriteCanvas);spriteTexture.magFilter=T.NearestFilter;spriteTexture.minFilter=T.NearestFilter;spriteTexture.colorSpace=T.SRGBColorSpace;
-const sprite=new T.Mesh(new T.PlaneGeometry(2.7,3.47),new T.MeshBasicMaterial({map:spriteTexture,transparent:true,alphaTest:.1,side:T.DoubleSide}));sprite.position.y=1.65;sprite.visible=false;scene.add(sprite);
+const spriteHeight=2*6.8*Math.tan(T.MathUtils.degToRad(camera.fov/2));
+const sprite=new T.Mesh(new T.PlaneGeometry(spriteHeight*310/400,spriteHeight),new T.MeshBasicMaterial({map:spriteTexture,transparent:true,alphaTest:.1,side:T.DoubleSide}));sprite.position.y=1.47;sprite.visible=false;scene.add(sprite);
 let selected=0, yaw=.27, pitch=.10, zoom=1, auto=false, motion=!matchMedia('(prefers-reduced-motion: reduce)').matches, comparing=false, face=false, ready=false, width=1,height=1, generatingPreviews=false;
 const basePosition={yaw:.27,pitch:.10};
 function updateCamera(aspect=width/height){
- camera.aspect=aspect;const target=face?new T.Vector3(0,2.37,0):new T.Vector3(0,1.47,0);
- const dist=(face?3.4:6.8)/zoom;
+ camera.aspect=aspect;const frame=face?hero.faceFrame():null,target=frame?frame.target:new T.Vector3(0,1.47,0);
+ const dist=(frame?frame.height*3.1:6.8)/zoom;
  camera.position.set(target.x+Math.sin(yaw)*dist*Math.cos(pitch),target.y+dist*Math.sin(pitch),target.z+Math.cos(yaw)*dist*Math.cos(pitch));camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function style(id){hero.root.visible=id!==9;sprite.visible=id===9;if(sprite.visible)sprite.quaternion.copy(camera.quaternion);hero.style(id===9?0:id,camera);}
@@ -146,24 +147,24 @@ async function refreshStudio(){
  try{
   do{
    studioQueued=false;
-   designState={proportion:Number($('proportion').value),face:$('face-design').value,detail:Number($('detail-design').value),stroke:Number($('stroke-design').value)};
+   designState={proportion:Number($('proportion').value),face:$('face-design').value,detail:Number($('detail-design').value),stroke:Number($('stroke-design').value),anatomy:$('anatomy-design').value};
    lineupFinish=Number($('finish-design').value);
    for(const model of cast.values())model.setDesign(designState);
    scene.remove(hero.root);hero=cast.get(selectedClass);scene.add(hero.root);
    $('hero-name').textContent=classDefinitions.find(c=>c.id===selectedClass).title;
    renderLineup();await makePreviews();
   }while(studioQueued);
-  $('studio-status').textContent=`${designState.proportion.toLocaleString('pt-BR')} cabeças · ${$('face-design').selectedOptions[0].textContent} · ${$('detail-design').selectedOptions[0].textContent}`;
+  $('studio-status').textContent=`${designState.proportion.toLocaleString('pt-BR')} cabeças · ${$('anatomy-design').selectedOptions[0].textContent} · ${$('face-design').selectedOptions[0].textContent}`;
  }catch(error){console.error(error);$('studio-status').textContent='Não foi possível redesenhar. Reabra o HTML e tente novamente.';}
  finally{studioBusy=false;$('classes').classList.remove('studio-busy');$('save-lineup').disabled=false;$('save-image').disabled=false;$('loading').hidden=true;}
 }
-const designPresets={chibi:{proportion:2,face:'sweet',detail:0,stroke:1,finish:0},adventure:{proportion:3,face:'anime',detail:1,stroke:1,finish:0},hero:{proportion:4,face:'resolute',detail:2,stroke:1,finish:0},epic:{proportion:5,face:'resolute',detail:2,stroke:2,finish:0}};
+const designPresets={chibi:{proportion:2,face:'sweet',detail:0,stroke:1,finish:0,anatomy:'toy'},adventure:{proportion:4.5,face:'anime',detail:1,stroke:1,finish:0,anatomy:'fantasy'},hero:{proportion:6,face:'resolute',detail:2,stroke:1,finish:0,anatomy:'hero'},epic:{proportion:7,face:'resolute',detail:2,stroke:1,finish:0,anatomy:'hero'}};
 function syncProportion(){$('proportion-value').textContent=Number($('proportion').value).toLocaleString('pt-BR',{minimumFractionDigits:1})+' cabeças';}
-function applyPreset(name){const p=designPresets[name];$('proportion').value=p.proportion;$('face-design').value=p.face;$('detail-design').value=p.detail;$('stroke-design').value=p.stroke;$('finish-design').value=p.finish;syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===name)));select(0);refreshStudio();}
+function applyPreset(name){const p=designPresets[name];$('proportion').value=p.proportion;$('face-design').value=p.face;$('detail-design').value=p.detail;$('stroke-design').value=p.stroke;$('finish-design').value=p.finish;$('anatomy-design').value=p.anatomy;syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===name)));select(0);refreshStudio();}
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
 let designTimer;
-for(const id of ['proportion','face-design','detail-design','stroke-design','finish-design'])$(id).addEventListener('input',()=>{syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed','false'));if(id==='finish-design')select(Number($('finish-design').value));clearTimeout(designTimer);designTimer=setTimeout(refreshStudio,150);});
-$('reset-design').onclick=()=>applyPreset('adventure');
+for(const id of ['proportion','face-design','detail-design','stroke-design','finish-design','anatomy-design'])$(id).addEventListener('input',()=>{syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed','false'));if(id==='finish-design')select(Number($('finish-design').value));clearTimeout(designTimer);designTimer=setTimeout(refreshStudio,150);});
+$('reset-design').onclick=()=>applyPreset('hero');
 $('save-lineup').onclick=async()=>{
  await Promise.all(classCards.map(c=>c.querySelector('img').decode()));
  const c=document.createElement('canvas');c.width=1500;c.height=500;const ctx=c.getContext('2d');ctx.fillStyle='#f5f2e9';ctx.fillRect(0,0,1500,500);ctx.fillStyle='#263a36';ctx.font='22px Georgia';ctx.fillText(`Ateliê de heróis · ${designState.proportion} cabeças · ${$('face-design').selectedOptions[0].textContent}`,24,36);

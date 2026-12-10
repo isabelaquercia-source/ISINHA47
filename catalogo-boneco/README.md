@@ -3,8 +3,13 @@
 Catálogo em português de cinco personagens 3D originais, modelados inteiramente
 em código: mago, bárbaro, paladino, arqueiro e cavaleiro. A equipe aparece lado
 a lado, com equipamentos, silhuetas e paletas próprios. Controles de proporção
-(2 a 5 cabeças), três rostos, três níveis de detalhe e três espessuras de traço,
+(2 a 7 cabeças), três anatomias, três rostos, três níveis de detalhe e três espessuras de traço,
 além de quatro direções prontas, mudam os modelos, não apenas as cores.
+
+A abertura já mostra o herói de fantasia com anatomia adulta: tórax em V,
+rosto alongado e mandíbula definida, olhos menores, mãos com dedos separados,
+botas menores e ombreiras angulares. A anatomia pode ser trocada sem mudar a
+altura, para distinguir esse redesenho de apenas esticar um boneco chibi.
 
 Onze estudos no boneco escolhido: combinação anime, cel-shading, rim
 light, flat shading, outline, hatching, halftone, textura pintada, painterly /

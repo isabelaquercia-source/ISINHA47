@@ -64,14 +64,29 @@ test('o giro acumula o tempo dos frames descartados em telas de 60 e 120 Hz',asy
 test('cinco classes preservam volume finito ao variar proporção, rosto, detalhe e traço',()=>{
  for(const classId of ['mago','barbaro','paladino','arqueiro','cavaleiro']){
    const hero=create(T,{classId});
-   for(const proportion of [2,3,4,5])for(const face of ['sweet','anime','resolute']){
-     hero.setDesign({proportion,face,detail:proportion%3,stroke:proportion%3});
+   for(const proportion of [2,4.5,6,7])for(const anatomy of ['toy','fantasy','hero'])for(const face of ['sweet','anime','resolute']){
+     hero.setDesign({proportion,anatomy,face,detail:Math.floor(proportion)%3,stroke:Math.floor(proportion)%3});
      const box=new T.Box3().setFromObject(hero.root),size=box.getSize(new T.Vector3());
      assert.ok(Math.abs(size.y-3.25)<.001,`${classId}: ${size.y}`);
      assert.ok(Number.isFinite(size.x)&&size.x>0&&size.x<5);
      assert.equal(hero.design.face,face);
+     const frame=hero.faceFrame();assert.ok(frame.height>0&&frame.height<3.25);
+     assert.ok(frame.target.toArray().every(Number.isFinite));
    }
  }
+});
+test('a anatomia madura é reversível e sete cabeças reduzem a cabeça sem esticar a equipe',()=>{
+ const hero=create(T,{classId:'cavaleiro'});
+ const signature=()=>{const rows=[];hero.root.traverse(o=>{rows.push([o.visible,...o.position.toArray(),...o.scale.toArray()]);});return rows;};
+ hero.setDesign({proportion:2,anatomy:'toy',face:'sweet'});
+ const chibiFrame=hero.faceFrame(),before=signature();
+ hero.setDesign({proportion:7,anatomy:'hero',face:'resolute'});
+ const adultFrame=hero.faceFrame();
+ assert.ok(adultFrame.height<chibiFrame.height*.55);
+ assert.ok(adultFrame.target.y>chibiFrame.target.y);
+ assert.ok(Math.abs(new T.Box3().setFromObject(hero.root).getSize(new T.Vector3()).y-3.25)<.001);
+ hero.setDesign({proportion:2,anatomy:'toy',face:'sweet'});
+ assert.deepEqual(signature(),before);
 });
 test('a equipe restaura modelos ocultos pelo HD-2D antes de capturar os retratos',async()=>{
  const app=await read('app.js'),renderLineup=app.match(/function renderLineup\(\)\{[\s\S]*?\n\}/)[0];

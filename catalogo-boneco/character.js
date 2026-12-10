@@ -81,23 +81,24 @@ function makeAdventurer(T, options={}) {
     cavaleiro:{teal:'#667e8c',dark:'#344656',mint:'#a8bec0',orange:'#a84e49',hair:'#383c43',hairLight:'#626774',hairDark:'#252b35'}
   };Object.assign(C,palettes[classId]||{});
   // Boots, gaiters and deliberately tapered legs.
-  const legs=[];
+  const legs=[],boots=[],hands=[],cheeks=[],hairLocks=[],coatTails=[],pauldrons=[];
   for(const side of [-1,1]){
     const leg=group(body,side*.235,1.13,0);legs.push(leg);
     link(leg,[0,0,0],[side*.04,-.43,.035],.135,.155,C.dark);
     link(leg,[side*.04,-.35,.035],[side*.045,-.78,.035],.125,.115,C.cream);
     for(let j=0;j<3;j++)tube(leg,[[side*.045-.1,-.48-j*.08,.12],[side*.045,-.51-j*.08,.165],[side*.045+.1,-.48-j*.08,.12]],.018,C.brown);
-    ell(leg,C.boot,side*.045,-.88,.14,.18,.19,.31);
-    ell(leg,C.brown,side*.045,-1.01,.145,.18,.065,.30);
+    boots.push(ell(leg,C.boot,side*.045,-.88,.14,.18,.19,.31));
+    boots.push(ell(leg,C.brown,side*.045,-1.01,.145,.18,.065,.30));
     const cuff=mesh(leg,new T.CylinderGeometry(.161,.148,.16,16),C.brown,[side*.045,-.69,.04]);
     ell(leg,C.gold,side*.045+.11,-.69,.15,.04,.045,.02,false);
   }
   // Short coat, split hem, shirt, leather belt and buckle.
   const torso=mesh(body,new T.CylinderGeometry(.32,.42,.73,24),classId==='barbaro'?C.skin:C.teal,[0,1.47,0],[1,1,.72]);
-  shape(body,[[-.17,.26],[.17,.26],[.14,-.32],[-.14,-.32]],.04,classId==='barbaro'?C.skin:C.cream,[0,1.49,.263]);
+  const shirt=shape(body,[[-.17,.26],[.17,.26],[.14,-.32],[-.14,-.32]],.04,classId==='barbaro'?C.skin:C.cream,[0,1.49,.263]);
   for(const side of [-1,1]){
     const tail=shape(body,[[0,.12],[side*.34,.15],[side*.46,-.32],[side*.11,-.4]],.09,C.teal,[side*.055,1.15,.06]);tail.rotation.y=side*-.2;
     if(classId==='barbaro')tail.visible=false;
+    coatTails.push(tail);
     tube(body,[[side*.33,1.64,.195],[side*.36,1.34,.23],[side*.45,.86,.16]],.021,C.mint);
   }
   mesh(body,new T.CylinderGeometry(.385,.385,.115,32),C.brown,[0,1.22,0],[1,1,.8]);
@@ -115,9 +116,9 @@ function makeAdventurer(T, options={}) {
     link(arm,[0,0,0],[side*.15,-.34,.025],classId==='barbaro'?.17:.13,classId==='barbaro'?.21:.17,classId==='barbaro'?C.skin:C.teal);
     ell(arm,C.mint,side*.15,-.32,.025,.155,.11,.15);
     link(arm,[side*.15,-.4,.025],[side*.18,-.63,.07],.09,.105,C.skin);
-    ell(arm,C.brown,side*.18,-.66,.07,.112,.13,.1);
-    ell(arm,C.skin,side*.18,-.78,.105,.115,.12,.11);
-    ell(arm,C.skin,side*.105,-.73,.17,.048,.08,.056);
+    hands.push(ell(arm,C.brown,side*.18,-.66,.07,.112,.13,.1));
+    hands.push(ell(arm,C.skin,side*.18,-.78,.105,.115,.12,.11));
+    hands.push(ell(arm,C.skin,side*.105,-.73,.17,.048,.08,.056));
   }
   ell(body,C.skin,0,1.92,0,.13,.2,.13);
   // Scarf collar and a flowing, double-curved tail.
@@ -130,12 +131,20 @@ function makeAdventurer(T, options={}) {
   const hp=headGeo.attributes.position;
   for(let i=0;i<hp.count;i++){const y=hp.getY(i);if(y<-.15)hp.setX(i,hp.getX(i)*(1+(y+.15)*.27));}
   headGeo.computeVertexNormals();
-  mesh(head,headGeo,C.skin,[0,0,0],[.49,.56,.415]);
+  const softFace=mesh(head,headGeo,C.skin,[0,0,0],[.49,.56,.415]);
+  const matureGeo=new T.SphereGeometry(1,24,20),mp=matureGeo.attributes.position;
+  for(let i=0;i<mp.count;i++){
+    const y=mp.getY(i);mp.setY(i,Math.max(-.90,y));
+    if(y<-.2)mp.setX(i,mp.getX(i)*(1+(y+.2)*.10));
+  }
+  matureGeo.computeVertexNormals();
+  const matureFace=mesh(head,matureGeo,C.skin,[0,-.015,0],[.45,.60,.405]);
+  matureFace.visible=false;
   const eyes=[],brows=[];
   for(const side of [-1,1]){
     ell(head,C.skin,side*.47,-.025,0,.11,.155,.085);
     ell(head,'#d98f6a',side*.505,-.025,.055,.044,.079,.023,false);
-    ell(head,'#e99c78',side*.3,-.16,.335,.10,.045,.025,false);
+    cheeks.push(ell(head,'#e99c78',side*.3,-.16,.335,.10,.045,.025,false));
     // Layered anime eye whites, irises, pupils, upper lids and two catch lights.
     const eye=group(head,side*.195,.035,.357);eye.rotation.y=side*.22;
     eyes.push(eye);
@@ -148,12 +157,13 @@ function makeAdventurer(T, options={}) {
     ell(eye,'#ffffff',.025,-.026,.092,.013,.016,.008,false).userData.detail=2;
     const brow=tube(head,[[side*.09,.24,.365],[side*.20,.265,.37],[side*.31,.235,.32]],.025,C.hairDark);brow.userData.detail=0;brows.push(brow);
   }
-  ell(head,C.skin,0,-.115,.412,.064,.08,.075);
+  const softNose=ell(head,C.skin,0,-.115,.412,.064,.08,.075);
+  const matureNose=mesh(head,new T.ConeGeometry(.045,.15,4),C.skin,[0,-.13,.43],[1,1,1],false,false);matureNose.rotation.x=-Math.PI/2;matureNose.visible=false;
   const smile=tube(head,[[-.088,-.265,.348],[0,-.287,.377],[.088,-.26,.349]],.012,C.brown);smile.userData.detail=0;
   const serious=tube(head,[[-.07,-.27,.35],[0,-.272,.374],[.07,-.27,.35]],.012,C.brown);serious.userData.detail=0;serious.visible=false;
   // Golden swept locks. Each lock is a curved, beveled solid mesh.
   const cap=mesh(head,new T.SphereGeometry(1,32,20,0,Math.PI*2,0,Math.PI*.57),C.hair,[0,.12,-.045],[.525,.53,.45]);cap.rotation.x=-.14;
-  function lock(points,z,depth,color){const s=new T.Shape();s.moveTo(...points[0]);for(let i=1;i<points.length;i+=3){if(points[i+2])s.bezierCurveTo(...points[i],...points[i+1],...points[i+2]);}s.closePath();return mesh(head,new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:12}),color,[0,0,z]);}
+  function lock(points,z,depth,color){const s=new T.Shape();s.moveTo(...points[0]);for(let i=1;i<points.length;i+=3){if(points[i+2])s.bezierCurveTo(...points[i],...points[i+1],...points[i+2]);}s.closePath();const m=mesh(head,new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:12}),color,[0,0,z]);hairLocks.push(m);return m;}
   lock([[-.38,.48],[-.22,.69],[.12,.65],[.29,.44],[.18,.38],[.03,.10],[-.15,.12],[-.06,.24],[-.07,.39],[-.07,.4],[-.18,.31],[-.28,.18],[-.36,.13],[-.31,.25],[-.31,.37],[-.38,.48]],.30,.10,C.hairLight);
   lock([[.08,.52],[.29,.59],[.49,.37],[.47,.04],[.37,.09],[.27,.24],[.26,.33],[.22,.4],[.13,.44],[.08,.52]],.30,.09,C.hair);
   lock([[-.39,.34],[-.53,.26],[-.53,-.03],[-.42,-.16],[-.38,-.02],[-.32,.08],[-.39,.34]],.08,.17,C.hair);
@@ -192,7 +202,7 @@ function makeAdventurer(T, options={}) {
     ell(body,C.brown,0,1.13,.35,.22,.17,.06);
   }
   if(classId==='paladino'||classId==='cavaleiro'){
-    for(const side of [-1,1])ell(body,classId==='paladino'?C.gold:C.mint,side*.4,1.75,0,.25,.20,.24);
+    for(const side of [-1,1])pauldrons.push(ell(body,classId==='paladino'?C.gold:C.mint,side*.4,1.75,0,.25,.20,.24));
     const shield=group(body,-.66,1.08,.28);shield.rotation.y=-.25;
     shape(shield,[[-.26,.4],[.26,.4],[.28,-.09],[0,-.42],[-.28,-.09]],.11,classId==='paladino'?C.gold:C.mint);
     shape(shield,[[-.20,.33],[.20,.33],[.21,-.07],[0,-.31],[-.21,-.07]],.02,classId==='paladino'?C.cream:C.dark,[0,0,.085]);
@@ -221,18 +231,43 @@ function makeAdventurer(T, options={}) {
   }
   // Rich detail adds small, genuinely modeled rivets; essential keeps silhouettes.
   for(let j=0;j<5;j++)ell(body,C.gold,-.16+j*.08,1.3,.325,.018,.018,.018,false).userData.detail=2;
-  let design={proportion:2.8,face:'anime',detail:2,stroke:1};
+  // A second anatomical construction, not a vertical stretch of the toy torso.
+  const anatomy=group(body),anatomyColor=classId==='barbaro'?C.skin:C.teal;
+  mesh(anatomy,new T.CylinderGeometry(.43,.275,.76,10),anatomyColor,[0,1.47,0],[1,1,.72]);
+  shape(anatomy,[[-.34,1.76],[0,1.69],[.34,1.76],[.32,1.46],[.20,1.19],[-.20,1.19],[-.32,1.46]],.06,anatomyColor,[0,0,.245]);
+  // Fitted chest, angular pauldrons and separate fingers read as adult anatomy.
+  for(const side of [-1,1]){
+    if(['cavaleiro','paladino'].includes(classId))shape(anatomy,[[side*.29,1.84],[side*.49,1.87],[side*.66,1.69],[side*.55,1.57],[side*.38,1.67]],.24,classId==='paladino'?C.gold:C.mint,[0,0,-.08]);
+    const fingers=group(arms[side===-1?0:1]);anatomy.userData.fingers??=[];anatomy.userData.fingers.push(fingers);
+    for(let j=0;j<4;j++)mesh(fingers,new T.CapsuleGeometry(.014,.064,4,6),C.skin,[side*.18+(j-1.5)*.032,-.92-Math.sin(j/3*Math.PI)*.016,.12],[1,1,1],false,false);
+  }
+  const beard=shape(head,[[-.19,-.24],[-.13,-.43],[0,classId==='mago'?-.68:-.50],[.13,-.43],[.19,-.24],[0,-.32]],.035,C.hairDark,[0,0,.345]);
+  beard.visible=false;
+  const originalScales=new Map([...boots,...hands].map(m=>[m,m.scale.clone()]));
+  let design={proportion:2.8,face:'anime',detail:2,stroke:1,anatomy:'toy'};
   function setDesign(next={}){
     design={...design,...next};
-    const ratio=Math.max(2,Math.min(5,Number(design.proportion)||2.8));
+    const maturity=({toy:0,fantasy:.55,hero:1})[design.anatomy]??0;
+    const ratio=Math.max(2,Math.min(7,Number(design.proportion)||2.8));
     const headScale=3.3/((ratio-1)*1.12+1.4),bodyY=(ratio-1)*1.12*headScale/1.9;
     const bodyWidth=(classId==='barbaro'?1.18:classId==='mago'?.91:1)*(ratio<2.6?.91:1);
     body.scale.set(bodyWidth,bodyY,bodyWidth);head.scale.set(headScale/bodyWidth,headScale/bodyY,headScale/bodyWidth);head.position.y=1.87+.56*headScale/bodyY;
-    for(const eye of eyes)eye.scale.set(design.face==='sweet'?1.12:design.face==='resolute'?.91:1,design.face==='sweet'?1.12:design.face==='resolute'?.76:1,1);
+    anatomy.visible=maturity>0;torso.visible=shirt.visible=maturity===0;
+    softFace.visible=softNose.visible=maturity===0;matureFace.visible=matureNose.visible=maturity>0;
+    for(const m of cheeks)m.visible=maturity===0;
+    for(const m of pauldrons)m.visible=maturity===0;
+    for(const m of boots){const s=originalScales.get(m);m.scale.set(s.x*(1-maturity*.28),s.y*(1-maturity*.2),s.z*(1-maturity*.32));}
+    for(const m of hands){const s=originalScales.get(m);m.scale.set(s.x*(1-maturity*.3),s.y,s.z*(1-maturity*.3));}
+    for(const fingers of anatomy.userData.fingers)fingers.visible=maturity>0;
+    for(const m of coatTails)m.scale.x=1-maturity*.17;
+    for(const m of hairLocks)m.scale.x=1-maturity*.10;
+    arms.forEach((arm,i)=>arm.position.x=(i===0?-1:1)*(.36+maturity*.06));
+    beard.visible=maturity>.4&&['mago','barbaro'].includes(classId);
+    for(const eye of eyes)eye.scale.set((design.face==='sweet'?1.12:design.face==='resolute'?.91:1)*(1-maturity*.32),(design.face==='sweet'?1.12:design.face==='resolute'?.76:1)*(1-maturity*.40),1);
     brows.forEach((b,i)=>b.rotation.z=design.face==='resolute'?(i===0?-.12:.12):0);
     smile.visible=design.face!=='resolute';serious.visible=design.face==='resolute';
     for(const m of surfaces)if(m.userData.detail)m.visible=Number(design.detail)>=m.userData.detail;
-    ink.uniforms.width.value=design.stroke===2?.024:.010;
+    ink.uniforms.width.value=(design.stroke===2?.024:.010)*(1-maturity*.30);
     root.scale.setScalar(1);root.position.set(0,0,0);body.position.y=0;root.updateMatrixWorld(true);
     const bounds=new T.Box3().setFromObject(root),height=bounds.max.y-bounds.min.y,s=3.25/height;root.scale.setScalar(s);root.position.y=.025-bounds.min.y*s;
   }
@@ -254,5 +289,7 @@ function makeAdventurer(T, options={}) {
     scarf.rotation.x=on?Math.sin(t*2.4)*.06:0;
     arms[0].rotation.x=on?Math.sin(t*1.7)*.025:0;
   }
-  return {root,body,style,animate,setDesign,classId,get mode(){return current;},get design(){return {...design};}};
+  function faceFrame(){root.updateMatrixWorld(true);return {target:head.getWorldPosition(new T.Vector3()),height:head.getWorldScale(new T.Vector3()).y*1.3};}
+  setDesign();
+  return {root,body,style,animate,setDesign,faceFrame,classId,get mode(){return current;},get design(){return {...design};}};
 }
