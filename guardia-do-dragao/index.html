@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#122a2a"><meta name="description" content="Uma aventura 3D de magia, amizade e dragões. Explore o reino de Eldoria.">
+  <title>Guardiã do Dragão — Ecos de Eldoria</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="world" aria-label="Mundo tridimensional de Eldoria"></div>
+  <div class="vignette"></div>
+  <div id="loading"><div class="sigil">✧</div><p>Despertando Eldoria…</p><small>Um reino inteiro espera por você</small></div>
+  <div id="error" hidden><h1>O reino não pôde despertar</h1><p>Ative a aceleração gráfica do navegador e tente novamente no Chrome, Edge ou Firefox atualizado.</p><button onclick="location.reload()">Tentar novamente</button></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Guardiã do Dragão"><span class="brand-icon">♜</span><span>GUARDIÃ <i>DO</i> DRAGÃO<small>ECOS DE ELDORIA</small></span></a>
+    <div class="compass"><span>O</span><b id="compass">N</b><span>L</span><div>◇</div></div>
+    <div class="top-actions"><span id="time">☀ 08:00</span><button id="sound" title="Ativar som" aria-label="Ativar som">Som: não</button><button id="pause" aria-label="Pausar jogo">Ⅱ</button></div>
+  </header>
+  <main id="hud" hidden>
+    <section class="quest-tracker"><div class="eyebrow">SUA JORNADA</div><h2 id="objective-title">O chamado da montanha</h2><p id="objective">Converse com Elara na vila.</p><div class="quest-distance" id="distance"></div><button id="journal-shortcut">J <span>Diário de aventuras</span> ↗</button></section>
+    <div id="location"><span>VOCÊ ESTÁ EM</span><h2>Vale de Eldoria</h2><i>Onde toda lenda começa</i></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="interaction" hidden><kbd>E</kbd><span>Conversar</span></div>
+    <section class="vitals"><div class="portrait">✦</div><div class="vital-bars"><div><b>LYRA</b><span>Aprendiz das estrelas</span></div><label>Vida <span id="health-label">100 / 100</span></label><div class="bar health"><i id="health-bar"></i></div><label>Mana <span id="mana-label">100 / 100</span></label><div class="bar mana"><i id="mana-bar"></i></div></div></section>
+    <section class="spellbar" aria-label="Feitiços"><button data-spell="0"><kbd>1</kbd><strong class="fire">♨</strong><span>Bola de fogo</span><i></i></button><button data-spell="1"><kbd>2</kbd><strong class="shield">⬡</strong><span>Escudo</span><i></i></button><button data-spell="2"><kbd>3</kbd><strong class="light">☀</strong><span>Luz estelar</span><i></i></button><button data-spell="3"><kbd>4</kbd><strong class="levitate">≋</strong><span>Levitar</span><i></i></button></section>
+    <button id="minimap-button" aria-label="Abrir mapa do reino"><canvas id="minimap" width="180" height="180"></canvas><span>ELDORIA <kbd>M</kbd></span></button>
+    <div class="bottom-hints"><span><kbd>W A S D</kbd> explorar</span><span><kbd>ESPAÇO</kbd> pular</span><span><kbd>SHIFT</kbd> correr</span><span>arraste para olhar</span><button id="help">Controles <kbd>H</kbd></button></div>
+    <div id="flight" hidden>✧ <b>VOANDO COM AURI</b><span>Espaço ↑ · Q ↓ · F pousar · 1 fogo</span></div>
+    <div id="mobile"><div id="joystick"><div></div></div><div class="touch-actions"><button data-action="interact">E<span>falar</span></button><button data-action="mount">F<span>montar</span></button><button data-action="jump">↑<span>subir / pular</span></button><button data-action="descend">↓<span>descer</span></button></div></div>
+  </main>
+  <section id="start" class="start-screen">
+    <div class="start-content"><div class="eyebrow"><span></span> UMA AVENTURA EM MUNDO ABERTO</div><h1>Guardiã<br><em>do Dragão</em></h1><p class="subtitle">E C O S &nbsp; D E &nbsp; E L D O R I A</p><div class="ornament">──── ◇ ────</div><p class="intro">Há uma magia que não se aprende nos livros.<br>Ela nasce quando duas almas escolhem confiar.</p><button id="play" class="primary">Começar aventura <span>→</span></button><button id="continue" class="secondary" hidden>Continuar minha jornada →</button><p class="start-note">Explore. Descubra sua magia. Encontre seu dragão.</p></div>
+    <div class="world-tag"><span class="dot"></span> UM REINO VIVO, UMA HISTÓRIA SUA <small>Feito de magia, coragem e um pouco de fogo.</small></div>
+    <div class="start-caption">01 / O VALE ADORMECIDO <span>ELDORIA · ERA DAS ESTRELAS</span></div>
+  </section>
+  <section id="modal" class="modal-backdrop" hidden><div class="modal"><button id="modal-close" aria-label="Fechar">×</button><div id="modal-content"></div></div></section>
+  <script type="module" src="./game.mjs"></script>
+</body></html>

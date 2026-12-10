@@ -1,5 +1,18 @@
 # ISINHA47
 
+## Guardiã do Dragão — Ecos de Eldoria
+
+Aventura 3D independente em português: mundo medieval procedural, três missões,
+quatro feitiços e um dragão para fazer amizade e voar. Código completo e versão
+HTML portátil para levar ao Google AI Studio, sem Blender nem chave de API.
+Veja [como jogar e gerar o HTML](guardia-do-dragao/README.md).
+
+```bash
+python -m http.server 8772 --bind 0.0.0.0 --directory guardia-do-dragao
+```
+
+Abra http://localhost:8772. Testes: `node --test guardia-do-dragao/core.test.mjs`.
+
 ## AURALIS — A Arena dos Escolhidos
 
 Jogo 3D em terceira pessoa, com cinco classes, a Academia Auralis, uma arena
