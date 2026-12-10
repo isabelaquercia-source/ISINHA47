@@ -228,8 +228,9 @@ function openShop(npc){
     updateCoins();
     for(const {item,detail,buttons} of rows){
       const owned=player.stock[item.id] || 0;
-      detail.textContent=item.desc+" · Na bolsa: "+owned;
-      buttons[0].disabled=player.coins<item.price;
+      const upgraded=item.forge && player.forge;
+      detail.textContent=item.desc+" · Na bolsa: "+owned+(upgraded?" · Equipamento já aprimorado.":"");
+      buttons[0].disabled=upgraded || player.coins<item.price;
       buttons[1].disabled=buttons[2].disabled=!owned;
     }
   }

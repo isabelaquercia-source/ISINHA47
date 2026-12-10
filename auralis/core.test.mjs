@@ -29,6 +29,17 @@ test("compra, venda e consumo preservam saldo e ração quando a vida está chei
   assert.equal(player.coins,startingCoins-ration.price*1.5);
 });
 
+test("depois de aprimorar a arma, o ferreiro não vende outra pedra",()=>{
+  const [stone]=shops.ferreiro;
+  const cls=classes[0], player={hp:cls.hp,mana:cls.mana,coins:40,stock:{}};
+  assert.ok(shopAction(player,cls,stone,"buy",0).changed);
+  assert.ok(shopAction(player,cls,stone,"use",0).changed);
+  assert.deepEqual(shopAction(player,cls,stone,"buy",0),{message:"Equipamento já aprimorado."});
+  assert.equal(player.coins,20);
+  assert.equal(player.stock.pedra,0);
+  assert.equal(player.forge,true);
+});
+
 test("luz curativa protege todos por quatro segundos mesmo com vida cheia",()=>{
   const player={hp:168}, ally={hp:100,maxHp:100};
   assert.equal(healingWard([player,ally],168,2),false);

@@ -58,6 +58,7 @@ export function fromSave(raw) {
 export function shopAction(player, cls, item, action, now){
   const owned=player.stock[item.id] || 0, resale=Math.floor(item.price/2);
   if(action==="buy"){
+    if(item.forge && player.forge) return {message:"Equipamento já aprimorado."};
     if(player.coins<item.price) return {message:"Moedas insuficientes."};
     player.coins-=item.price; player.stock[item.id]=owned+1;
     return {changed:true,message:"Comprado: "+item.name+"."};
