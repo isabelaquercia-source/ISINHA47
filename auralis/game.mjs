@@ -121,6 +121,7 @@ if (renderer) {
           if(readStoredSave()===baseline) start(data,baseline);
           else {saved=readSave();updateSelection();}
         },"Cancelar");
+      $("talk-close").focus();
     } else start(data,baseline);
   };
   $("enter").onclick=enter;
@@ -204,6 +205,9 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])
   padEl.addEventListener(event,e=>{if(e.pointerId===padId) resetPad();});
 $("act").onclick=interact; $("hit").onclick=attack; $("spell").onclick=cast; $("trap").onclick=layTrap; $("ult").onclick=ultimate;
 $("talk-close").onclick=()=>talk.close();
+talk.addEventListener("keydown",e=>{
+  if(!playing && e.key==="Enter" && e.repeat) e.preventDefault();
+});
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const here=()=>avatar.g.position;
