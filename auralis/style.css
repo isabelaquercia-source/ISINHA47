@@ -39,3 +39,16 @@ dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background
   .actions{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(58px,1fr)}
   #hud:has(#trap:not([hidden])),#hud{--action-height:var(--action-row)}
 }
+#player-panel{position:absolute;top:var(--hud-top,var(--g));left:var(--hud-left,var(--g));display:grid;justify-items:start;gap:.5rem}
+#player-panel .profile,#player-panel #objective{position:static}
+#coins{margin-top:.34rem;color:var(--gold);font-size:.66rem}
+#talk{max-height:calc(100dvh - 1.6rem);overflow:auto}
+#shop-coins,#shop-status{color:var(--gold);font-size:.8rem}
+#shop-status{min-height:1.25em;margin:.5rem 0}
+#shop-items{display:grid;gap:.52rem;list-style:none;padding:0;margin:0}
+#shop-items li{border:1px solid var(--frame);border-radius:4px;padding:.52rem .6rem}
+#shop-items strong,#shop-items small{display:block}
+#shop-items small{font-size:.7rem;color:var(--muted);margin:.22rem 0 .4rem}
+.shop-actions{display:flex;gap:.3rem;flex-wrap:wrap}
+.shop-actions button{min-height:36px;padding:.25rem .5rem;font-size:.72rem}
+@media(pointer:coarse){.shop-actions button{min-height:44px}}

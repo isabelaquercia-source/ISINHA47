@@ -31,17 +31,20 @@
     <p class="entry-foot">✦ &nbsp; ACADEMIA AURALIS &nbsp; · &nbsp; VILA DE PEDRAFRIA &nbsp; ✦</p>
   </main>
   <section id="hud" aria-label="Interface de jogo" hidden>
-    <div class="profile">
-      <div class="avatar" id="avatar" aria-hidden="true"></div>
-      <div>
-        <strong id="player-name"></strong>
-        <div id="player-class"></div>
-        <div class="vital hp"><i></i><span></span></div>
-        <div class="vital mp"><i></i><span></span></div>
+    <div id="player-panel">
+      <div class="profile">
+        <div class="avatar" id="avatar" aria-hidden="true"></div>
+        <div>
+          <strong id="player-name"></strong>
+          <div id="player-class"></div>
+          <div class="vital hp"><i></i><span></span></div>
+          <div class="vital mp"><i></i><span></span></div>
+          <div id="coins"></div>
+        </div>
       </div>
+      <div id="objective" role="status"></div>
     </div>
     <aside class="map"><canvas id="minimap" width="148" height="148" aria-label="Minimapa"></canvas><strong id="location"></strong></aside>
-    <div id="objective" role="status"></div>
     <p id="notice" role="status" aria-live="polite"></p>
     <div id="aim" aria-hidden="true">✦</div>
     <p id="prompt"></p>
@@ -60,6 +63,11 @@
     <p class="eyebrow">✦ &nbsp; AURALIS</p>
     <h2 id="talk-title"></h2>
     <p id="talk-text"></p>
+    <section id="shop" aria-label="Loja" hidden>
+      <p id="shop-coins"></p>
+      <ul id="shop-items"></ul>
+      <p id="shop-status" role="status"></p>
+    </section>
     <div class="dialog-buttons"><button id="talk-action" class="gold"></button><button id="talk-close">Fechar</button></div>
   </dialog>
   <script type="module" src="./game.mjs"></script>

@@ -16,13 +16,30 @@ export const rotations = {mago:["fire","ice","lightning"],arqueiro:["fire","ice"
 export const locations = [
   {id:"academia", x:-9,z:7, name:"Mestra Íria · Academia", text:"Bem-vindo à Academia Auralis. Os círculos do pátio despertam a sua magia. À esquerda fica a arena de treino; pelo portão ao sul, a estrada leva à Vila de Pedrafria."},
   {id:"treino", x:9,z:13, name:"Sentinela Neral · Arena", text:"Treine nos alvos ou enfrente três ecos arcanos. Lutarei ao seu lado. A vitória repõe vida e mana; se cair, você volta para o pátio."},
-  {id:"mercado", x:-13,z:65, name:"Mercado · Sera", text:"Bem-vindo ao mercado de Pedrafria! Trouxemos pães e maçãs do vale. Pegue uma ração para o caminho."},
+  {id:"mercado", x:-13,z:65, name:"Mercado · Sera", text:"Bem-vindo ao mercado de Pedrafria! Escolha uma ração ou um pão para o caminho."},
   {id:"ferreiro", x:13,z:59, name:"Ferreiro · Brenor", text:"Uma boa arma merece um bom fio. Posso aprimorar o seu equipamento e aumentar o dano dos seus ataques."},
   {id:"pocoes", x:9,z:79, name:"Loja de Poções · Maelis", text:"Minhas poções são feitas com ervas do jardim da Academia. Uma delas repõe sua vida e sua mana."},
 ];
 export const spawn = {x:0,z:16,yaw:0};
 export const bounds = {minX:-48,maxX:48,minZ:-23,maxZ:94};
 export const saveKey = "auralis-v1";
+export const startingCoins = 40;
+export const shops = {
+  mercado:[
+    {id:"racao",name:"Ração de Pedrafria",price:8,desc:"+35 de vida",hp:35},
+    {id:"pao",name:"Pão do vale",price:4,desc:"+15 de vida",hp:15},
+  ],
+  ferreiro:[
+    {id:"pedra",name:"Pedra de amolar",price:20,desc:"+20% de dano básico permanente",forge:true},
+    {id:"placa",name:"Placa de proteção",price:10,desc:"Protege por 15 segundos",ward:15},
+  ],
+  pocoes:[
+    {id:"vigor",name:"Poção de vigor",price:16,desc:"Restaura vida e mana",hp:Infinity,mana:Infinity},
+    {id:"mana",name:"Poção de mana",price:8,desc:"+40 de mana",mana:40},
+  ],
+};
+const goods=Object.values(shops).flat();
+const count=(value,fallback=0)=>Number.isSafeInteger(value) && value>=0 ? value : fallback;
 
 export function fromSave(raw) {
   try {
@@ -30,10 +47,38 @@ export function fromSave(raw) {
     if (!value || !classes.some(cls => cls.id === value.classId) || typeof value.name !== "string" || !value.name.trim()) return null;
     const x = Number.isFinite(value.x) ? Math.min(bounds.maxX,Math.max(bounds.minX,value.x)) : spawn.x;
     const z = Number.isFinite(value.z) ? Math.min(bounds.maxZ,Math.max(bounds.minZ,value.z)) : spawn.z;
-    return {name:value.name.trim().slice(0,24),classId:value.classId,x,z,yaw:Number.isFinite(value.yaw) ? value.yaw : spawn.yaw,learned:value.learned === true,forge:value.forge === true};
+    const stock={};
+    for(const {id} of goods) if(count(value.stock?.[id])) stock[id]=value.stock[id];
+    return {name:value.name.trim().slice(0,24),classId:value.classId,x,z,yaw:Number.isFinite(value.yaw) ? value.yaw : spawn.yaw,learned:value.learned === true,forge:value.forge === true,coins:count(value.coins,startingCoins),stock};
   } catch {
     return null;
   }
+}
+
+export function shopAction(player, cls, item, action, now){
+  const owned=player.stock[item.id] || 0, resale=Math.floor(item.price/2);
+  if(action==="buy"){
+    if(player.coins<item.price) return {message:"Moedas insuficientes."};
+    player.coins-=item.price; player.stock[item.id]=owned+1;
+    return {changed:true,message:"Comprado: "+item.name+"."};
+  }
+  if(!owned) return {message:"Você não tem este item."};
+  if(action==="sell"){
+    player.coins+=resale; player.stock[item.id]=owned-1;
+    return {changed:true,message:"Vendido: "+item.name+"."};
+  }
+  if(item.forge && player.forge) return {message:"Equipamento já aprimorado."};
+  const life=item.hp ? Math.min(cls.hp-player.hp,item.hp) : 0;
+  const mana=item.mana ? Math.min(cls.mana-player.mana,item.mana) : 0;
+  if(!life && !mana && !item.forge && !item.ward){
+    return {message:item.hp && item.mana?"Vida e mana cheias":item.hp?"Vida cheia":"Mana cheia"};
+  }
+  player.hp+=life; player.mana+=mana;
+  if(item.forge) player.forge=true;
+  if(item.ward) player.wardUntil=Math.max(player.wardUntil || 0,now+item.ward);
+  player.stock[item.id]=owned-1;
+  const restored=[life && "+"+Math.ceil(life)+" de vida",mana && "+"+Math.ceil(mana)+" de mana"].filter(Boolean).join(" · ");
+  return {changed:true,message:item.name+" · "+(restored || item.desc)};
 }
 
 export function hasMagic(cls, player) { return cls.innate || player.learned; }

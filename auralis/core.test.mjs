@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction} from "./core.mjs";
+
+test("compra, venda e consumo preservam saldo e ração quando a vida está cheia",()=>{
+  const cls=classes[0], player={coins:startingCoins,stock:{},hp:cls.hp,mana:cls.mana};
+  const [ration]=shops.mercado;
+  assert.ok(shopAction(player,cls,ration,"buy",0).changed);
+  assert.equal(player.coins,startingCoins-ration.price);
+  assert.deepEqual(shopAction(player,cls,ration,"use",0),{message:"Vida cheia"});
+  assert.equal(player.stock.racao,1);
+  player.hp-=20;
+  assert.match(shopAction(player,cls,ration,"use",0).message,/\+20 de vida/);
+  assert.equal(player.stock.racao,0);
+  assert.equal(player.hp,cls.hp);
+  shopAction(player,cls,ration,"buy",0);shopAction(player,cls,ration,"sell",0);
+  assert.equal(player.coins,startingCoins-ration.price*1.5);
+});
 
 test("luz curativa protege todos por quatro segundos mesmo com vida cheia",()=>{
   const player={hp:168}, ally={hp:100,maxHp:100};
@@ -33,10 +48,11 @@ test("cinco classes e apenas Mago e Paladino começam com magia",()=>{
 
 test("progresso válido mantém identidade, magia, aprimoramento e posição",()=>{
   const data={classId:"cavaleiro",name:"Íria",x:12,z:68,yaw:2,learned:true,forge:true};
-  assert.deepEqual(fromSave(JSON.stringify(data)),data);
+  assert.deepEqual(fromSave(JSON.stringify(data)),{...data,coins:startingCoins,stock:{}});
+  assert.deepEqual(fromSave(JSON.stringify({...data,coins:0,stock:{racao:2,mana:-1,invalido:1}})),{...data,coins:0,stock:{racao:2}});
   assert.equal(fromSave('{"classId":"extra","name":"Íria"}'),null);
   assert.equal(fromSave("dados inválidos"),null);
-  assert.deepEqual(fromSave(JSON.stringify({...data,x:200,z:undefined})),{...data,x:bounds.maxX,z:spawn.z});
+  assert.deepEqual(fromSave(JSON.stringify({...data,x:200,z:undefined})),{...data,x:bounds.maxX,z:spawn.z,coins:startingCoins,stock:{}});
 });
 
 test("fúria aumenta com vida baixa, dobra o dano e ignora ataques enquanto ativa",()=>{

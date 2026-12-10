@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -31,7 +31,7 @@ function save(){
     saved=fromSave(current);
     return;
   }
-  saved={classId:cls.id,name:player.name,x:avatar.g.position.x,z:avatar.g.position.z,yaw,learned:player.learned,forge:player.forge};
+  saved={classId:cls.id,name:player.name,x:avatar.g.position.x,z:avatar.g.position.z,yaw,learned:player.learned,forge:player.forge,coins:player.coins,stock:player.stock};
   const next=JSON.stringify(saved);
   try { localStorage.setItem(saveKey,next); saveBaseline=next; } catch { /* browser storage unavailable */ }
 }
@@ -75,7 +75,7 @@ function resize(){
 function start(data,baseline){
   saveBaseline=baseline;
   cls=classes.find(c=>c.id===data.classId);
-  player={name:data.name,learned:!!data.learned,forge:!!data.forge,hp:cls.hp,mana:cls.mana,defense:cls.stats[1],element:0,ready:{},lastSwing:-2};
+  player={name:data.name,learned:!!data.learned,forge:!!data.forge,coins:data.coins ?? startingCoins,stock:{...data.stock},hp:cls.hp,mana:cls.mana,defense:cls.stats[1],element:0,ready:{},lastSwing:-2};
   pitch=.31; yaw=data.yaw;
   if(avatar) avatar.g.removeFromParent();
   clearTrial(); clearEffects();
@@ -89,6 +89,7 @@ function start(data,baseline){
   $("avatar").textContent=cls.icon;
   $("avatar").style.setProperty("--accent",cls.accent);
   $("trap").hidden=cls.id!=="arqueiro";
+  updateCoins();
   notice("Siga os losangos dourados para conversar.");
   cameraFollow(1); updateHud(); save();
 }
@@ -185,10 +186,56 @@ function nearby(){
 }
 function say(title,text,label,doAction){
   $("talk-title").textContent=title; $("talk-text").textContent=text;
+  $("shop").hidden=true;
   const btn=$("talk-action");
   btn.hidden=!label; btn.textContent=label || "";
   btn.onclick=()=>{talk.close();doAction?.();};
   keys.clear(); resetPad(); talk.showModal();
+}
+function openShop(npc){
+  say(npc.name,npc.text);
+  const list=$("shop-items");
+  list.replaceChildren();
+  $("shop-status").textContent="";
+  $("shop").hidden=false;
+  const rows=shops[npc.id].map(item=>{
+    const row=document.createElement("li"), title=document.createElement("strong"), detail=document.createElement("small");
+    const actions=document.createElement("div");
+    actions.className="shop-actions";
+    title.textContent=item.name;
+    row.append(title,detail,actions);
+    const buttons=["buy","sell","use"].map((action,i)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=["Comprar · "+item.price,"Vender · "+Math.floor(item.price/2),"Usar"][i];
+      button.setAttribute("aria-label",button.textContent+" · "+item.name);
+      button.onclick=()=>{
+        const result=shopAction(player,cls,item,action,now);
+        if(result.changed){save();refresh();}
+        $("shop-status").textContent=result.message;
+        if(button.disabled) buttons.find(next=>!next.disabled)?.focus();
+      };
+      actions.append(button);
+      return button;
+    });
+    list.append(row);
+    return {item,detail,buttons};
+  });
+  function refresh(){
+    $("shop-coins").textContent="Saldo: "+player.coins+" moedas";
+    updateCoins();
+    for(const {item,detail,buttons} of rows){
+      const owned=player.stock[item.id] || 0;
+      detail.textContent=item.desc+" · Na bolsa: "+owned;
+      buttons[0].disabled=player.coins<item.price;
+      buttons[1].disabled=buttons[2].disabled=!owned;
+    }
+  }
+  refresh();
+  rows.flatMap(row=>row.buttons).find(button=>!button.disabled)?.focus();
+}
+function updateCoins(){
+  $("coins").textContent="◈ "+player.coins+" moedas";
 }
 function interact(){
   if(!playing || talk.open) return;
@@ -202,18 +249,8 @@ function interact(){
     });
   } else if(npc.id==="treino"){
     say(npc.name,npc.text,"Começar desafio",beginTrial);
-  } else if(npc.id==="mercado"){
-    say(npc.name,npc.text,"Comer ração",()=>{
-      const before=player.hp;
-      heal(player,35);
-      notice(player.hp===before?"Vida cheia":"Ração de Pedrafria · +"+(player.hp-before)+" de vida");
-    });
-  } else if(npc.id==="ferreiro" && !player.forge){
-    say(npc.name,npc.text,"Aprimorar equipamento",()=>{player.forge=true;save();notice("Equipamento aprimorado · dano básico +20%");});
-  } else if(npc.id==="ferreiro"){
-    say(npc.name,"O seu equipamento já foi aprimorado. Boa sorte na arena!");
-  } else if(npc.id==="pocoes"){
-    say(npc.name,npc.text,"Beber poção",()=>{player.hp=cls.hp;player.mana=cls.mana;notice("Poção de Pedrafria · vida e mana restauradas");});
+  } else if(shops[npc.id]){
+    openShop(npc);
   } else {
     say(npc.name,npc.text+(cls.innate?" Sua magia já está desperta.":" Sua magia já foi despertada."));
   }
@@ -453,6 +490,7 @@ function updateTrial(dt){
     notice("Você voltou ao pátio. Tente novamente com Neral."); save();
   } else if(trial && enemies.every(e=>e.hp<=0)){
     clearTrial(); player.hp=cls.hp; player.mana=cls.mana;
+    player.coins+=15; updateCoins(); save();
     player.wonTrial=true; pulse(p,0xffd587,7,1.4);
   }
 }
@@ -543,7 +581,7 @@ function updateHud(){
   const p=here(), npc=nearby(), awake=hasMagic(cls,player), region=p.z<30?"Academia Auralis":p.z<56?"Estrada do Vale":"Vila de Pedrafria";
   $("location").textContent=region;
   const objective=$("objective"), won=!!player.wonTrial && p.z<30;
-  const objectiveText=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":won?"✦ Vitória! Vida e mana restauradas.":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
+  const objectiveText=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":won?"✦ Vitória! Vida e mana restauradas · +15 moedas.":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
   if(objective.textContent!==objectiveText) objective.textContent=objectiveText;
   objective.classList.toggle("victory",won);
   $("prompt").textContent=npc?"E / Ação · "+npc.name:"";
