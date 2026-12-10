@@ -446,3 +446,26 @@ body {
 @media (max-width: 520px) {
   .orb { width: 150px; right: -36px; top: -36px; opacity: 0.7; }
 }
+
+@media (max-width: 480px) {
+  .tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tabs button,
+  .btn,
+  .switch {
+    min-height: 44px;
+  }
+
+  .switch {
+    flex-shrink: 0;
+  }
+
+  .switch span {
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
