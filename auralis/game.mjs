@@ -203,7 +203,11 @@ function interact(){
   } else if(npc.id==="treino"){
     say(npc.name,npc.text,"Começar desafio",beginTrial);
   } else if(npc.id==="mercado"){
-    say(npc.name,npc.text,"Comer ração",()=>{heal(player,35); notice("Ração de Pedrafria · +35 de vida");});
+    say(npc.name,npc.text,"Comer ração",()=>{
+      const before=player.hp;
+      heal(player,35);
+      notice(player.hp===before?"Vida cheia":"Ração de Pedrafria · +"+(player.hp-before)+" de vida");
+    });
   } else if(npc.id==="ferreiro" && !player.forge){
     say(npc.name,npc.text,"Aprimorar equipamento",()=>{player.forge=true;save();notice("Equipamento aprimorado · dano básico +20%");});
   } else if(npc.id==="ferreiro"){
