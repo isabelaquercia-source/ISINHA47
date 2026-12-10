@@ -115,7 +115,10 @@ if (renderer) {
   $("resume").onclick=()=>{
     const baseline=readStoredSave();
     saved=fromSave(baseline);
-    if(saved) start(saved,baseline);
+    if(saved){
+      const position=blocked(saved.x,saved.z)?spawn:saved;
+      start({...saved,x:position.x,z:position.z},baseline);
+    }
     else updateSelection();
   };
 }
