@@ -70,7 +70,7 @@ function start(){
   stage.prepend(renderer.domElement);
   pedestal();
   let theta=poses.quarter[0], phi=poses.quarter[1], baseDistance=11.45;
-  let zoom=1, pointer=null, shot=null;
+  let zoom=1, shot=null;
   function updateCamera(){
     const distance=baseDistance*zoom;
     const radial=distance*Math.cos(phi);
@@ -110,17 +110,30 @@ function start(){
     select(null);
   }
   const canvas=renderer.domElement;
+  const pointers=new Map();
+  function pinchDistance(){
+    const [a,b]=pointers.values();
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0||pointer)return;
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(e.button!==0||pointers.size===2)return;
+    if(pointers.size&&(e.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType});
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
-    if(e.pointerId!==pointer?.id)return;
-    orbit((pointer.x-e.clientX)*.009,(e.clientY-pointer.y)*.009);
+    const pointer=pointers.get(e.pointerId);
+    if(!pointer)return;
+    const pinching=pointers.size===2;
+    const previous=pinching?pinchDistance():0;
+    if(!pinching)orbit((pointer.x-e.clientX)*.009,(e.clientY-pointer.y)*.009);
     pointer.x=e.clientX;pointer.y=e.clientY;
+    if(pinching){
+      const distance=pinchDistance();
+      if(previous>0&&distance>0)changeZoom(Math.log(previous/distance));
+    }
   });
-  canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
+  canvas.addEventListener('lostpointercapture',e=>pointers.delete(e.pointerId));
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
     changeZoom(e.deltaY*.001);
