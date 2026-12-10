@@ -1323,3 +1323,30 @@ button {
     border-top: 1px solid #ffffff10;
   }
 }
+
+@media (max-width: 600px) {
+  .bar-btn,
+  .acervo-filters button,
+  .rolo-meta button,
+  .orbita-node {
+    min-height: 44px;
+  }
+
+  .bar-nav .bar-btn {
+    width: 44px;
+  }
+
+  .estudio h1 {
+    font-size: clamp(1.7rem, 10vw, 2.6rem);
+  }
+
+  .orbita-ring {
+    width: min(420px, 100%);
+  }
+
+  .orbita-node {
+    z-index: 1;
+    transform: translate(-50%, -50%) rotate(var(--a))
+      translateY(calc(-1 * min(165px, 33vw))) rotate(calc(-1 * var(--a)));
+  }
+}

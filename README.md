@@ -27,6 +27,23 @@ Testes de prompt, projetos, limites, proporções e continuidade dos movimentos:
 node --test desenho-para-ia/core.test.js
 ```
 
+## AURALIS — A Arena dos Escolhidos
+
+Jogo 3D em terceira pessoa, com cinco classes, a Academia Auralis, uma arena
+de treino e a Vila de Pedrafria. O progresso fica salvo no navegador.
+O Three.js está incluído no projeto; não há dependências a instalar.
+
+```bash
+python -m http.server 8769 --bind 127.0.0.1
+```
+
+Abra [AURALIS](http://127.0.0.1:8769/auralis/). No computador, use **WASD** para
+mover, arraste para girar a câmera, clique ou **E** para interagir; **F**
+ataca, **Q** lança magia, **R** usa a suprema e **T** prepara a armadilha do
+Arqueiro. No celular, use o joystick, arraste o cenário e toque nos botões.
+
+Testes: `node --test auralis/core.test.mjs`.
+
 ## Prancha de pontos
 
 Editor de paths a partir de imagens, ampliado do HTML de referência: importe uma
