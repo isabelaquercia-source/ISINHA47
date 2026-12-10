@@ -4,6 +4,7 @@ import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
 const statNames=["Ataque","Defesa","Magia","Velocidade","Vida"];
+let memorySave;
 let selected=classes[0], saved=readSave(), saveBaseline=null;
 for (const cls of classes) {
   const card=document.createElement("button");
@@ -20,6 +21,7 @@ function updateSelection(){
 updateSelection();
 
 function readStoredSave(){
+  if(memorySave!==undefined) return memorySave;
   try { return localStorage.getItem(saveKey); }
   catch { return null; }
 }
@@ -33,7 +35,12 @@ function save(){
   }
   saved={classId:cls.id,name:player.name,x:avatar.g.position.x,z:avatar.g.position.z,yaw,learned:player.learned,forge:player.forge,coins:player.coins,stock:player.stock};
   const next=JSON.stringify(saved);
-  try { localStorage.setItem(saveKey,next); saveBaseline=next; } catch { /* browser storage unavailable */ }
+  if(memorySave!==undefined) memorySave=next;
+  else {
+    try { localStorage.setItem(saveKey,next); }
+    catch { memorySave=next; }
+  }
+  saveBaseline=next;
 }
 
 const scene=new T.Scene();
@@ -100,17 +107,30 @@ function start(data,baseline){
   cameraFollow(1); updateHud(); save();
 }
 if (renderer) {
-  $("start").addEventListener("submit",e=>{
-    e.preventDefault();
-    const name=$("name").value.trim();
-    if (!name) { $("name").focus(); return; }
+  const nameField=$("name");
+  const enter=()=>{
+    if(!nameField.reportValidity()) return;
+    const name=nameField.value.trim();
+    if(!name){nameField.focus();return;}
     const baseline=readStoredSave();
+    const data={...spawn,classId:selected.id,name};
     saved=fromSave(baseline);
-    if(saved && !window.confirm("Entrar em Auralis substituirá o progresso salvo de "+saved.name+". Deseja começar um novo jogo?")){
-      updateSelection();
-      return;
+    if(saved){
+      say("Começar um novo jogo?", "Entrar em Auralis substituirá o progresso salvo de "+saved.name+".",
+        "Substituir progresso",()=>{
+          if(readStoredSave()===baseline) start(data,baseline);
+          else {saved=readSave();updateSelection();}
+        },"Cancelar");
+      $("talk-close").focus();
+    } else start(data,baseline);
+  };
+  $("enter").onclick=enter;
+  $("start").addEventListener("submit",e=>{e.preventDefault();enter();});
+  nameField.addEventListener("keydown",e=>{
+    if(e.key==="Enter" && !e.isComposing){
+      e.preventDefault();
+      if(!e.repeat) enter();
     }
-    start({...spawn,classId:selected.id,name},baseline);
   });
   $("resume").onclick=()=>{
     const baseline=readStoredSave();
@@ -185,6 +205,9 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])
   padEl.addEventListener(event,e=>{if(e.pointerId===padId) resetPad();});
 $("act").onclick=interact; $("hit").onclick=attack; $("spell").onclick=cast; $("trap").onclick=layTrap; $("ult").onclick=ultimate;
 $("talk-close").onclick=()=>talk.close();
+talk.addEventListener("keydown",e=>{
+  if(!playing && e.key==="Enter" && e.repeat) e.preventDefault();
+});
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const here=()=>avatar.g.position;
@@ -193,9 +216,10 @@ function nearby(){
   const p=here();
   return locations.reduce((best,n)=>!(trial && n===trainerHome) && gap(p,n)<(best?gap(p,best):4.3)?n:best,null);
 }
-function say(title,text,label,doAction){
+function say(title,text,label,doAction,closeLabel="Fechar"){
   $("talk-title").textContent=title; $("talk-text").textContent=text;
   $("shop").hidden=true;
+  $("talk-close").textContent=closeLabel;
   const btn=$("talk-action");
   btn.hidden=!label; btn.textContent=label || "";
   btn.onclick=()=>{talk.close();doAction?.();};
