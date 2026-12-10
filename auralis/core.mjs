@@ -92,9 +92,10 @@ export function joystickVector(x,y){
   return {x:x*scale,y:y*scale};
 }
 
+export function furyBonus(hp,maxHp){return (1-Math.max(0,Math.min(hp,maxHp))/maxHp)*.65;}
+
 export function attackDamage(cls, player, now) {
-  const missing = 1 - Math.max(0,player.hp) / cls.hp;
-  return Math.round(cls.damage * (player.forge ? 1.2 : 1) * (cls.id === "barbaro" ? (1 + missing * .65) * (player.furyUntil > now ? 2 : 1) : 1));
+  return Math.round(cls.damage * (player.forge ? 1.2 : 1) * (cls.id === "barbaro" ? (1+furyBonus(player.hp,cls.hp)) * (player.furyUntil > now ? 2 : 1) : 1));
 }
 
 export function healingWard(targets, playerMaxHp, now){

@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -90,6 +90,7 @@ function start(data,baseline){
   $("avatar").textContent=cls.icon;
   $("avatar").style.setProperty("--accent",cls.accent);
   $("trap").hidden=cls.id!=="arqueiro";
+  $("fury").hidden=cls.id!=="barbaro";
   updateCoins();
   notice("Siga os losangos dourados para conversar.");
   cameraFollow(1); updateHud(); save();
@@ -617,6 +618,12 @@ function cameraClearance(origin,end){
 }
 function updateHud(){
   const p=here(), npc=nearby(), awake=hasMagic(cls,player), region=p.z<30?"Academia Auralis":p.z<56?"Estrada do Vale":"Vila de Pedrafria";
+  if(cls.id==="barbaro"){
+    const fury=$("fury"), remaining=Math.ceil((player.furyUntil || 0)-now);
+    const label=remaining>0?"Fúria Ancestral · "+remaining+" s · dano ×2":"Fúria · +"+Math.round(100*furyBonus(player.hp,cls.hp))+"% de dano com vida baixa";
+    if(fury.textContent!==label) fury.textContent=label;
+    fury.classList.toggle("active",remaining>0);
+  }
   $("location").textContent=region;
   const objective=$("objective"), won=!!player.wonTrial && p.z<30;
   const objectiveText=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":won?"✦ Vitória! Vida e mana restauradas · +15 moedas.":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
