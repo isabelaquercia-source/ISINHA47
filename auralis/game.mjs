@@ -54,6 +54,7 @@ if (renderer) run();
 const {walls,solids,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
+const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
 let cls,player,avatar,playing=false, yaw=0,pitch=.31,now=0,lastSave=0,lastFrame=0,lastHud=-1;
 let effects=[],enemies=[],ally=null,trial=null,drag=null,padId=null;
 const keys=new Set(), pad={x:0,y:0}, padEl=$("pad");
@@ -482,25 +483,39 @@ function movePlayer(dt){
 function cameraFollow(smooth){
   const p=here(), dx=-Math.sin(yaw), dz=Math.cos(yaw);
   const dist=7.5*Math.cos(pitch)+1.1;
-  targetCamera.set(p.x+dx*dist,1.95+Math.sin(pitch)*8.3,p.z+dz*dist);
-  const stop=cameraClearance(p,targetCamera);
-  if(stop<.52){
-    targetCamera.set(p.x+dx*1.55,6.5,p.z+dz*1.55);
-    if(cameraClearance(p,targetCamera)<1) targetCamera.set(p.x,6.5,p.z);
-    smooth=1;
-  } else if(stop<1){
-    targetCamera.set(T.MathUtils.lerp(p.x,targetCamera.x,stop),T.MathUtils.lerp(1.95,targetCamera.y,stop),T.MathUtils.lerp(p.z,targetCamera.z,stop));
-    smooth=1;
+  cameraFocus.set(p.x,2.25,p.z);
+  const farY=2.25+Math.sin(pitch)*7.7;
+  targetCamera.set(p.x+dx*dist,farY,p.z+dz*dist);
+  let stop=cameraClearance(cameraFocus,targetCamera);
+  if(stop*dist<2.6){
+    for(const shoulder of [1,-1]){
+      const offset=1.1*shoulder;
+      const x=dx*Math.cos(offset)-dz*Math.sin(offset), z=dz*Math.cos(offset)+dx*Math.sin(offset);
+      shoulderCamera.set(p.x+x*dist,farY,p.z+z*dist);
+      const clearance=cameraClearance(cameraFocus,shoulderCamera);
+      if(clearance*dist>=2.6 && clearance>stop){targetCamera.copy(shoulderCamera);stop=clearance;break;}
+    }
   }
+  targetCamera.lerp(cameraFocus,1-stop);
   camera.position.lerp(targetCamera,smooth);
-  camera.lookAt(p.x-dx*2.2,1.68,p.z-dz*2.2);
+  const visible=cameraClearance(cameraFocus,camera.position);
+  if(visible<1) camera.position.lerp(cameraFocus,1-visible);
+  const space=gap(p,camera.position);
+  avatar.rig.visible=space>1.15;
+  const lead=Math.min(2.2,space*.28);
+  camera.lookAt(p.x-dx*lead,1.68,p.z-dz*lead);
 }
-function cameraClearance(p,end){
-  for(let i=2;i<=20;i++){
-    const t=i/20;
-    const x=T.MathUtils.lerp(p.x,end.x,t), z=T.MathUtils.lerp(p.z,end.z,t), y=T.MathUtils.lerp(1.95,end.y,t);
-    if(solids.some(b=>y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.23 && Math.abs(z-b.z)<b.d/2+.23)){
-      return t-.075;
+function cameraClearance(origin,end){
+  const distance=origin.distanceTo(end);
+  const steps=Math.max(1,Math.ceil(distance/.25));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps, x=T.MathUtils.lerp(origin.x,end.x,t), z=T.MathUtils.lerp(origin.z,end.z,t), y=T.MathUtils.lerp(origin.y,end.y,t);
+    const overlaps=n=>Math.abs(x-n.x)<.66 && Math.abs(z-n.z)<.66 &&
+      Math.hypot(x-n.x,z-n.z)<.66 && gap(origin,n)>.66;
+    if(solids.some(b=>y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
+        (y<2.85 && (locations.some(n=>n!==trainerHome && overlaps(n)) ||
+          (trainer.g.visible && overlaps(trainer.g.position))))){
+      return Math.max(0,(i-1)/steps);
     }
   }
   return 1;
