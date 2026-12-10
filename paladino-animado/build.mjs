@@ -1,0 +1,18 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=p=>readFile(new URL(p,import.meta.url),'utf8');
+const safe=s=>JSON.stringify(s).replaceAll('<','\\u003c');
+const [template,core,three,fbx,fflate,nurbs,utils,model,app,license]=await Promise.all(['index.template.html','../auralis/vendor/three.core.min.js','../auralis/vendor/three.module.min.js','vendor/FBXLoader.js','vendor/fflate.module.js','vendor/NURBSCurve.js','vendor/NURBSUtils.js','model.js','app.js','../auralis/vendor/LICENSE'].map(read));
+const file=await readFile(new URL('assets/Zombie_Punching.fbx',import.meta.url));
+const bundle=`const url=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+const coreURL=url(${safe(core)});
+const threeURL=url(${safe(three)}.replaceAll('./three.core.min.js',coreURL));
+const T=await import(threeURL);
+const fflateURL=url(${safe(fflate)});
+const utilsURL=url(${safe(utils)}.replaceAll("from 'three'",'from '+JSON.stringify(threeURL)));
+const nurbsURL=url(${safe(nurbs)}.replaceAll("from 'three'",'from '+JSON.stringify(threeURL)).replaceAll('../curves/NURBSUtils.js',utilsURL));
+const loaderURL=url(${safe(fbx)}.replaceAll("from 'three'",'from '+JSON.stringify(threeURL)).replaceAll('../libs/fflate.module.js',fflateURL).replaceAll('../curves/NURBSCurve.js',nurbsURL));
+const {FBXLoader}=await import(loaderURL);
+const FBX_DATA=${safe(file.toString('base64'))};
+${model}\n${app}`;
+await writeFile(new URL('index.html',import.meta.url),template.replace('<!-- LICENSE -->',()=>`<!-- Three.js r180 — MIT License\n${license}-->`).replace('/* BUNDLED_APP */',()=>bundle));
+console.log('FBX animado offline gerado: paladino-animado/index.html');

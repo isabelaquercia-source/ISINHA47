@@ -1,5 +1,26 @@
 # ISINHA47
 
+## Seu paladino — Soco animado do Mixamo
+
+O FBX enviado, com textura, esqueleto e animação de soco em um HTML offline.
+Abra [`paladino-animado/index.html`](paladino-animado/index.html) no navegador
+para pausar, ver devagar, girar e comparar original/anime/cel-shading.
+[Fontes e testes](paladino-animado/README.md).
+
+## Seu paladino — Modelo enviado em 3D
+
+Visualizador offline dos dois GLBs enviados, com textura original, anime,
+cel-shading, giro, zoom, comparação e PNG. Abra [`paladino-3d/index.html`](paladino-3d/index.html)
+diretamente no navegador. [Fontes e testes](paladino-3d/README.md).
+
+## Ateliê de heróis — Catálogo do boneco
+
+Cinco classes 3D lado a lado, com proporção, rosto, detalhe e traço ajustáveis,
+onze acabamentos visuais, giro, zoom e exportação de imagem.
+Abra [`catalogo-boneco/index.html`](catalogo-boneco/index.html)
+diretamente no navegador: um único arquivo, offline, sem instalar dependências.
+Detalhes e testes em [`catalogo-boneco/README.md`](catalogo-boneco/README.md).
+
 ## Devin Studio
 
 Playground interativo em português com laboratório visual e exportação de HTML,
