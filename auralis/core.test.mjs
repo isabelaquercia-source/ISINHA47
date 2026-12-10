@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,extendWard} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,extendWard,magicTraining} from "./core.mjs";
+
+test("lição e desbloqueio do Arqueiro concordam sobre sua escola e suas flechas",()=>{
+  const {lesson,notice}=magicTraining(classes.find(c=>c.id==="arqueiro"));
+  for(const text of [lesson,notice]) assert.match(text,/Natureza e Precisão · flechas de fogo, gelo e luz/);
+  assert.match(lesson,/Tecla T .*armadilha.*desacelera.*furtividade/);
+  assert.doesNotMatch(magicTraining(classes.find(c=>c.id==="cavaleiro")).lesson,/Tecla T/);
+});
 
 test("defesas mais curtas não encerram antes da hora a proteção da placa",()=>{
   const [,plate]=shops.ferreiro;

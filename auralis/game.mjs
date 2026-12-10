@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus,extendWard} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus,extendWard,magicTraining,trapHint} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -90,6 +90,7 @@ function start(data,baseline){
   $("avatar").textContent=cls.icon;
   $("avatar").style.setProperty("--accent",cls.accent);
   $("trap").hidden=cls.id!=="arqueiro";
+  $("trap").title=cls.id==="arqueiro"?trapHint:"";
   $("fury").hidden=cls.id!=="barbaro";
   updateCoins();
   notice("Siga os losangos dourados para conversar.");
@@ -245,17 +246,17 @@ function interact(){
   const npc=nearby();
   if(!npc) { if(!trial) notice("Aproxime-se de um losango dourado para interagir."); return; }
   if(npc.id==="academia" && !hasMagic(cls,player)){
-    const school=cls.school || cls.spell.replace(" / "," e ");
-    say(npc.name,npc.text+" Sua vocação: "+school+".","Aprender magia",()=>{
+    const training=magicTraining(cls);
+    say(npc.name,npc.text+" "+training.lesson,"Aprender magia",()=>{
       player.learned=true; player.mana=cls.mana; pulse(here(),cls.accent,4,1.5);
-      notice("Magia aprendida · "+school+(cls.school?" · "+cls.spell:"")); save();
+      notice(training.notice); save();
     });
   } else if(npc.id==="treino"){
     say(npc.name,npc.text,"Começar desafio",beginTrial);
   } else if(shops[npc.id]){
     openShop(npc);
   } else {
-    say(npc.name,npc.text+(cls.innate?" Sua magia já está desperta.":" Sua magia já foi despertada."));
+    say(npc.name,npc.text+(cls.innate?" Sua magia já está desperta.":" Sua magia já foi despertada.")+(npc.id==="academia" && cls.id==="arqueiro"?" "+magicTraining(cls).lesson:""));
   }
 }
 function notice(text){$("notice").textContent=text; if(player) player.noticeUntil=now+3.6;}
@@ -649,7 +650,7 @@ function updateHud(){
     const btn=$(id),remain=Math.ceil((player.ready[id]||0)-now);
     btn.disabled=remain>0;
     btn.lastElementChild.textContent=remain>0?remain+" s":id==="ult"?(awake?"Suprema":"Bloqueada"):id==="spell"?"Magia":id==="trap"?"Armadilha":"Ataque";
-    btn.title=id==="ult"?cls.ultimate:id==="spell"?cls.spell:"";
+    if(id==="ult" || id==="spell") btn.title=id==="ult"?cls.ultimate:cls.spell;
   }
   drawMap(p);
 }

@@ -13,6 +13,12 @@ export const elements = {
   light:{name:"Luz",color:0xffdf97,damage:32},
 };
 export const rotations = {mago:["fire","ice","lightning"],arqueiro:["fire","ice","light"]};
+export const trapHint = "Tecla T ou botão Armadilha: arma uma armadilha que causa dano e desacelera inimigos, e deixa você em furtividade por 3 segundos.";
+export function magicTraining(cls){
+  const school=cls.school || cls.spell.replace(" / "," e ");
+  const magic=cls.id==="arqueiro"?school+" · flechas de "+rotations.arqueiro.map(id=>elements[id].name.toLowerCase()).join(", ").replace(/, ([^,]+)$/," e $1"):school;
+  return {lesson:"Sua vocação: "+magic+"."+(cls.id==="arqueiro"?" "+trapHint:""),notice:"Magia aprendida · "+magic};
+}
 export const locations = [
   {id:"academia", x:-9,z:7, name:"Mestra Íria · Academia", text:"Bem-vindo à Academia Auralis. Os círculos do pátio despertam a sua magia. Olhando para o castelo, a arena de treino fica à direita; pelo portão ao sul, a estrada leva à Vila de Pedrafria."},
   {id:"treino", x:9,z:13, name:"Sentinela Neral · Arena", text:"Treine nos alvos ou enfrente três ecos arcanos. Lutarei ao seu lado. A vitória repõe vida e mana; se cair, você volta para o pátio."},
