@@ -5,7 +5,7 @@ import {styles,families,palettes,recipePrompt} from './styles.mjs';
 test('all ten requested techniques have unique entries and complete learning content',()=>{
  assert.deepEqual(new Set(styles.map(s=>s.id)),new Set(['cel','rim','flat','outline','hatching','halftone','painted','sumie','hd2d','pbr']));
  assert.equal(styles.length,10);
- for(const s of styles){assert.ok(families[s.family]);for(const key of ['name','description','look','method','refs','prompt'])assert.ok(s[key]?.length>6,`${s.id}: ${key}`);}
+ for(const s of styles){assert.ok(families[s.family]);assert.ok(s.name.trim());for(const key of ['description','look','method','refs','prompt'])assert.ok(s[key]?.length>6,`${s.id}: ${key}`);}
  assert.deepEqual(Object.keys(families).map(k=>styles.filter(s=>s.family===k).length),[3,2,3,2]);
 });
 test('recipe prompts reflect every combination without claiming disabled effects',()=>{

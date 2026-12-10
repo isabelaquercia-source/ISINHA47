@@ -37,7 +37,7 @@ async function copy(text){
   if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(text);}catch{copyFallback(text);}}
   else copyFallback(text);
   toast('Prompt copiado. Agora é só criar.');
- }catch{toast('Não foi possível copier. Selecione o texto do prompt e copie manualmente.');}
+ }catch{toast('Não foi possível copiar. Selecione o texto do prompt e copie manualmente.');}
 }
 document.querySelector('#copy-recipe').addEventListener('click',()=>copy(recipePrompt(recipe)));
 
