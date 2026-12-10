@@ -201,7 +201,7 @@ export function makeWorld(scene) {
   const house=(x,z,c)=>{
     block(x,z,7,5.7,3.4,0xa5968d);
     roofs.push({x,z,w:7.83,d:6.6,minY:3.16,h:5.42});
-    for(const a of [-3.4,3.4]) for(const b of [-2.72,2.72]) mesh(terrain,"box",wood,x+a,1.78,z+b,.24,3.6,.26);
+    for(const a of [-3.42,3.42]) for(const b of [-2.77,2.77]) mesh(terrain,"box",wood,x+a,1.78,z+b,.30,3.6,.30);
     for(const a of [-1,1]){
       const roof=mesh(terrain,"box",c,x,4.2,z+a*1.59,7.83,.30,3.82); roof.rotation.x=a*.56;
       mesh(terrain,"box",wood,x,3.25,z+a*2.86,7.04,.23,.27);
