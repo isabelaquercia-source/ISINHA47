@@ -75,7 +75,7 @@ export function shopAction(player, cls, item, action, now){
   }
   player.hp+=life; player.mana+=mana;
   if(item.forge) player.forge=true;
-  if(item.ward) player.wardUntil=Math.max(player.wardUntil || 0,now+item.ward);
+  if(item.ward) extendWard(player,item.ward,now);
   player.stock[item.id]=owned-1;
   const restored=[life && "+"+Math.ceil(life)+" de vida",mana && "+"+Math.ceil(mana)+" de mana"].filter(Boolean).join(" · ");
   return {changed:true,message:item.name+" · "+(restored || item.desc)};
@@ -98,6 +98,10 @@ export function attackDamage(cls, player, now) {
   return Math.round(cls.damage * (player.forge ? 1.2 : 1) * (cls.id === "barbaro" ? (1+furyBonus(player.hp,cls.hp)) * (player.furyUntil > now ? 2 : 1) : 1));
 }
 
+export function extendWard(target, seconds, now){
+  target.wardUntil=Math.max(target.wardUntil || 0,now+seconds);
+}
+
 export function healingWard(targets, playerMaxHp, now){
   let healed=false;
   for(const target of targets){
@@ -106,7 +110,7 @@ export function healingWard(targets, playerMaxHp, now){
       target.hp=Math.min(maxHp,target.hp+35);
       healed=true;
     }
-    target.wardUntil=now+4;
+    extendWard(target,4,now);
   }
   return healed;
 }

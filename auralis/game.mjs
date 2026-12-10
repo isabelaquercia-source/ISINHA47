@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus,extendWard} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -381,7 +381,7 @@ function cast(){
     pulse(here(),0xffdb94,7,.8);
     notice((healed?"Luz curativa":"Vida cheia")+" · proteção por 4 segundos ("+cost+" de mana).");
   } else if(cls.id==="cavaleiro"){
-    for (const a of allies(here(),7)) a.wardUntil=now+5;
+    for (const a of allies(here(),7)) extendWard(a,5,now);
     area(here(),5,e=>hitEnemy(e,24)); pulse(here(),0xadcaff,7,.8);
     notice("Luz protetora · proteção por 5 segundos.");
   } else {
@@ -404,7 +404,7 @@ function ultimate(){
       area(center,8,t=>{hitEnemy(t,31); if(element.slow) t.slowUntil=now+element.slow;});
     }
   } else if(cls.id==="paladino"){
-    for(const a of allies(here(),10)){heal(a,65); a.wardUntil=now+8;}
+    for(const a of allies(here(),10)){heal(a,65); extendWard(a,8,now);}
     area(here(),10,t=>hitEnemy(t,81)); pulse(here(),0xffd57f,10,1.6);
     rain(here(),8,0xffe3a8,18,0,"crystal");
   } else if(cls.id==="cavaleiro"){

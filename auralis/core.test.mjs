@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,extendWard} from "./core.mjs";
+
+test("defesas mais curtas não encerram antes da hora a proteção da placa",()=>{
+  const [,plate]=shops.ferreiro;
+  const cls=classes[1], player={hp:cls.hp,mana:cls.mana,stock:{placa:1}};
+  assert.ok(shopAction(player,cls,plate,"use",10).changed);
+  healingWard([player],cls.hp,11);
+  extendWard(player,5,12);
+  extendWard(player,8,13);
+  assert.equal(player.wardUntil,25);
+  extendWard(player,5,24);
+  assert.equal(player.wardUntil,29);
+});
 
 test("compra, venda e consumo preservam saldo e ração quando a vida está cheia",()=>{
   const cls=classes[0], player={coins:startingCoins,stock:{},hp:cls.hp,mana:cls.mana};
