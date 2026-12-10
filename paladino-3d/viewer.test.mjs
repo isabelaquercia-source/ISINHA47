@@ -25,6 +25,13 @@ test('normalizar e trocar a pintura preserva geometria, UVs e imagem original',(
  model.style('anime',camera,0);assert.equal(mesh.userData.studies.outline.visible,false);
  for(const aspect of [.68,1.25,2]){const frame=model.frame(aspect);assert.ok(Number.isFinite(frame.distance)&&frame.distance>0);assert.equal(frame.target.y,1.58);assert.ok(frame.distance>3.2/(2*Math.tan(T.MathUtils.degToRad(16))));}
 });
+test('a geometria enviada sem NORMAL recebe normais válidas sem alterar sua forma',async()=>{
+ const b=await read('assets/paladino-geometria.glb'),jsonLength=b.readUInt32LE(12),d=JSON.parse(b.toString('utf8',20,20+jsonLength)),bin=28+jsonLength,p=d.meshes[0].primitives[0];
+ const readAccessor=(index,components)=>{const a=d.accessors[index],v=d.bufferViews[a.bufferView],start=bin+(v.byteOffset||0)+(a.byteOffset||0);return Array.from({length:a.count*components},(_,i)=>a.componentType===5126?b.readFloatLE(start+4*i):b.readUInt32LE(start+4*i));};
+ const positions=readAccessor(p.attributes.POSITION,3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(readAccessor(p.indices,1));
+ assert.equal(geo.attributes.normal,undefined);const root=new T.Group(),mesh=new T.Mesh(geo,new T.MeshStandardMaterial());root.add(mesh);prepare(T,root);
+ const n=geo.attributes.normal;assert.equal(n.count,positions.length/3);assert.ok(Array.from(n.array).every(Number.isFinite));let valid=0;for(let i=0;i<n.count;i++)if(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))>.99)valid++;assert.ok(valid/n.count>.99);assert.deepEqual(Array.from(geo.attributes.position.array),positions);
+});
 test('le HTML embarque bibliotecas, GLBs, licença e módulo sintaticamente válido',async()=>{
  const html=(await read('index.html')).toString();assert.ok(!html.includes('/* BUNDLED_APP */'));assert.ok(html.includes('Copyright 2010-2025 Three.js Authors'));assert.ok(!/<(?:script|link|img)[^>]+(?:src|href)=["']https?:/i.test(html));
  for(const name of ['paladino-texturizado.glb','paladino-geometria.glb'])assert.ok(html.includes((await read('assets/'+name)).toString('base64')));

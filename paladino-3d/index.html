@@ -54,6 +54,9 @@ function preparePaladin(T,root){
   const samples=[];let triangles=0;
   for(const m of meshes){
     const original=m.material,geo=m.geometry;
+    // These exports may contain POSITION only. ShaderMaterial cannot rely on
+    // GLTFLoader's flat-shaded standard-material fallback to supply normals.
+    if(!geo.attributes.normal)geo.computeVertexNormals();
     if(Array.isArray(original))throw new Error('Esperado um material por parte.');
     const base={map:original.map||null,color:original.color?.clone()||new T.Color('#c9d1db'),side:original.side};
     const unlit=new T.MeshBasicMaterial(base);
