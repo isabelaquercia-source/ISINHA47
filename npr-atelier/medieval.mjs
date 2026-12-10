@@ -85,5 +85,5 @@ export function createMedievalStudy(style,member){
   sun.intensity=state.dusk?1.0:3.5;sun.color.set(state.dusk?'#ffc48e':'#ffe6b5');moon.intensity=state.dusk?3.0:1.7;dustMaterial.opacity=state.dusk?.95:.5;
  }
  update({});let clock=0;
- return {scene,camera,root,angle:-.1,update,setLight(){},resize(aspect){camera.zoom=state.member==='party'?Math.min(1.14,aspect*.92):Math.min(1.28,aspect*1.35);},tick(delta){clock+=delta;members.forEach(m=>m.sprite.position.y=m.baseY+Math.sin(clock*1.8+m.index)*.012);dust.rotation.y=clock*.035;},dispose(){materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());shadowTexture.dispose();}};
+ return {scene,camera,root,angle:-.1,update,setLight(){},resize(aspect){camera.zoom=state.member==='party'?Math.min(1.14,aspect*.92):Math.min(1.28,aspect*1.35);},tick(delta,moving=true){if(!moving)return false;clock+=delta;members.forEach(m=>m.sprite.position.y=m.baseY+Math.sin(clock*1.8+m.index)*.012);dust.rotation.y=clock*.035;return true;},dispose(){materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());shadowTexture.dispose();}};
 }

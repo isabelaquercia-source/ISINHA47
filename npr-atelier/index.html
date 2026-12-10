@@ -20,11 +20,17 @@
     </section>
     <div class="intro-strip"><p><span>Não é filtro. É linguagem.</span> Paladino, arqueira, mago, bárbaro e cavaleiro. Cada cena, um herói.</p><a href="#vertentes">8 desenhos diferentes <span>↗</span></a></div>
     <section id="seu-paladino" class="uploaded-paladin section" aria-labelledby="uploaded-title">
-      <div class="section-heading"><div><p class="eyebrow">NOVO / O PERSONAGEM QUE VOCÊ ENVIOU</p><h2 id="uploaded-title">O seu paladino.<br><em>Agora em outro traço.</em></h2></div><p>Seu modelo 3D de verdade, com a textura preservada.<br>Gire, mude a luz e ligue cada técnica para comparar.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">NOVO / O PERSONAGEM QUE VOCÊ ENVIOU</p><h2 id="uploaded-title">O seu paladino.<br><em>Agora ganha vida.</em></h2></div><p>Seu modelo, sua textura e 70 animações de verdade.<br>Escolha um movimento e compare os estilos por cima.</p></div>
       <div class="uploaded-workspace">
         <div class="uploaded-model">
           <div class="uploaded-toolbar"><span><i></i> SEU GLB · RENDER AO VIVO</span><button id="paladin-reset">Restaurar ↺</button></div>
           <div class="stage paladin-stage" data-style="uploaded" role="img" aria-label="Modelo 3D do paladino enviado pela Isabela, com textura original, cel-shading, contorno e rim light. Arraste ou use as setas para girar." tabindex="0"></div>
+          <div class="paladin-animation-controls">
+            <label class="paladin-animation-picker" for="paladin-animation"><span id="paladin-animation-count">CARREGANDO ANIMAÇÕES</span><select id="paladin-animation" aria-describedby="paladin-animation-info"></select></label>
+            <div class="paladin-animation-actions"><button id="paladin-animation-play" aria-pressed="false">Ⅱ Pausar animação</button><label for="paladin-speed">Velocidade <select id="paladin-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label></div>
+            <div class="paladin-animation-presets" role="group" aria-label="Experimentar movimentos"><button data-paladin-animation="Sword Idle">Em guarda</button><button data-paladin-animation="Sword Light Combo">Combo de espada</button><button data-paladin-animation="Punch Jab">Soco</button><button data-paladin-animation="Sword Block">Defesa</button></div>
+            <p id="paladin-animation-info" aria-live="polite"></p><p class="paladin-animation-note">Prévia em loop, centralizada no pedestal. Os nomes das animações são os originais do arquivo.</p>
+          </div>
           <div class="uploaded-options" role="group" aria-label="Técnicas aplicadas ao seu paladino"><label><input id="paladin-cel" type="checkbox" checked> Cel-shading</label><label><input id="paladin-outline" type="checkbox" checked> Contorno preto</label><label><input id="paladin-rim" type="checkbox" checked> Rim light</label></div>
           <div class="uploaded-light"><label for="paladin-light">Direção da luz</label><input id="paladin-light" type="range" min="-160" max="160" value="-45"><button id="paladin-plain">Ver sem os efeitos</button></div>
           <p class="uploaded-hint">↔ Arraste para ver de todos os lados. A textura do arquivo continua presente; as técnicas são aplicadas sobre o modelo 3D.</p>

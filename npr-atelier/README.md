@@ -1,8 +1,10 @@
 # NPR Ateliê
 
 **Mais fácil:** baixe `catalogo-npr.html` e abra com dois cliques em um navegador
-moderno com WebGL. A versão autocontida inclui o Three.js e funciona sem internet
-ou servidor. Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
+moderno com WebGL2 e DecompressionStream (Chrome, Edge, Firefox ou Safari atuais).
+A versão autocontida inclui o Three.js e funciona sem internet ou servidor.
+Tem aproximadamente 34 MB, pois inclui também o personagem animado completo.
+Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
 
 Catálogo interativo em português com onze estudos originais de renderização:
 cel-shading, rim light, flat shading, outline/inverted hull, cross-hatching,
@@ -52,21 +54,33 @@ Os dois lados de cada comparação usam o mesmo personagem. O laboratório
 usa o mago, e o herói de abertura é o paladino. A versão anterior com a
 raposa foi substituída, conforme o pedido.
 
-## Seu paladino: GLB real e duas referências
+## Seu paladino: 70 animações e duas referências
 
-O arquivo `assets/paladin.glb` corresponde ao `tmpk1kphpp0.glb` enviado:
-foi escolhido por conter textura de cor e normal map incorporados, ao
-contrário do segundo GLB, sem materiais. O GLTFLoader oficial do Three.js
-r180 está em `vendor/` com sua licença MIT; somente o caminho do utilitário
-foi adaptado à pasta local. O script Godot enviado não é executado: o navegador
-aplica os shaders do catálogo ao próprio GLB, sem depender de Godot.
+`assets/paladin-animated.glb` é o arquivo `20261210_1107_hunyuan_collar.glb`
+enviado por Isabela, preservado byte a byte: 25 juntas, textura incorporada
+e 70 clips. Ele substitui o modelo estático anterior. O FBX separado não é
+necessário para reproduzir esses clips. O GLTFLoader e SkeletonUtils oficiais
+do Three.js r180 estão em `vendor/`, sob licença MIT. O modelo é clonado com
+o esqueleto independente para cada estudo; tanto o shader principal quanto
+o inverted hull deformam vértices e normais pelos mesmos ossos. Texturas de
+cor e normal map, quando presentes no material, continuam suportadas.
 
 O modelo substitui o paladino nas cenas 3D e nas comparações, mas não altera
 os oito desenhos 2D. A nova seção permite ligar cel-shading, inverted hull e
 rim light separadamente, mudar a luz, ver sem efeitos, restaurar e copiar o
-prompt. As duas imagens enviadas ficam ao lado. A textura original permanece
+prompt. O seletor lista os 70 nomes originais; há atalhos para guarda, combo,
+soco e defesa, pausa/reprodução e velocidades de 0,5× a 2×. A seleção controla
+todos os estudos do paladino, inclusive as comparações, sem recarregar o GLB.
+Os movimentos repetem em loop, com deslocamento horizontal dos quadris
+centralizado no pedestal; saltos e deslocamento vertical são mantidos.
+A câmera se afasta automaticamente conforme a altura máxima do clip inteiro,
+mantendo os ataques aéreos e o pedestal visíveis, inclusive em tela estreita.
+As duas imagens enviadas ficam ao lado. A textura original permanece
 presente, inclusive sua iluminação já pintada; os efeitos NPR são adicionais.
-O builder incorpora o GLB binário e as imagens ao HTML, sem arquivos externos.
+O builder comprime o GLB sem perdas com gzip e o incorpora uma única vez no
+HTML, fora dos módulos base64, evitando uma segunda codificação do binário.
+O navegador o descomprime em memória. Imagens e módulos também são incorporados;
+não há arquivos externos. Os scripts Godot e FBX não são executados no navegador.
 
 Da raiz do repositório, sem instalar dependências:
 
@@ -85,8 +99,9 @@ há fontes de sistema como fallback; o 3D não depende de CDN ou APIs.
 - Filtre por família e abra **Explorar** para comparar com iluminação contínua.
 - No laboratório, ligue/desligue cel-shading, outline e rim light; altere a
   paleta e a direção da luz; copie o prompt da sua combinação.
-- **Pausar rotação** controla todas as cenas. A preferência de movimento
-  reduzido do sistema inicia a página pausada.
+- **Pausar rotação** controla o giro de todas as cenas, independentemente das
+  animações. **Pausar animação** congela os ossos sem travar o arraste ou os efeitos.
+  A preferência de movimento reduzido inicia giro e animação pausados.
 
 Um único contexto WebGL alimenta canvases 2D; somente cenas visíveis são
 renderizadas, com resolução limitada. O HD-2D usa um sprite pixel art original
