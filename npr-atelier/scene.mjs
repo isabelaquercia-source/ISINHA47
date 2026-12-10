@@ -207,7 +207,7 @@ export class GalleryRenderer{
  render(time){if(!this.running)return;this.frame=requestAnimationFrame(t=>this.render(t));if(document.hidden){this.last=0;return;}const delta=this.last?Math.min((time-this.last)/1000,.05):0;this.last=time;
   for(const v of this.views.values()){
    if(!v.visible||v.el.closest('[hidden]')||(!v.el.getClientRects().length))continue;
-   if(v.study.tick?.(delta))v.dirty=true;
+   if(v.study.tick?.(delta,!this.paused&&!v.dragging))v.dirty=true;
    if(!this.paused&&!v.dragging){v.study.angle+=delta*.18;v.dirty=true;}
    if(!v.dirty||time-v.lastDraw<(v.style==='combo'||v.style==='lab'?40:80))continue;
    const rect=v.el.getBoundingClientRect();if(rect.width<1||rect.height<1)continue;
