@@ -42,7 +42,7 @@ scene.fog=new T.FogExp2(0xa596b6,.014);
 const camera=new T.PerspectiveCamera(57,1,.15,200);
 let renderer;
 try {
-  renderer=new T.WebGLRenderer({canvas,antialias:devicePixelRatio<1.6,powerPreference:"high-performance"});
+  renderer=new T.WebGLRenderer({canvas,powerPreference:"high-performance"});
 } catch {
   const message=document.createElement("p");
   message.setAttribute("role","alert");
