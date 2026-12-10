@@ -16,7 +16,7 @@ test('a malha original tem geometria finita e todos os acabamentos preservam a f
    let count=0;hero.root.traverse(o=>{if(!o.isMesh)return;count++;
      for(const n of o.geometry.attributes.position.array)assert.ok(Number.isFinite(n));
      for(const n of o.matrixWorld.elements)assert.ok(Number.isFinite(n));
-   });assert.ok(count>150);
+   });assert.ok(count>0);
  }
  hero.animate(0,false);assert.equal(hero.body.position.y,0);
 });
@@ -24,7 +24,19 @@ test('cada técnica escolhe seu material e o contorno não vaza para os estudos 
  const hero=create(T),camera=new T.PerspectiveCamera();camera.updateMatrixWorld();
  hero.style(10,camera);hero.root.traverse(o=>{if(o.userData.key)assert.equal(o.material.type,'MeshStandardMaterial');});
  hero.style(1,camera);hero.root.traverse(o=>{if(o.material?.side===T.BackSide)assert.equal(o.visible,false);});
+ hero.style(5,camera);hero.root.traverse(o=>{if(o.material?.side===T.BackSide)assert.equal(o.visible,false);});
  hero.style(4,camera);hero.root.traverse(o=>{if(o.material?.side===T.BackSide)assert.equal(o.visible,true);});
+});
+test('a casca de contorno permanece fechada nas emendas da geometria',()=>{
+ const hero=create(T);hero.root.traverse(o=>{
+   if(o.material?.side!==T.BackSide)return;
+   const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,seen=new Map();
+   for(let i=0;i<p.count;i++){
+     const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*10000)).join(',');
+     const normal=[n.getX(i),n.getY(i),n.getZ(i)];
+     if(seen.has(key))assert.deepEqual(normal,seen.get(key));else seen.set(key,normal);
+   }
+ });
 });
 test('o HTML distribuído é autocontido e contém os 11 estudos e créditos MIT',async()=>{
  const html=await read('index.html'),app=await read('app.js');

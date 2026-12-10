@@ -40,11 +40,11 @@ for(let i=0;i<8;i++){const m=new T.Mesh(new T.OctahedronGeometry(.018),new T.Mes
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=112;spriteCanvas.height=144;
 const spriteTexture=new T.CanvasTexture(spriteCanvas);spriteTexture.magFilter=T.NearestFilter;spriteTexture.minFilter=T.NearestFilter;spriteTexture.colorSpace=T.SRGBColorSpace;
 const sprite=new T.Mesh(new T.PlaneGeometry(2.7,3.47),new T.MeshBasicMaterial({map:spriteTexture,transparent:true,alphaTest:.1,side:T.DoubleSide}));sprite.position.y=1.65;sprite.visible=false;scene.add(sprite);
-let selected=0, yaw=.27, pitch=.10, zoom=1, auto=false, motion=!matchMedia('(prefers-reduced-motion: reduce)').matches, comparing=false, face=false, ready=false, width=1,height=1;
+let selected=0, yaw=.27, pitch=.10, zoom=1, auto=false, motion=!matchMedia('(prefers-reduced-motion: reduce)').matches, comparing=false, face=false, ready=false, width=1,height=1, generatingPreviews=false;
 const basePosition={yaw:.27,pitch:.10};
 function updateCamera(aspect=width/height){
  camera.aspect=aspect;const target=face?new T.Vector3(0,2.37,0):new T.Vector3(0,1.47,0);
- const dist=(face?3.1:6.8)/zoom;
+ const dist=(face?3.4:6.8)/zoom;
  camera.position.set(target.x+Math.sin(yaw)*dist*Math.cos(pitch),target.y+dist*Math.sin(pitch),target.z+Math.cos(yaw)*dist*Math.cos(pitch));camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function style(id){hero.root.visible=id!==9;sprite.visible=id===9;if(sprite.visible)sprite.quaternion.copy(camera.quaternion);hero.style(id===9?0:id,camera);}
@@ -56,7 +56,7 @@ function render(){
    renderer.setScissor(width/2,0,width/2,height);style(selected);renderer.render(scene,camera);renderer.setScissorTest(false);
  }else{style(selected);renderer.render(scene,camera);}
 }
-function resize(){width=viewport.clientWidth;height=viewport.clientHeight;renderer.setSize(width,height,false);if(ready)render();}
+function resize(){if(generatingPreviews)return;const css=getComputedStyle(viewport);width=viewport.clientWidth;height=viewport.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);renderer.setSize(width,height,false);if(ready)render();}
 new ResizeObserver(resize).observe(viewport);resize();
 const categoryNames={combo:'A combinação',light:'Luz e sombra',line:'O traço',surface:'A superfície',form:'A forma'};
 const cards=studies.map(s=>{
@@ -97,6 +97,7 @@ $('save-image').onclick=()=>{
 syncToggles();
 // One WebGL context renders the entire catalog, then returns to the live stage.
 async function makePreviews(){
+ generatingPreviews=true;
  renderer.setPixelRatio(1);renderer.setSize(520,400,false);width=520;height=400;updateCamera(1.3);hero.animate(0,false);
  // Render the original character into an actual low-resolution sprite.
  set.visible=false;motes.visible=false;style(0);renderer.setClearColor(0x000000,0);renderer.render(scene,camera);
@@ -106,7 +107,7 @@ async function makePreviews(){
    style(s.id);renderer.render(scene,camera);cards[s.id].querySelector('img').src=renderer.domElement.toDataURL('image/webp',.9);
    await new Promise(resolve=>setTimeout(resolve,0));
  }
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
+ generatingPreviews=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
 }
 await makePreviews();
 let previous=0,lastDraw=0;const clock=new T.Clock();

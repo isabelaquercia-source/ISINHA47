@@ -6,6 +6,15 @@
 <style>
 :root{--paper:#f5f2e9;--ink:#263a36;--muted:#65726a;--line:#d7dbcd;--orange:#c55432;--green:#315d4a;--serif:Georgia,'Times New Roman',serif}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}button,a,input,select{-webkit-tap-highlight-color:transparent}button,select{font:inherit;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:4px}button:disabled{cursor:wait;opacity:.5}a{color:inherit;text-decoration:none}.wrap{max-width:1392px;margin:auto;padding:0 48px}header{height:88px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.7px;font-size:19px}.brandmark{width:34px;height:34px;background:var(--green);color:var(--paper);display:grid;place-items:center;border-radius:50%;font-family:var(--serif);font-size:23px;font-style:italic}nav{display:flex;gap:28px;font-size:13px}nav a:hover{color:var(--orange)}.nav-note{font:11px/1.5 monospace;letter-spacing:.1em;color:var(--muted)}.intro{padding:50px 0 30px;display:flex;align-items:end;justify-content:space-between;gap:32px}.eyebrow{font:11px/1.5 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}h1{font:normal clamp(38px,4.5vw,66px)/1.04 var(--serif);letter-spacing:-2.4px;margin:13px 0 0}h1 em{color:var(--orange);font-weight:normal}.intro p{max-width:310px;margin:0 0 5px;color:var(--muted);font-size:14px;line-height:1.8}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 326px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#eeeee3}.viewport{position:relative;min-width:0;aspect-ratio:1.34;background:radial-gradient(ellipse at 50% 48%,#f7f4e6,#e5e8da);overflow:hidden}.viewport canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.viewport canvas:active{cursor:grabbing}.stage-label{position:absolute;top:24px;left:24px;z-index:1;pointer-events:none}.live{font:10px monospace;letter-spacing:.08em;display:flex;align-items:center;gap:7px;color:var(--green)}.live:before{content:'';width:6px;height:6px;background:#57845b;border-radius:50%}.stage-label h2{font:normal 25px var(--serif);margin:7px 0}.stage-bottom{position:absolute;bottom:20px;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.stage-help{color:#637568;font:11px monospace}.rounds{display:flex;gap:6px;pointer-events:auto}.iconbtn{border:1px solid #cbd1c0;background:#f5f2e9de;border-radius:50%;height:36px;width:36px;display:grid;place-items:center;font-size:18px}.iconbtn:hover{background:white}.side{padding:28px;background:#faf8f0;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:17px}.index-no{color:var(--orange);font:11px monospace;letter-spacing:.08em}.side h2{font:normal 33px/1.08 var(--serif);letter-spacing:-1px;margin:8px 0 10px}.side p{font-size:13px;color:var(--muted);margin:0;line-height:1.7}.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font:10px monospace;padding:5px 8px;background:#e8ecdf;border-radius:4px;color:var(--green)}.side-detail{border-top:1px solid var(--line);padding-top:16px}.detail-title{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}.side .reference{font-size:11px;line-height:1.6}.toggle-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin:9px 0}.switch{width:34px;height:20px;border:0;border-radius:12px;background:#b9c2b2;position:relative}.switch:after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#faf8f0;transition:transform .2s}.switch[aria-pressed=true]{background:var(--green)}.switch[aria-pressed=true]:after{transform:translateX(14px)}.primary{border:1px solid var(--green);background:var(--green);color:#fff9eb;border-radius:6px;font-size:12px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}.primary:hover{background:#234c3b}.secondary{border:1px solid var(--line);background:transparent;border-radius:6px;font-size:12px;padding:10px 14px}.secondary:hover{border-color:var(--green)}.side-actions{margin-top:auto;display:grid;gap:8px}.range-row{display:flex;align-items:center;gap:10px;font-size:11px}input[type=range]{accent-color:var(--green);width:100%}.compare-labels{position:absolute;top:102px;left:0;width:100%;display:none;justify-content:space-around;pointer-events:none;font:10px monospace;color:var(--green)}.compare-labels span{background:#faf8f0d9;padding:5px 8px;border-radius:4px}.viewport.comparing .compare-labels{display:flex}.viewport.comparing:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:#65726a44;pointer-events:none}.caption-strip{display:flex;justify-content:space-between;gap:20px;padding:15px 2px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}.caption-strip strong{font-weight:600;color:var(--ink)}.catalog{padding:50px 0 0;scroll-margin-top:20px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:24px}.section-head h2,.recipe h2{font:normal 34px var(--serif);letter-spacing:-1px;margin:6px 0}.section-head p{color:var(--muted);font-size:13px;margin:0}.filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:22px}.filter{padding:7px 13px;border:1px solid var(--line);border-radius:30px;background:transparent;font-size:11px}.filter[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 22px}.card{min-width:0;border:1px solid var(--line);border-radius:10px;background:#faf8f0;overflow:hidden;transition:transform .18s,border-color .18s;position:relative}.card:hover{transform:translateY(-4px);border-color:#8caa91}.card.selected{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}.card-image{width:100%;aspect-ratio:1.3;object-fit:cover;display:block;background:#e5e8da}.card-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none;color:#49604f;font:10px monospace}.card-body{padding:18px 19px 21px}.card h3{font:normal 24px var(--serif);margin:0 0 7px;letter-spacing:-.4px}.card p{font-size:12px;color:var(--muted);line-height:1.7;margin:0;min-height:42px}.card-footer{margin-top:15px;display:flex;justify-content:space-between;align-items:center}.card-cat{font:10px monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}.explore{font-size:11px;background:transparent;border:0;padding:4px 0;color:var(--green)}.explore:after{content:' ↗';margin-left:4px}.recipe{margin:50px 0 0;padding:32px 36px;border-radius:10px;background:#dfe6d6;display:grid;grid-template-columns:1fr 1fr;gap:35px;scroll-margin-top:30px}.recipe p{max-width:450px;color:#4b6252;font-size:13px;line-height:1.8;margin:12px 0 0}.recipe strong{font-weight:650}.formula{display:flex;flex-direction:column;justify-content:center;font:normal 24px/1.8 var(--serif);color:var(--green)}.formula span{border-bottom:1px solid #bfcdb5;display:flex;justify-content:space-between}.formula small{font:10px monospace;align-self:center;color:#617858}.foot{display:flex;justify-content:space-between;gap:30px;padding:28px 0 35px;font-size:10px;color:var(--muted)}.foot p{margin:0;max-width:650px;line-height:1.8}.loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#e8ebdd;z-index:3;color:var(--green);font:14px/2 var(--serif)}.loading small{font:11px monospace;color:var(--muted)}[hidden]{display:none!important}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:7px;font-size:12px;z-index:10}.error{padding:25px;max-width:520px}.error p{font:14px/1.8 system-ui}select{background:#f5f2e9;border:1px solid var(--line);border-radius:4px;padding:5px;font-size:11px;max-width:165px}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}.selected-dot{color:var(--green);font-size:10px}.access-note{font-size:11px;color:var(--muted)}
 @media(min-width:1500px){.viewport{aspect-ratio:1.48}}@media(max-width:1050px){.wrap{padding:0 28px}.workspace{grid-template-columns:minmax(0,1fr) 280px}.side{padding:22px}.viewport{aspect-ratio:auto;min-height:510px}.intro p{max-width:260px}.side h2{font-size:29px}.stage-help{max-width:170px}.grid{gap:18px}}@media(max-width:760px){.wrap{padding:0 19px}header{height:70px}.brand{font-size:16px}nav{gap:16px;font-size:11px}.nav-note{display:none}.intro{padding:32px 0 23px;display:block}.intro p{max-width:100%;margin-top:18px;font-size:13px}h1{font-size:45px;letter-spacing:-1.9px}.workspace{display:block}.viewport{min-height:0;height:470px;aspect-ratio:auto}.side{border-left:0;border-top:1px solid var(--line);padding:23px;gap:16px}.side h2{font-size:32px}.side-actions{grid-template-columns:1fr 1fr}.stage-label{top:20px;left:20px}.caption-strip{font-size:10px;gap:15px}.caption-strip span:last-child{text-align:right}.section-head{display:block}.section-head p{margin-top:7px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.card-body{padding:14px 13px}.card h3{font-size:22px}.card p{font-size:11px;min-height:60px}.card-top{left:12px;right:12px;font-size:9px}.card-cat{font-size:8px}.explore{font-size:10px}.recipe{padding:25px;grid-template-columns:1fr;gap:24px}.recipe h2{font-size:30px}.foot{display:block}.foot p+p{margin-top:13px}.stage-bottom{left:20px;right:20px}.stage-help{max-width:180px;font-size:10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}@media(max-width:400px){.viewport{height:420px}.grid{grid-template-columns:1fr}.card p{min-height:0}.side-actions{grid-template-columns:1fr}h1{font-size:40px}}
+/* Reserve real layout space above and below the WebGL scene. Labels must not
+   cover the character, even on a narrow screen or in the face preset. */
+.viewport{aspect-ratio:auto;height:640px;padding:85px 0 65px}
+.viewport canvas{height:100%}.stage-label{top:19px}.stage-bottom{bottom:17px}
+.compare-labels{top:87px}
+@media(min-width:1500px){.viewport{aspect-ratio:auto}}
+@media(max-width:1050px){.viewport{height:640px;min-height:0}}
+@media(max-width:760px){.viewport{height:580px;padding:92px 0 70px}.stage-label{top:18px;left:20px}.stage-label h2{font-size:23px}.stage-help{max-width:140px}.compare-labels{top:91px;font-size:8px}}
+@media(max-width:400px){.viewport{height:560px}}
 </style>
 </head>
 <body>
@@ -54,7 +63,20 @@ const T=await import(threeURL);
 // An original, code-built adventurer. No imported model or texture.
 function makeAdventurer(T) {
   const root = new T.Group(), body = new T.Group(); root.add(body);
-  const surfaces = [], outlines = [], physical = new Map(), shaders = new Map();
+  const surfaces = [], outlines = [], physical = new Map(), shaders = new Map(), hulls = new WeakMap();
+  // Extrusions duplicate vertices at bevel/face boundaries. Averaging the hull's
+  // normals at coincident positions keeps its expanded shell watertight.
+  function hullGeometry(geo){
+    if(hulls.has(geo))return hulls.get(geo);
+    const hull=geo.clone(),p=hull.attributes.position,n=hull.attributes.normal,sums=new Map(),keys=[];
+    for(let i=0;i<p.count;i++){
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*10000)).join(',');keys.push(key);
+      if(!sums.has(key))sums.set(key,new T.Vector3());sums.get(key).add(new T.Vector3(n.getX(i),n.getY(i),n.getZ(i)));
+    }
+    for(const v of sums.values())v.normalize();
+    for(let i=0;i<p.count;i++){const v=sums.get(keys[i]);n.setXYZ(i,v.x,v.y,v.z);}
+    hulls.set(geo,hull);return hull;
+  }
   const ink = new T.ShaderMaterial({side:T.BackSide, uniforms:{width:{value:.018}},
     vertexShader:`uniform float width; void main(){vec4 p=modelViewMatrix*vec4(position,1.); p.xyz+=normalize(normalMatrix*normal)*width;gl_Position=projectionMatrix*p;}`,
     fragmentShader:`void main(){gl_FragColor=vec4(.095,.105,.12,1.);}`});
@@ -100,12 +122,12 @@ function makeAdventurer(T) {
   }
   function mesh(parent,geo,color,pos=[0,0,0],scale=[1,1,1],metal=false,outline=true){
     const mat=material(color,metal), m=new T.Mesh(geo,mat.shader);m.position.set(...pos);m.scale.set(...scale);m.userData.key=mat.key;parent.add(m);surfaces.push(m);
-    if(outline){const o=new T.Mesh(geo,ink);m.add(o);outlines.push(o);}return m;
+    if(outline){const o=new T.Mesh(hullGeometry(geo),ink);m.add(o);outlines.push(o);}return m;
   }
   const sphere = new T.SphereGeometry(1,32,22), lowSphere=new T.IcosahedronGeometry(1,1);
   const ell=(p,c,x,y,z,sx,sy,sz,outline=true)=>mesh(p,sphere,c,[x,y,z],[sx,sy,sz],false,outline);
   function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
-  function tube(p,points,r,c){const curve=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));return mesh(p,new T.TubeGeometry(curve,24,r,7,false),c);}
+  function tube(p,points,r,c){const curve=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));return mesh(p,new T.TubeGeometry(curve,24,r,7,false),c,[0,0,0],[1,1,1],false,false);}
   function shape(p,points,depth,c,pos=[0,0,0]){
     const s=new T.Shape();s.moveTo(...points[0]);for(let i=1;i<points.length;i++)s.lineTo(...points[i]);s.closePath();
     const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.025});geo.translate(0,0,-depth/2);return mesh(p,geo,c,pos);
@@ -135,7 +157,7 @@ function makeAdventurer(T) {
   mesh(body,new T.BoxGeometry(.18,.14,.045),C.gold,[.03,1.22,.32],[1,1,1],true);
   mesh(body,new T.BoxGeometry(.1,.075,.05),C.dark,[.03,1.22,.35], [1,1,1],false,false);
   // Cross-body strap and a little satchel.
-  link(body,[-.27,1.82,.21],[.29,1.20,.31],.055,.055,C.brown);
+  link(body,[-.27,1.82,.36],[.29,1.20,.42],.055,.055,C.brown);
   const bag=group(body,-.48,1.12,-.05);ell(bag,C.brown,0,0,0,.20,.24,.16);
   ell(bag,C.gold,.01,.05,.15,.045,.05,.02,false);
   tube(bag,[[-.14,.11,.1],[0,.07,.17],[.14,.11,.1]],.026,C.gold);
@@ -208,7 +230,7 @@ function makeAdventurer(T) {
       if(mode===3 && !m.userData.flat){m.userData.smooth=m.geometry;m.userData.flat=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();m.userData.flat.computeVertexNormals();}
       m.geometry=mode===3?m.userData.flat:(m.userData.smooth||m.geometry);
     }
-    for(const o of outlines)o.visible=[0,4,5].includes(mode);
+    for(const o of outlines)o.visible=[0,4].includes(mode);
   }
   function animate(t,on){
     body.position.y=on?Math.sin(t*2)*.025:0;
@@ -261,11 +283,11 @@ for(let i=0;i<8;i++){const m=new T.Mesh(new T.OctahedronGeometry(.018),new T.Mes
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=112;spriteCanvas.height=144;
 const spriteTexture=new T.CanvasTexture(spriteCanvas);spriteTexture.magFilter=T.NearestFilter;spriteTexture.minFilter=T.NearestFilter;spriteTexture.colorSpace=T.SRGBColorSpace;
 const sprite=new T.Mesh(new T.PlaneGeometry(2.7,3.47),new T.MeshBasicMaterial({map:spriteTexture,transparent:true,alphaTest:.1,side:T.DoubleSide}));sprite.position.y=1.65;sprite.visible=false;scene.add(sprite);
-let selected=0, yaw=.27, pitch=.10, zoom=1, auto=false, motion=!matchMedia('(prefers-reduced-motion: reduce)').matches, comparing=false, face=false, ready=false, width=1,height=1;
+let selected=0, yaw=.27, pitch=.10, zoom=1, auto=false, motion=!matchMedia('(prefers-reduced-motion: reduce)').matches, comparing=false, face=false, ready=false, width=1,height=1, generatingPreviews=false;
 const basePosition={yaw:.27,pitch:.10};
 function updateCamera(aspect=width/height){
  camera.aspect=aspect;const target=face?new T.Vector3(0,2.37,0):new T.Vector3(0,1.47,0);
- const dist=(face?3.1:6.8)/zoom;
+ const dist=(face?3.4:6.8)/zoom;
  camera.position.set(target.x+Math.sin(yaw)*dist*Math.cos(pitch),target.y+dist*Math.sin(pitch),target.z+Math.cos(yaw)*dist*Math.cos(pitch));camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function style(id){hero.root.visible=id!==9;sprite.visible=id===9;if(sprite.visible)sprite.quaternion.copy(camera.quaternion);hero.style(id===9?0:id,camera);}
@@ -277,7 +299,7 @@ function render(){
    renderer.setScissor(width/2,0,width/2,height);style(selected);renderer.render(scene,camera);renderer.setScissorTest(false);
  }else{style(selected);renderer.render(scene,camera);}
 }
-function resize(){width=viewport.clientWidth;height=viewport.clientHeight;renderer.setSize(width,height,false);if(ready)render();}
+function resize(){if(generatingPreviews)return;const css=getComputedStyle(viewport);width=viewport.clientWidth;height=viewport.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);renderer.setSize(width,height,false);if(ready)render();}
 new ResizeObserver(resize).observe(viewport);resize();
 const categoryNames={combo:'A combinação',light:'Luz e sombra',line:'O traço',surface:'A superfície',form:'A forma'};
 const cards=studies.map(s=>{
@@ -318,6 +340,7 @@ $('save-image').onclick=()=>{
 syncToggles();
 // One WebGL context renders the entire catalog, then returns to the live stage.
 async function makePreviews(){
+ generatingPreviews=true;
  renderer.setPixelRatio(1);renderer.setSize(520,400,false);width=520;height=400;updateCamera(1.3);hero.animate(0,false);
  // Render the original character into an actual low-resolution sprite.
  set.visible=false;motes.visible=false;style(0);renderer.setClearColor(0x000000,0);renderer.render(scene,camera);
@@ -327,7 +350,7 @@ async function makePreviews(){
    style(s.id);renderer.render(scene,camera);cards[s.id].querySelector('img').src=renderer.domElement.toDataURL('image/webp',.9);
    await new Promise(resolve=>setTimeout(resolve,0));
  }
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
+ generatingPreviews=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
 }
 await makePreviews();
 let previous=0,lastDraw=0;const clock=new T.Clock();
@@ -342,7 +365,7 @@ requestAnimationFrame(loop);
 window.catalogDiagnostics=()=>({ready,selected,studies:studies.length,images:cards.filter(c=>c.querySelector('img').src.startsWith('data:image/')).length,webgl:renderer.capabilities.isWebGL2,compare:comparing});
 
 } catch(error) {
-console.error(error);const loading=document.getElementById('loading');loading.hidden=false;loading.innerHTML='<div class="error"><strong>Não foi possível abrir o 3D neste navegador.</strong><p>Este catálogo precisa de WebGL 2. Experimente uma versão recente do Chrome, Edge, Firefox ou Safari com aceleração gráfica ativada.</p></div>';document.querySelectorAll('button,select').forEach(b=>b.disabled=true);
+console.error(error);const loading=document.getElementById('loading');loading.hidden=false;loading.innerHTML='<div class="error"><strong>Não foi possível preparar o catálogo.</strong><p></p></div>';loading.querySelector('p').textContent=/webgl|context/i.test(error.message)?'Este catálogo precisa de WebGL 2. Experimente uma versão recente do Chrome, Edge, Firefox ou Safari com aceleração gráfica ativada.':'Baixe novamente o HTML completo e abra o arquivo em um navegador recente. Se o problema continuar, compartilhe a mensagem do console para verificarmos.';document.querySelectorAll('button,select').forEach(b=>b.disabled=true);
 }
 </script>
 </body></html>

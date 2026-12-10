@@ -1,7 +1,20 @@
 // An original, code-built adventurer. No imported model or texture.
 function makeAdventurer(T) {
   const root = new T.Group(), body = new T.Group(); root.add(body);
-  const surfaces = [], outlines = [], physical = new Map(), shaders = new Map();
+  const surfaces = [], outlines = [], physical = new Map(), shaders = new Map(), hulls = new WeakMap();
+  // Extrusions duplicate vertices at bevel/face boundaries. Averaging the hull's
+  // normals at coincident positions keeps its expanded shell watertight.
+  function hullGeometry(geo){
+    if(hulls.has(geo))return hulls.get(geo);
+    const hull=geo.clone(),p=hull.attributes.position,n=hull.attributes.normal,sums=new Map(),keys=[];
+    for(let i=0;i<p.count;i++){
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*10000)).join(',');keys.push(key);
+      if(!sums.has(key))sums.set(key,new T.Vector3());sums.get(key).add(new T.Vector3(n.getX(i),n.getY(i),n.getZ(i)));
+    }
+    for(const v of sums.values())v.normalize();
+    for(let i=0;i<p.count;i++){const v=sums.get(keys[i]);n.setXYZ(i,v.x,v.y,v.z);}
+    hulls.set(geo,hull);return hull;
+  }
   const ink = new T.ShaderMaterial({side:T.BackSide, uniforms:{width:{value:.018}},
     vertexShader:`uniform float width; void main(){vec4 p=modelViewMatrix*vec4(position,1.); p.xyz+=normalize(normalMatrix*normal)*width;gl_Position=projectionMatrix*p;}`,
     fragmentShader:`void main(){gl_FragColor=vec4(.095,.105,.12,1.);}`});
@@ -47,12 +60,12 @@ function makeAdventurer(T) {
   }
   function mesh(parent,geo,color,pos=[0,0,0],scale=[1,1,1],metal=false,outline=true){
     const mat=material(color,metal), m=new T.Mesh(geo,mat.shader);m.position.set(...pos);m.scale.set(...scale);m.userData.key=mat.key;parent.add(m);surfaces.push(m);
-    if(outline){const o=new T.Mesh(geo,ink);m.add(o);outlines.push(o);}return m;
+    if(outline){const o=new T.Mesh(hullGeometry(geo),ink);m.add(o);outlines.push(o);}return m;
   }
   const sphere = new T.SphereGeometry(1,32,22), lowSphere=new T.IcosahedronGeometry(1,1);
   const ell=(p,c,x,y,z,sx,sy,sz,outline=true)=>mesh(p,sphere,c,[x,y,z],[sx,sy,sz],false,outline);
   function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
-  function tube(p,points,r,c){const curve=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));return mesh(p,new T.TubeGeometry(curve,24,r,7,false),c);}
+  function tube(p,points,r,c){const curve=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));return mesh(p,new T.TubeGeometry(curve,24,r,7,false),c,[0,0,0],[1,1,1],false,false);}
   function shape(p,points,depth,c,pos=[0,0,0]){
     const s=new T.Shape();s.moveTo(...points[0]);for(let i=1;i<points.length;i++)s.lineTo(...points[i]);s.closePath();
     const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.025});geo.translate(0,0,-depth/2);return mesh(p,geo,c,pos);
@@ -82,7 +95,7 @@ function makeAdventurer(T) {
   mesh(body,new T.BoxGeometry(.18,.14,.045),C.gold,[.03,1.22,.32],[1,1,1],true);
   mesh(body,new T.BoxGeometry(.1,.075,.05),C.dark,[.03,1.22,.35], [1,1,1],false,false);
   // Cross-body strap and a little satchel.
-  link(body,[-.27,1.82,.21],[.29,1.20,.31],.055,.055,C.brown);
+  link(body,[-.27,1.82,.36],[.29,1.20,.42],.055,.055,C.brown);
   const bag=group(body,-.48,1.12,-.05);ell(bag,C.brown,0,0,0,.20,.24,.16);
   ell(bag,C.gold,.01,.05,.15,.045,.05,.02,false);
   tube(bag,[[-.14,.11,.1],[0,.07,.17],[.14,.11,.1]],.026,C.gold);
@@ -155,7 +168,7 @@ function makeAdventurer(T) {
       if(mode===3 && !m.userData.flat){m.userData.smooth=m.geometry;m.userData.flat=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();m.userData.flat.computeVertexNormals();}
       m.geometry=mode===3?m.userData.flat:(m.userData.smooth||m.geometry);
     }
-    for(const o of outlines)o.visible=[0,4,5].includes(mode);
+    for(const o of outlines)o.visible=[0,4].includes(mode);
   }
   function animate(t,on){
     body.position.y=on?Math.sin(t*2)*.025:0;
