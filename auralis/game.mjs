@@ -312,6 +312,11 @@ function cast(){
     notice("Aprenda magia com Mestra Íria na Academia.");
     return;
   }
+  const healTargets=cls.id==="paladino" ? allies(here(),7) : [];
+  if(healTargets.length && healTargets.every(a=>a.hp>=(a.maxHp||cls.hp))){
+    notice("Vida cheia");
+    return;
+  }
   if(!ready("spell",18,1.2)) return;
   if(rotations[cls.id]){
     const cycle=rotations[cls.id], e=target(cls.range+3), element=elements[cycle[player.element++%cycle.length]];
@@ -325,7 +330,7 @@ function cast(){
     }
     notice(element.name+" · Próxima: "+elements[cycle[player.element%cycle.length]].name);
   } else if(cls.id==="paladino"){
-    for (const a of allies(here(),7)) {heal(a,35); a.wardUntil=now+4;}
+    for (const a of healTargets) {heal(a,35); a.wardUntil=now+4;}
     pulse(here(),0xffdb94,7,.8); notice("Luz curativa · proteção por 4 segundos.");
   } else if(cls.id==="cavaleiro"){
     for (const a of allies(here(),7)) a.wardUntil=now+5;
