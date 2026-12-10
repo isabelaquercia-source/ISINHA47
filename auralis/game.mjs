@@ -649,8 +649,9 @@ function updateHud(){
   for(const id of ["hit","spell","trap","ult"]){
     const btn=$(id),remain=Math.ceil((player.ready[id]||0)-now);
     btn.disabled=remain>0;
-    btn.lastElementChild.textContent=remain>0?remain+" s":id==="ult"?(awake?"Suprema":"Bloqueada"):id==="spell"?"Magia":id==="trap"?"Armadilha":"Ataque";
-    if(id==="ult" || id==="spell") btn.title=id==="ult"?cls.ultimate:cls.spell;
+    const magic=id==="ult" || id==="spell";
+    btn.lastElementChild.textContent=magic&&!awake?"Bloqueada":remain>0?remain+" s":id==="ult"?"Suprema":id==="spell"?"Magia":id==="trap"?"Armadilha":"Ataque";
+    if(magic) btn.title=awake?(id==="ult"?cls.ultimate:cls.spell):"Aprenda magia com Mestra Íria na Academia.";
   }
   drawMap(p);
 }
