@@ -200,13 +200,14 @@ export function makeWorld(scene) {
     const x=(random()-.5)*150,z=i<10?-38-random()*23:94+random()*25;
     mesh(terrain,"spire",i%2?0x777486:0x6c7183,x,1,z,10+random()*29,6+random()*21,10+random()*19);
   }
-  const candles=[];
-  for(const [x,z] of [[-7,1],[-4,3],[-6,9],[5,9],[4,3],[7,-6],[-7,-6],[-4,15],[4,15],[5,21],[-5,21],[-4,33],[4,38],[-4,44],[4,49],[-4,55]]){
+  const candles=[], candlePositions=[[-7,1],[-4,3],[-6,9],[5,9],[4,3],[7,-6],[-7,-6],[-4,15],[4,15],[5,21],[-5,21],[-4,33],[4,38],[-4,44],[4,49],[-4,55]];
+  for(const [x,z] of candlePositions){
     const base=1.5+random()*1.5, candle=group(terrain,x,base,z);
     mesh(candle,"pillar",0xf1ddb3,0,0,0,.13,.52,.13);
     mesh(candle,"orb",0xffc47f,0,.37,0,.22,.30,.22,true);
     candles.push({candle,base,phase:random()*6.3});
   }
+  addCandleGlow(scene,candlePositions);
 
   const house=(x,z,c)=>{
     block(x,z,7,5.7,3.4,0xa5968d);
@@ -251,6 +252,25 @@ export function makeWorld(scene) {
   }
   batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g,...gardenCanopies.map(c=>c.foliage)]));
   return {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks};
+}
+
+function addCandleGlow(scene,positions){
+  const size=32, pixels=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
+    const offset=4*(y*size+x), distance=Math.hypot(x+.5-size/2,y+.5-size/2)/(size/2);
+    pixels.fill(255,offset,offset+3);
+    pixels[offset+3]=Math.round(105*Math.max(0,1-distance)**2);
+  }
+  const map=new T.DataTexture(pixels,size,size);
+  map.magFilter=map.minFilter=T.LinearFilter;
+  map.needsUpdate=true;
+  const geometry=new T.PlaneGeometry(6,6).rotateX(-Math.PI/2);
+  const glow=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({
+    map,color:0xffad5e,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+  }),positions.length);
+  const transform=new T.Matrix4();
+  positions.forEach(([x,z],i)=>glow.setMatrixAt(i,transform.makeTranslation(x,.052,z)));
+  scene.add(glow);
 }
 
 function batchStatic(terrain,scene,dynamic) {
