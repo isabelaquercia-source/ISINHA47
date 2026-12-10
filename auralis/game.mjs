@@ -189,9 +189,10 @@ function interact(){
   const npc=nearby();
   if(!npc) { notice("Aproxime-se de um losango dourado para interagir."); return; }
   if(npc.id==="academia" && !hasMagic(cls,player)){
-    say(npc.name,npc.text+" Sua vocação: "+({"cavaleiro":"Luz e Proteção","arqueiro":"Natureza e Precisão","barbaro":"Fogo e Fúria"})[cls.id]+".","Aprender magia",()=>{
+    const school=cls.school || cls.spell.replace(" / "," e ");
+    say(npc.name,npc.text+" Sua vocação: "+school+".","Aprender magia",()=>{
       player.learned=true; player.mana=cls.mana; pulse(here(),cls.accent,4,1.5);
-      notice("Magia aprendida · "+cls.spell); save();
+      notice("Magia aprendida · "+school+(cls.school?" · "+cls.spell:"")); save();
     });
   } else if(npc.id==="treino"){
     say(npc.name,npc.text,trial?"Reiniciar desafio":"Começar desafio",beginTrial);
