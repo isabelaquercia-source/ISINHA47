@@ -534,9 +534,14 @@ function updateTrial(dt){
   }
 }
 
+function insideTrunk(trunk,x,z,padding){
+  const extent=trunk.radius+padding;
+  return Math.abs(x-trunk.x)<extent && Math.abs(z-trunk.z)<extent;
+}
 function blocked(x,z,from) {
   if(x<bounds.minX || x>bounds.maxX || z<bounds.minZ || z>bounds.maxZ) return true;
   if(solids.some(b=>Math.abs(b.x-x)<b.w/2+.38 && Math.abs(b.z-z)<b.d/2+.38)) return true;
+  if(treeTrunks.some(n=>insideTrunk(n,x,z,.38) && (!from || Math.hypot(x-n.x,z-n.z)<gap(from,n)))) return true;
   return locations.some(n=>{
     if(n===trainerHome && trial) return false;
     const next=Math.hypot(n.x-x,n.z-z);
@@ -611,7 +616,7 @@ function cameraClearance(origin,end){
       Math.hypot(x-n.x,z-n.z)<.66 && gap(origin,n)>.66;
     if(solids.some(b=>y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
         roofs.some(b=>y+.64*(1-t)>=b.minY-.12 && y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
-        treeTrunks.some(n=>y<n.h+.24 && Math.abs(x-n.x)<n.radius+.34 && Math.abs(z-n.z)<n.radius+.34) ||
+        treeTrunks.some(n=>y<n.h+.24 && insideTrunk(n,x,z,.34) && !insideTrunk(n,origin.x,origin.z,.34)) ||
         (y<2.85 && (locations.some(n=>n!==trainerHome && overlaps(n)) ||
           (trainer.g.visible && overlaps(trainer.g.position))))){
       return Math.max(0,(i-1)/steps);
