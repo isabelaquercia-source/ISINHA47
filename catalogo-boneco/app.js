@@ -14,13 +14,23 @@ const studies = [
 const $=id=>document.getElementById(id), viewport=$('viewport');
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=T.SRGBColorSpace;
-renderer.setClearColor(0xe8ebde,0);renderer.domElement.setAttribute('aria-label','Personagem 3D Lio. Arraste para girar ou use as setas do teclado.');renderer.domElement.tabIndex=0;
+renderer.setClearColor(0xe8ebde,0);renderer.domElement.setAttribute('aria-label','Personagem 3D. Arraste para girar ou use as setas do teclado.');renderer.domElement.tabIndex=0;
 viewport.insertBefore(renderer.domElement,viewport.firstChild);
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,80);
 scene.add(new T.HemisphereLight(0xfff2ce,0x607864,2.3));
 const sun=new T.DirectionalLight(0xffedcc,3.4);sun.position.set(-3,6,6);scene.add(sun);
 const fill=new T.DirectionalLight(0xb4e5db,2);fill.position.set(3,3,-4);scene.add(fill);
-const hero=makeAdventurer(T);scene.add(hero.root);
+const classDefinitions=[
+ {id:'mago',name:'Mago',subtitle:'Chapéu, túnica e cajado',title:'Mago · guardião das runas'},
+ {id:'barbaro',name:'Bárbaro',subtitle:'Ombros largos, pele e machado',title:'Bárbaro · força da montanha'},
+ {id:'paladino',name:'Paladino',subtitle:'Armadura clara e escudo sagrado',title:'Paladino · luz da aurora'},
+ {id:'arqueiro',name:'Arqueiro',subtitle:'Capa, arco e aljava',title:'Arqueiro · voz da floresta'},
+ {id:'cavaleiro',name:'Cavaleiro',subtitle:'Elmo, espada e escudo de aço',title:'Cavaleiro · guarda de ferro'}
+];
+const cast=new Map(classDefinitions.map(c=>[c.id,makeAdventurer(T,{classId:c.id})]));
+let selectedClass='cavaleiro',designState={proportion:3,face:'anime',detail:1,stroke:1},lineupFinish=0;
+for(const model of cast.values())model.setDesign(designState);
+let hero=cast.get(selectedClass);scene.add(hero.root);
 const set=new T.Group();scene.add(set);
 function prop(geo,color,x,y,z,scale=[1,1,1]){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.88}));m.position.set(x,y,z);m.scale.set(...scale);set.add(m);return m;}
 const platform=prop(new T.CylinderGeometry(1.07,1.12,.17,64),'#d4d7bc',0,-.075,0);
@@ -49,6 +59,7 @@ function updateCamera(aspect=width/height){
 }
 function style(id){hero.root.visible=id!==9;sprite.visible=id===9;if(sprite.visible)sprite.quaternion.copy(camera.quaternion);hero.style(id===9?0:id,camera);}
 function render(){
+ if(generatingPreviews)return;
  updateCamera();renderer.setScissorTest(false);renderer.setViewport(0,0,width,height);renderer.clear();
  if(comparing){
    renderer.setScissorTest(true);
@@ -61,7 +72,7 @@ new ResizeObserver(resize).observe(viewport);resize();
 const categoryNames={combo:'A combinação',light:'Luz e sombra',line:'O traço',surface:'A superfície',form:'A forma'};
 const cards=studies.map(s=>{
  const card=document.createElement('article');card.className='card'+(s.id===0?' selected':'');card.dataset.category=s.category;
- card.innerHTML=`<div class="card-top"><span>${String(s.id+1).padStart(2,'0')} / ESTUDO</span><span>${s.id===0?'NOSSA APOSTA':''}</span></div><img class="card-image" alt="Lio no acabamento ${s.title}" width="520" height="400"><div class="card-body"><h3>${s.title}</h3><p>${s.description}</p><div class="card-footer"><span class="card-cat">${categoryNames[s.category]}</span><button class="explore" aria-label="Explorar ${s.title}">Explorar</button></div></div>`;
+ card.innerHTML=`<div class="card-top"><span>${String(s.id+1).padStart(2,'0')} / ESTUDO</span><span>${s.id===0?'NOSSA APOSTA':''}</span></div><img class="card-image" alt="Personagem no acabamento ${s.title}" width="520" height="400"><div class="card-body"><h3>${s.title}</h3><p>${s.description}</p><div class="card-footer"><span class="card-cat">${categoryNames[s.category]}</span><button class="explore" aria-label="Explorar ${s.title}">Explorar</button></div></div>`;
  card.querySelector('button').onclick=()=>select(s.id,true);$('gallery').append(card);return card;
 });
 function select(id,scroll=false){
@@ -92,27 +103,77 @@ let toastTimer;
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3500);}
 $('save-image').onclick=()=>{
  render();const canvas=document.createElement('canvas');canvas.width=renderer.domElement.width;canvas.height=renderer.domElement.height;const ctx=canvas.getContext('2d');ctx.fillStyle='#e8ebde';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderer.domElement,0,0);
- const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=`lio-${studies[selected].title.toLowerCase().replaceAll(/[^a-z0-9]+/g,'-')}.png`;a.click();toast('Imagem preparada. Se o visualizador bloquear o download, abra o HTML baixado no navegador.');
+ const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=`${selectedClass}-${studies[selected].title.toLowerCase().replaceAll(/[^a-z0-9]+/g,'-')}.png`;a.click();toast('Imagem preparada. Se o visualizador bloquear o download, abra o HTML baixado no navegador.');
 };
 syncToggles();
 // One WebGL context renders the entire catalog, then returns to the live stage.
 async function makePreviews(){
  generatingPreviews=true;
+ const savedYaw=yaw,savedPitch=pitch,savedZoom=zoom,savedFace=face;
+ yaw=.27;pitch=.10;zoom=1;face=false;
  renderer.setPixelRatio(1);renderer.setSize(520,400,false);width=520;height=400;updateCamera(1.3);hero.animate(0,false);
  // Render the original character into an actual low-resolution sprite.
  set.visible=false;motes.visible=false;style(0);renderer.setClearColor(0x000000,0);renderer.render(scene,camera);
  const sc=spriteCanvas.getContext('2d');sc.imageSmoothingEnabled=false;sc.clearRect(0,0,112,144);sc.drawImage(renderer.domElement,105,0,310,400,0,0,112,144);spriteTexture.needsUpdate=true;
  set.visible=true;motes.visible=true;renderer.setClearColor(0xe8ebde,1);
  for(const s of studies){
-   style(s.id);renderer.render(scene,camera);cards[s.id].querySelector('img').src=renderer.domElement.toDataURL('image/webp',.9);
+   style(s.id);renderer.render(scene,camera);const img=cards[s.id].querySelector('img');img.src=renderer.domElement.toDataURL('image/webp',.9);img.alt=`${classDefinitions.find(c=>c.id===selectedClass).name} no acabamento ${s.title}`;
    await new Promise(resolve=>setTimeout(resolve,0));
  }
+ yaw=savedYaw;pitch=savedPitch;zoom=savedZoom;face=savedFace;
  generatingPreviews=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0xe8ebde,0);ready=true;resize();$('loading').hidden=true;
 }
-await makePreviews();
+const lineupScene=new T.Scene();lineupScene.add(new T.HemisphereLight(0xfff2ce,0x607864,2.3));lineupScene.add(sun.clone(),fill.clone(),set.clone(true));
+const lineupCamera=new T.PerspectiveCamera(32,300/390,.1,80);lineupCamera.position.set(1.1,2.13,7.2);lineupCamera.lookAt(0,1.48,0);lineupCamera.updateMatrixWorld();
+const classCards=classDefinitions.map(c=>{
+ const card=document.createElement('article');card.className='class-card'+(c.id===selectedClass?' active':'');
+ card.innerHTML=`<img alt="${c.name}: ${c.subtitle}" width="300" height="390"><div class="class-meta"><h3>${c.name}</h3><p>${c.subtitle}</p><button class="class-focus" aria-label="Explorar classe ${c.name}">Explorar em 3D ↗</button></div>`;
+ const choose=()=>{selectedClass=c.id;classCards.forEach((el,i)=>el.classList.toggle('active',classDefinitions[i].id===c.id));refreshStudio();};
+ card.querySelector('button').onclick=choose;card.querySelector('img').onclick=choose;$('class-lineup').append(card);return card;
+});
+function renderLineup(){
+ renderer.setPixelRatio(1);renderer.setScissorTest(false);renderer.setViewport(0,0,300,390);renderer.setSize(300,390,false);renderer.setClearColor(0xe8ebde,1);
+ for(let i=0;i<classDefinitions.length;i++){
+   const model=cast.get(classDefinitions[i].id);lineupScene.add(model.root);model.animate(0,false);model.style(lineupFinish,lineupCamera);renderer.render(lineupScene,lineupCamera);
+   classCards[i].querySelector('img').src=renderer.domElement.toDataURL('image/webp',.94);lineupScene.remove(model.root);
+ }
+ scene.add(hero.root);
+}
+let studioBusy=false,studioQueued=false;
+async function refreshStudio(){
+ if(studioBusy){studioQueued=true;return;}
+ studioBusy=true;$('classes').classList.add('studio-busy');$('studio-status').textContent='Redesenhando a equipe…';$('save-lineup').disabled=true;$('save-image').disabled=true;$('loading').hidden=false;
+ try{
+  do{
+   studioQueued=false;
+   designState={proportion:Number($('proportion').value),face:$('face-design').value,detail:Number($('detail-design').value),stroke:Number($('stroke-design').value)};
+   lineupFinish=Number($('finish-design').value);
+   for(const model of cast.values())model.setDesign(designState);
+   scene.remove(hero.root);hero=cast.get(selectedClass);scene.add(hero.root);
+   $('hero-name').textContent=classDefinitions.find(c=>c.id===selectedClass).title;
+   renderLineup();await makePreviews();
+  }while(studioQueued);
+  $('studio-status').textContent=`${designState.proportion.toLocaleString('pt-BR')} cabeças · ${$('face-design').selectedOptions[0].textContent} · ${$('detail-design').selectedOptions[0].textContent}`;
+ }catch(error){console.error(error);$('studio-status').textContent='Não foi possível redesenhar. Reabra o HTML e tente novamente.';}
+ finally{studioBusy=false;$('classes').classList.remove('studio-busy');$('save-lineup').disabled=false;$('save-image').disabled=false;$('loading').hidden=true;}
+}
+const designPresets={chibi:{proportion:2,face:'sweet',detail:0,stroke:1,finish:0},adventure:{proportion:3,face:'anime',detail:1,stroke:1,finish:0},hero:{proportion:4,face:'resolute',detail:2,stroke:1,finish:0},epic:{proportion:5,face:'resolute',detail:2,stroke:2,finish:0}};
+function syncProportion(){$('proportion-value').textContent=Number($('proportion').value).toLocaleString('pt-BR',{minimumFractionDigits:1})+' cabeças';}
+function applyPreset(name){const p=designPresets[name];$('proportion').value=p.proportion;$('face-design').value=p.face;$('detail-design').value=p.detail;$('stroke-design').value=p.stroke;$('finish-design').value=p.finish;syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===name)));select(0);refreshStudio();}
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
+let designTimer;
+for(const id of ['proportion','face-design','detail-design','stroke-design','finish-design'])$(id).addEventListener('input',()=>{syncProportion();document.querySelectorAll('.preset').forEach(b=>b.setAttribute('aria-pressed','false'));if(id==='finish-design')select(Number($('finish-design').value));clearTimeout(designTimer);designTimer=setTimeout(refreshStudio,150);});
+$('reset-design').onclick=()=>applyPreset('adventure');
+$('save-lineup').onclick=async()=>{
+ await Promise.all(classCards.map(c=>c.querySelector('img').decode()));
+ const c=document.createElement('canvas');c.width=1500;c.height=500;const ctx=c.getContext('2d');ctx.fillStyle='#f5f2e9';ctx.fillRect(0,0,1500,500);ctx.fillStyle='#263a36';ctx.font='22px Georgia';ctx.fillText(`Ateliê de heróis · ${designState.proportion} cabeças · ${$('face-design').selectedOptions[0].textContent}`,24,36);
+ classCards.forEach((card,i)=>{ctx.drawImage(card.querySelector('img'),i*300,54,300,390);ctx.fillStyle='#263a36';ctx.font='22px Georgia';ctx.fillText(classDefinitions[i].name,i*300+20,477);});
+ const a=document.createElement('a');a.download='equipe-cinco-classes.png';a.href=c.toDataURL('image/png');a.click();toast('Imagem da equipe preparada.');
+};
+await refreshStudio();
 let lastDraw=0;const clock=new T.Clock();
 function loop(now){requestAnimationFrame(loop);
- if(document.hidden || now-lastDraw<40)return;
+ if(document.hidden || generatingPreviews || now-lastDraw<40)return;
  const dt=Math.min((now-lastDraw)/1000,.1);lastDraw=now;
  const rect=viewport.getBoundingClientRect();if(rect.bottom<0||rect.top>innerHeight)return;
  if(auto)yaw+=dt*.23;hero.animate(clock.getElapsedTime(),motion);if(motion)motes.rotation.y+=dt*.025;
@@ -120,4 +181,4 @@ function loop(now){requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 // Exposed read-only diagnostics for the offline smoke test.
-window.catalogDiagnostics=()=>({ready,selected,studies:studies.length,images:cards.filter(c=>c.querySelector('img').src.startsWith('data:image/')).length,webgl:renderer.capabilities.isWebGL2,compare:comparing});
+window.catalogDiagnostics=()=>({ready,selected,selectedClass,design:designState,busy:studioBusy,classes:cast.size,studies:studies.length,images:cards.filter(c=>c.querySelector('img').src.startsWith('data:image/')).length,webgl:renderer.capabilities.isWebGL2,compare:comparing});

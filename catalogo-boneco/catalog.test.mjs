@@ -53,11 +53,23 @@ test('o HTML distribuído é autocontido e contém os 11 estudos e créditos MIT
 test('o giro acumula o tempo dos frames descartados em telas de 60 e 120 Hz',async()=>{
  const app=await read('app.js'),loop=app.match(/function loop\(now\)\{[\s\S]*?\n\}/)[0];
  const simulate=hz=>{
-   const ctx={requestAnimationFrame:()=>{},document:{hidden:false},viewport:{getBoundingClientRect:()=>({top:0,bottom:100})},innerHeight:800,hero:{animate:()=>{}},clock:{getElapsedTime:()=>0},motes:{rotation:{y:0}},render:()=>{}};
+   const ctx={generatingPreviews:false,requestAnimationFrame:()=>{},document:{hidden:false},viewport:{getBoundingClientRect:()=>({top:0,bottom:100})},innerHeight:800,hero:{animate:()=>{}},clock:{getElapsedTime:()=>0},motes:{rotation:{y:0}},render:()=>{}};
    runInNewContext('let lastDraw=0,auto=true,yaw=0,motion=false;'+loop+';this.tick=loop;this.angle=()=>yaw;',ctx);
    for(let i=0;i<=hz*4;i++)ctx.tick(i*1000/hz);
    return ctx.angle();
  };
  assert.ok(Math.abs(simulate(60)-simulate(120))<.012);
  assert.ok(simulate(120)>.89);
+});
+test('cinco classes preservam volume finito ao variar proporção, rosto, detalhe e traço',()=>{
+ for(const classId of ['mago','barbaro','paladino','arqueiro','cavaleiro']){
+   const hero=create(T,{classId});
+   for(const proportion of [2,3,4,5])for(const face of ['sweet','anime','resolute']){
+     hero.setDesign({proportion,face,detail:proportion%3,stroke:proportion%3});
+     const box=new T.Box3().setFromObject(hero.root),size=box.getSize(new T.Vector3());
+     assert.ok(Math.abs(size.y-3.25)<.001,`${classId}: ${size.y}`);
+     assert.ok(Number.isFinite(size.x)&&size.x>0&&size.x<5);
+     assert.equal(hero.design.face,face);
+   }
+ }
 });

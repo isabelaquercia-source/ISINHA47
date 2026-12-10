@@ -1,7 +1,12 @@
 # Ateliê de heróis
 
-Catálogo em português de um personagem 3D original, modelado inteiramente em
-código. Onze estudos com o mesmo boneco: combinação anime, cel-shading, rim
+Catálogo em português de cinco personagens 3D originais, modelados inteiramente
+em código: mago, bárbaro, paladino, arqueiro e cavaleiro. A equipe aparece lado
+a lado, com equipamentos, silhuetas e paletas próprios. Controles de proporção
+(2 a 5 cabeças), três rostos, três níveis de detalhe e três espessuras de traço,
+além de quatro direções prontas, mudam os modelos, não apenas as cores.
+
+Onze estudos no boneco escolhido: combinação anime, cel-shading, rim
 light, flat shading, outline, hatching, halftone, textura pintada, painterly /
 sumi-e, HD-2D e stylized PBR.
 
@@ -18,6 +23,8 @@ nesse caso, abra o arquivo baixado no navegador.
 - Explore os cartões e filtros; compare cada estudo com a iluminação suave.
 - Alterne corpo inteiro / rosto, movimento e giro automático.
 - Salve a imagem atual em PNG (inclui a comparação, quando ativa).
+- Salve a equipe inteira em PNG ou escolha uma classe para explorar em 3D.
+- No celular, deslize horizontalmente a equipe, sem alargar a página.
 
 ## Desenvolvimento
 
