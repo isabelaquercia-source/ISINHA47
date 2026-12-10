@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172e27">
+<title>Lino Ponta-de-Folha · NPR Ateliê</title>
+<style>
+:root{color-scheme:dark;--bg:#172e27;--panel:#233d32;--ink:#ffefd0;--soft:#c6d1b5;--lime:#d5e989;--edge:#526456}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#325344,transparent 65%),var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+.shell{max-width:1336px;margin:auto;padding:24px clamp(16px,4vw,48px) 30px}
+.top,.panel-head,.panel-foot,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top{border-bottom:1px solid var(--edge);padding-bottom:13px}
+.tag{font-size:.68rem;letter-spacing:.16em;font-weight:800;text-transform:uppercase;color:var(--lime);margin:0}
+a{color:var(--lime);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+.top a{font-size:.78rem}
+.intro{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px;padding:18px 0 19px}
+.intro h1{font:700 clamp(2.25rem,5vw,4.25rem)/.98 Georgia,serif;margin:0;letter-spacing:-.055em}
+.intro h1 span{color:var(--lime)}
+.intro p{max-width:36ch;margin:0 0 2px;color:var(--soft);font-size:.88rem}
+.workspace{display:grid;grid-template-columns:minmax(0,1.47fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:16px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.panel-head,.panel-foot{padding:10px 14px}
+.panel h2{margin:0;font-size:1rem;letter-spacing:-.02em}
+.stage,.concept{position:relative;min-height:430px;height:clamp(430px,59vh,660px)}
+.stage{background:radial-gradient(ellipse at 50% 45%,#769780 2%,#456b59 51%,#244436 100%);touch-action:none;overflow:hidden}
+.stage canvas{width:100%;height:100%;display:block;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.views{position:absolute;left:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap}
+.views button{background:#21362c;color:var(--ink);font-size:.69rem;padding:5px 9px}
+.views [aria-pressed=true]{background:var(--lime);color:var(--bg)}
+.help{position:absolute;bottom:8px;left:10px;right:10px;margin:0;text-align:center;font-size:.68rem;color:#fff4d9;text-shadow:0 1px 3px #172e27;pointer-events:none}
+#fallback{margin:36% 16px 0;text-align:center;color:#fff2c7}
+.concept{background:#faf0d8;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+.concept img{display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+.panel-foot{flex:1;border-top:1px solid var(--edge);font-size:.76rem;min-height:59px}
+.panel-foot a{font-weight:700}
+.buttons{justify-content:flex-start;gap:7px}
+button{font:700 .81rem/1.3 system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--edge);padding:8px 11px;border-radius:7px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--lime)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid #ffcb59;outline-offset:3px}
+.primary{background:var(--lime);color:var(--bg);border-color:var(--lime)}
+#status{margin:0;color:var(--soft)}
+.caption{font-size:.75rem;color:var(--soft);margin:14px 0 0}
+@media(max-width:750px){.intro,.workspace{grid-template-columns:1fr}.intro{align-items:start;gap:8px}.stage{height:490px}.concept{height:auto;min-height:0}.concept img{height:auto}}
+@media(max-width:400px){.stage{height:440px}.shell{padding-top:14px}}
+</style>
+<!--IMPORTS-->
+</head>
+<body>
+<main class="shell">
+  <div class="top"><p class="tag">NPR Ateliê / Oficina de personagens</p><a href="./catalogo-npr.html">← Catálogo NPR</a></div>
+  <header class="intro">
+    <h1>Lino <span>Ponta-de-Folha</span></h1>
+    <p>Um arqueiro original inspirado no clima de aventura de <i>Dragon Quest Heroes II</i>. Do desenho em cores à escultura 3D.</p>
+  </header>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="viewer-title">
+      <header class="panel-head"><h2 id="viewer-title">Personagem 3D</h2><p class="tag">01 / Escultura</p></header>
+      <div id="stage" class="stage" tabindex="0" aria-label="Visualizador 3D. Use as setas para girar.">
+        <div class="views" aria-label="Ângulo da câmera" role="group">
+          <button data-view="front" aria-pressed="false">Frente</button>
+          <button data-view="quarter" aria-pressed="true">¾</button>
+          <button data-view="side" aria-pressed="false">Lado</button>
+        </div>
+        <p class="help">Arraste ou use as setas para girar · Role para aproximar</p>
+        <p id="fallback" hidden role="alert">O 3D não iniciou. Verifique se o WebGL está habilitado no navegador.</p>
+      </div>
+      <footer class="panel-foot">
+        <div class="buttons"><button id="shoot" class="primary" disabled>Atirar flecha</button><button id="export" disabled>Exportar GLB ↓</button></div>
+        <p id="status" role="status">Carregando o personagem…</p>
+      </footer>
+    </section>
+    <section class="panel" aria-labelledby="concept-title">
+      <header class="panel-head"><h2 id="concept-title">Arte conceitual</h2><p class="tag">02 / Prancha</p></header>
+      <div class="concept"><img src="CONCEPT_SVG" alt="Lino de frente, com cabelo espetado, túnica verde, lenço coral, botas de couro e arco dourado."></div>
+      <footer class="panel-foot"><span>Ilustração em cores</span><div class="buttons"><a href="CONCEPT_PNG" download="lino-conceito.png">Baixar PNG ↓</a><a href="CONCEPT_SVG" download="lino-conceito.svg">SVG ↓</a></div></footer>
+    </section>
+  </div>
+  <p class="caption">Prévia com sombras em faixas, contorno e luz de recorte. O GLB contém a escultura em cores; o acabamento NPR e a animação ficam no visualizador.</p>
+</main>
+<!--VIEWER-->
+</body>
+</html>

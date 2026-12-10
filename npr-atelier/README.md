@@ -6,9 +6,24 @@ A versão autocontida inclui o Three.js e funciona sem internet ou servidor.
 Tem aproximadamente 34 MB, pois inclui também o personagem animado completo.
 Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
 
+Para que os links entre o catálogo e o Arqueiro 3D funcionem sem internet,
+baixe [`catalogo-npr.html`](catalogo-npr.html) e [`arqueiro.html`](arqueiro.html)
+e salve os dois arquivos na mesma pasta.
+
 Catálogo interativo em português com onze estudos originais de renderização:
 cel-shading, rim light, flat shading, outline/inverted hull, cross-hatching,
 halftone, hand-painted, painterly/sumi-e, HD-2D, 2.5D ilustrado e stylized PBR.
+
+## Oficina de personagens: Lino Ponta-de-Folha
+
+Abra [Arqueiro 3D](arqueiro.html) com dois cliques, sem servidor nem internet.
+A prancha original está disponível em [SVG](assets/arqueiro-conceito.svg) e
+[PNG](assets/arqueiro-conceito.png). No visualizador, gire e aproxime a câmera,
+teste **Atirar flecha** e use **Exportar GLB** para baixar a escultura em cores.
+O acabamento NPR e a animação do visualizador não são incluídos no GLB.
+
+Regenere o HTML com `node npr-atelier/build-arqueiro.mjs`. O arquivo incorpora
+a arte e o Three.js r180, inclusive o GLTFExporter oficial sob licença MIT.
 
 ## Heróis medievais, sem pixel art
 
@@ -99,4 +114,4 @@ como aproximações; não usam capturas dos jogos. O GLB do paladino e as duas
 referências são os arquivos enviados pela usuária, não modelos gerados aqui.
 
 Validação de dados, prompts e HTML offline:
-`node --test npr-atelier/styles.test.mjs npr-atelier/standalone.test.mjs`.
+`node --test npr-atelier/*.test.mjs`.
