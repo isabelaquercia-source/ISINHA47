@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations} from "./core.mjs";
+import {classes,spawn,bounds,fromSave,hasMagic,attackDamage,strike,rotations,inTrialCourt} from "./core.mjs";
+
+test("o portão para a estrada e o exterior do pátio ficam fora do desafio",()=>{
+  assert.equal(inTrialCourt(spawn),true);
+  assert.equal(inTrialCourt({x:0,z:25}),true);
+  for(const p of [{x:0,z:25.1},{x:18,z:6},{x:-18,z:6},{x:0,z:-11}]) assert.equal(inTrialCourt(p),false);
+});
 
 test("cinco classes e apenas Mago e Paladino começam com magia",()=>{
   assert.deepEqual(classes.map(c=>c.name),["Mago","Paladino","Cavaleiro","Arqueiro","Bárbaro"]);

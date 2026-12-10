@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike} from "./core.mjs";
+import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt} from "./core.mjs";
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
@@ -239,8 +239,9 @@ function heal(target,amount){target.hp=Math.min(target.maxHp||cls.hp,target.hp+a
 function allies(center,r){
   return [player,...(ally && ally.hp>0 && gap(center,pos(ally))<=r?[ally]:[])];
 }
+function canHit(e){return e.hp>0 && (e.dummy || inTrialCourt(here()));}
 function hitEnemy(e,amount){
-  if(!e || e.hp<=0) return;
+  if(!e || !canHit(e)) return;
   e.hp=Math.max(0,e.hp-amount);
   e.marker.scale.x=Math.max(.01,e.hp/e.maxHp)*1.1;
   if(e.hp===0){
@@ -248,11 +249,11 @@ function hitEnemy(e,amount){
     spark(pos(e),0xf9bd8c);
   }
 }
-function area(center,r,fn){ for(const e of enemies) if(e.hp>0 && gap(center,pos(e))<=r) fn(e); }
+function area(center,r,fn){ for(const e of enemies) if(canHit(e) && gap(center,pos(e))<=r) fn(e); }
 function target(range){
   let nearest=null,min=Infinity;
   for(const e of enemies){
-    if(e.hp<=0) continue;
+    if(!canHit(e)) continue;
     const p=pos(e), d=gap(here(),p);
     if(d>range) continue;
     const dx=p.x-here().x,dz=p.z-here().z;
@@ -291,7 +292,7 @@ function layTrap(){
   const trap=here().clone(), range=awakened?3.5:2.6;
   pulse(trap,0xa9ddb9,range,8);
   effects.at(-1).contact=()=>{
-    const e=enemies.find(t=>t.hp>0 && gap(pos(t),trap)<range);
+    const e=enemies.find(t=>canHit(t) && gap(pos(t),trap)<range);
     if(!e) return false;
     hitEnemy(e,awakened?44:33); e.slowUntil=now+(awakened?6:4);
     pulse(trap,0xa9ddb9,range,.38);
@@ -395,12 +396,13 @@ function spark(p,color){rain(p,1.3,color,6,0,"crystal");}
 function updateTrial(dt){
   dummies();
   const p=here();
+  if(trial && !inTrialCourt(p)) return;
   for(const e of enemies){
     if(e.hp<=0){
       if(e.dummy && now-e.down>3){e.hp=e.maxHp;e.marker.scale.x=1.1;e.model.g.visible=true;}
       continue;
     }
-    if(e.dummy || p.z>25) continue;
+    if(e.dummy) continue;
     const a=ally && ally.hp>0 && gap(pos(e),pos(ally))+.8<gap(pos(e),p)?ally:player;
     const dest=a===player?p:pos(a), d=gap(pos(e),dest);
     if(d>34) continue;
@@ -424,7 +426,7 @@ function updateTrial(dt){
     if(e){
       const d=gap(pos(ally),pos(e)), a=Math.atan2(pos(e).x-pos(ally).x,pos(e).z-pos(ally).z);
       ally.model.g.rotation.y=a;
-      if(d>2.5 && p.z<=25) movePoint(pos(ally),Math.sin(a)*dt*3.1,Math.cos(a)*dt*3.1);
+      if(d>2.5) movePoint(pos(ally),Math.sin(a)*dt*3.1,Math.cos(a)*dt*3.1);
       else if(d<=2.5 && ally.ready<=now){ally.ready=now+1.3;hitEnemy(e,13);pulse(pos(ally),0xa6dfc4,2.4,.24);}
     }
   } else if(ally) ally.model.g.visible=false;
