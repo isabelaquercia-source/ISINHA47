@@ -1,5 +1,18 @@
 # ISINHA47
 
+## Devin Studio
+
+Playground interativo em português com laboratório visual e exportação de HTML,
+missões guiadas, radar de 17 ferramentas e construtor de prompts.
+
+```bash
+cd devin-studio
+npm start
+```
+
+Abra http://localhost:5173. Sem instalação de dependências. Detalhes e testes em
+[`devin-studio/README.md`](devin-studio/README.md).
+
 ## AURALIS — A Arena dos Escolhidos
 
 Jogo 3D em terceira pessoa, com cinco classes, a Academia Auralis, uma arena
