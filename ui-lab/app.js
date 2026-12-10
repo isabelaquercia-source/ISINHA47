@@ -212,7 +212,7 @@ function renderJogo() {
             class="target"
             id="target"
             ${state.running ? "" : "disabled"}
-            style="left:${state.target.x}%; top:${state.target.y}%"
+            style="${targetStyle()}"
             aria-label="alvo"
           ></button>
         </div>
@@ -309,6 +309,11 @@ function render() {
     : "No final você me diz: salvador ou quase?";
 }
 
+function targetStyle() {
+  const { x, y } = state.target;
+  return `left:calc((100% - 52px) * ${x / 100}); top:calc((100% - 52px) * ${y / 100})`;
+}
+
 function scramble() {
   state.target = {
     x: 8 + Math.random() * 75,
@@ -399,8 +404,7 @@ function wireOnce() {
       const stats = stage.querySelectorAll(".hud b");
       if (stats[0]) stats[0].textContent = String(state.score);
       if (target) {
-        target.style.left = `${state.target.x}%`;
-        target.style.top = `${state.target.y}%`;
+        target.style.cssText = targetStyle();
       }
       return;
     }

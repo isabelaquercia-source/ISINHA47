@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11131d"><meta name="description" content="Um playground para explorar ideias, criar interfaces e descobrir novos jeitos de trabalhar com Devin.">
+  <title>Devin Studio — da ideia ao possível</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%2311131d'/%3E%3Cpath d='M11 11h10a9 9 0 010 18H11V11zm7 6v6h3a3 3 0 000-6h-3' fill='%23c6f177'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#inicio" aria-label="Devin Studio, início"><span class="brand-icon">d<span>↗</span></span><span>devin<span class="brand-light">studio</span></span></a>
+    <div class="workspace"><span class="workspace-icon">I</span><div>Espaço da Isabela<small>Seu laboratório de possibilidades</small></div><span class="live-dot"></span></div>
+    <span class="nav-label">EXPLORE</span>
+    <nav aria-label="Navegação principal">
+      <a href="#inicio" data-nav="inicio"><span data-icon="grid"></span>Visão geral<span class="nav-key">01</span></a>
+      <a href="#laboratorio" data-nav="laboratorio"><span data-icon="sparkles"></span>Laboratório visual<span class="nav-key">02</span></a>
+      <a href="#missoes" data-nav="missoes"><span data-icon="rocket"></span>Missões<span class="tag small">3</span></a>
+      <a href="#comparador" data-nav="comparador"><span data-icon="sliders"></span>Radar de ferramentas</a>
+      <a href="#prompts" data-nav="prompts"><span data-icon="terminal"></span>Construtor de prompts</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="progress-card"><span class="eyebrow">SUA EXPLORAÇÃO</span><div><strong id="progress-count">0 de 4</strong><span>experiências</span></div><div class="progress-track"><i id="progress-bar"></i></div><p>O próximo passo começa com curiosidade.</p></div><button class="theme-toggle" id="theme-toggle"><span data-icon="moon"></span><span>Alternar aparência</span><kbd>◐</kbd></button><div class="profile"><span class="avatar">IS</span><div>Isabela<small>Modo exploradora</small></div><span class="profile-spark">✧</span></div></div>
+  </aside>
+  <div class="app-shell"><header class="topbar"><button id="menu-toggle" class="icon-button mobile-only" aria-label="Abrir menu" aria-expanded="false"><span data-icon="menu"></span></button><div class="breadcrumb">Seu espaço <span>/</span> <strong id="breadcrumb">Visão geral</strong></div><button class="search-button" id="search-open"><span data-icon="search"></span><span>O que vamos criar?</span><kbd>Ctrl K</kbd></button><div class="top-status"><span class="live-dot"></span>Playground interativo</div><span class="avatar small-avatar">IS</span></header>
+    <main id="main" tabindex="-1"></main>
+    <footer>Feito para explorar. Construído com Devin.<span>Ideias pequenas. Possibilidades enormes. <span class="footer-star">✳</span></span></footer>
+  </div>
+  <dialog id="modal"><div id="modal-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body></html>
