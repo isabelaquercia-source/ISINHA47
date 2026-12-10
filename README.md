@@ -1,5 +1,12 @@
 # ISINHA47
 
+## Ateliê de heróis — Catálogo do boneco
+
+O mesmo personagem 3D original em onze acabamentos visuais, com giro, zoom,
+comparação e exportação de imagem. Abra [`catalogo-boneco/index.html`](catalogo-boneco/index.html)
+diretamente no navegador: um único arquivo, offline, sem instalar dependências.
+Detalhes e testes em [`catalogo-boneco/README.md`](catalogo-boneco/README.md).
+
 ## Devin Studio
 
 Playground interativo em português com laboratório visual e exportação de HTML,

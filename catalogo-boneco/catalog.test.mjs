@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {spawnSync} from 'node:child_process';
+import * as T from '../auralis/vendor/three.module.min.js';
+const read=name=>readFile(new URL(name,import.meta.url),'utf8');
+const source=await read('character.js');
+const create=runInNewContext(source+';makeAdventurer');
+test('a malha original tem geometria finita e todos os acabamentos preservam a forma',()=>{
+ const hero=create(T),camera=new T.PerspectiveCamera();camera.position.set(1,3,7);camera.lookAt(0,1.5,0);camera.updateMatrixWorld();
+ const bounds=new T.Box3().setFromObject(hero.root),size=bounds.getSize(new T.Vector3());
+ assert.ok(size.y>3 && size.y<4);assert.ok(size.x>1 && size.x<3);
+ for(const mode of [0,1,2,3,4,5,6,7,8,9,10,11]){
+   hero.style(mode,camera);hero.animate(2,true);hero.root.updateMatrixWorld(true);
+   let count=0;hero.root.traverse(o=>{if(!o.isMesh)return;count++;
+     for(const n of o.geometry.attributes.position.array)assert.ok(Number.isFinite(n));
+     for(const n of o.matrixWorld.elements)assert.ok(Number.isFinite(n));
+   });assert.ok(count>150);
+ }
+ hero.animate(0,false);assert.equal(hero.body.position.y,0);
+});
+test('cada técnica escolhe seu material e o contorno não vaza para os estudos isolados',()=>{
+ const hero=create(T),camera=new T.PerspectiveCamera();camera.updateMatrixWorld();
+ hero.style(10,camera);hero.root.traverse(o=>{if(o.userData.key)assert.equal(o.material.type,'MeshStandardMaterial');});
+ hero.style(1,camera);hero.root.traverse(o=>{if(o.material?.side===T.BackSide)assert.equal(o.visible,false);});
+ hero.style(4,camera);hero.root.traverse(o=>{if(o.material?.side===T.BackSide)assert.equal(o.visible,true);});
+});
+test('o HTML distribuído é autocontido e contém os 11 estudos e créditos MIT',async()=>{
+ const html=await read('index.html'),app=await read('app.js');
+ assert.ok(html.includes('Copyright 2010-2025 Three.js Authors'));
+ assert.ok(!html.includes('/* BUNDLED_APP */'));
+ assert.equal((app.match(/\{id:\d+,title:/g)||[]).length,11);
+ assert.ok(!/<(?:script|link|img)[^>]+(?:src|href)=["']https?:/i.test(html));
+ assert.ok(!/\b(?:fetch|XMLHttpRequest)\s*\(/.test(app));
+ assert.ok(html.includes("URL.createObjectURL(new Blob"));
+ const inline=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+ const check=spawnSync(process.execPath,['--check','--input-type=module'],{input:inline,encoding:'utf8'});
+ assert.equal(check.status,0,check.stderr);
+});
