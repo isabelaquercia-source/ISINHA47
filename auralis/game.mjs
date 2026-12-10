@@ -51,7 +51,7 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
@@ -511,6 +511,7 @@ function cameraClearance(origin,end){
     const overlaps=n=>Math.abs(x-n.x)<.66 && Math.abs(z-n.z)<.66 &&
       Math.hypot(x-n.x,z-n.z)<.66 && gap(origin,n)>.66;
     if(solids.some(b=>y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
+        roofs.some(b=>y>=b.minY-.12 && y<b.h+.2 && Math.abs(x-b.x)<b.w/2+.25 && Math.abs(z-b.z)<b.d/2+.25) ||
         (y<2.85 && (locations.some(n=>n!==trainerHome && overlaps(n)) ||
           (trainer.g.visible && overlaps(trainer.g.position))))){
       return Math.max(0,(i-1)/steps);

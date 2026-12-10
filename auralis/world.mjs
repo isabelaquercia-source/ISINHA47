@@ -80,7 +80,7 @@ export function figure(parent, cls, x,z) {
 
 export function makeWorld(scene) {
   seed=2767;
-  const terrain = group(scene,0,0,0), walls=[], pins=[], solids=[];
+  const terrain = group(scene,0,0,0), walls=[], pins=[], solids=[], roofs=[];
   const block=(x,z,w,d,h,color=stone) => {
     mesh(terrain,"box",color,x,h/2,z,w,h,d);
     solids.push({x,z,w,d,h});
@@ -200,6 +200,7 @@ export function makeWorld(scene) {
 
   const house=(x,z,c)=>{
     block(x,z,7,5.7,3.4,0xa5968d);
+    roofs.push({x,z,w:7.83,d:6.6,minY:3.16,h:5.42});
     for(const a of [-3.4,3.4]) for(const b of [-2.72,2.72]) mesh(terrain,"box",wood,x+a,1.78,z+b,.24,3.6,.26);
     for(const a of [-1,1]){
       const roof=mesh(terrain,"box",c,x,4.2,z+a*1.59,7.83,.30,3.82); roof.rotation.x=a*.56;
@@ -239,7 +240,7 @@ export function makeWorld(scene) {
     if(npc.id==="treino"){trainer=a;trainerPin=pin;}
   }
   batchStatic(terrain,scene,new Set([...candles.map(c=>c.candle),...pins,trainer.g]));
-  return {walls,solids,pins,candles,trainer,trainerPin};
+  return {walls,solids,roofs,pins,candles,trainer,trainerPin};
 }
 
 function batchStatic(terrain,scene,dynamic) {
