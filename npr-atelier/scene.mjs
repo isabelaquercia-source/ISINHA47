@@ -7,15 +7,22 @@ import {preparePaladin,createPaladin} from './paladin.mjs';
 await Promise.all([prepareCharacters(),preparePaladin()]);
 
 const vertex = `
+#include <common>
+#include <skinning_pars_vertex>
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
 varying vec2 vUv;
 void main(){
- vec4 mv = modelViewMatrix * vec4(position,1.0);
- vNormal = normalize(normalMatrix * normal);
+ #include <skinbase_vertex>
+ #include <beginnormal_vertex>
+ #include <skinnormal_vertex>
+ #include <begin_vertex>
+ #include <skinning_vertex>
+ vec4 mv = modelViewMatrix * vec4(transformed,1.0);
+ vNormal = normalize(normalMatrix * objectNormal);
  vView = -mv.xyz;
- vWorld = (modelMatrix * vec4(position,1.0)).xyz;
+ vWorld = (modelMatrix * vec4(transformed,1.0)).xyz;
  vUv = uv;
  gl_Position = projectionMatrix * mv;
 }`;
@@ -106,7 +113,18 @@ const geometries = {
  cube:new THREE.BoxGeometry(1,1,1),crystal:new THREE.OctahedronGeometry(1,0)
 };
 const ink = new THREE.MeshBasicMaterial({color:'#19231e',side:THREE.BackSide});
-const importedInk=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*.004,1.0);}',fragmentShader:'void main(){gl_FragColor=vec4(.035,.045,.06,1.0);}'});
+const importedInk=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:`
+ #include <common>
+ #include <skinning_pars_vertex>
+ void main(){
+  #include <skinbase_vertex>
+  #include <beginnormal_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  transformed+=normalize(objectNormal)*.004;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.0);
+ }`,fragmentShader:'void main(){gl_FragColor=vec4(.035,.045,.06,1.0);}'});
 const paperInk = new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:`varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec3 pos;void main(){float n=fract(sin(dot(floor(pos.xy*27.),vec2(12.9898,78.233)))*43758.5453);if(n<.13)discard;gl_FragColor=vec4(.10,.15,.12,1.);}`});
 let paintTexture;
 function getPaint(){
@@ -135,6 +153,7 @@ export function createStudy(style,member=studyCharacters[style]){
  const root=new THREE.Group();scene.add(root);root.rotation.y=-.33;
  const character=new THREE.Group();root.add(character);
  const materials=[];const outlines=[];const colored=[];
+ let animation;
  const colors=style==='lab'?palettes.amber:heroPalettes[member];
  const sphere=style==='flat'?geometries.low:geometries.sphere;
  function piece(geo,scale,pos,color=0,outline=true,rot=null,parent=character){
@@ -144,14 +163,16 @@ export function createStudy(style,member=studyCharacters[style]){
   return mesh;
  }
  if(imported){
-  const model=createPaladin();character.add(model);
+  animation=createPaladin();const model=animation.model;character.add(model);
   const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o);});
   for(const mesh of meshes){
    const source=mesh.material;
    const mat=style==='pbr'?source.clone():material(style,source.color);
    if(mat.uniforms){mat.uniforms.uMap.value=source.map;mat.uniforms.uUseMap.value=source.map?1:0;mat.uniforms.uNormalMap.value=source.normalMap;mat.uniforms.uUseNormalMap.value=source.normalMap?1:0;if(source.normalScale)mat.uniforms.uNormalScale.value.copy(source.normalScale);}
    mesh.material=mat;materials.push(mat);
-   const hull=new THREE.Mesh(mesh.geometry,importedInk);mesh.add(hull);outlines.push(hull);
+   const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(mesh.geometry,importedInk):new THREE.Mesh(mesh.geometry,importedInk);
+   if(mesh.isSkinnedMesh)hull.bind(mesh.skeleton,mesh.bindMatrix);
+   hull.frustumCulled=false;mesh.add(hull);outlines.push(hull);
    hull.visible=['outline','combo','uploaded'].includes(style);
   }
  }else buildHero(member,piece,geometries,sphere);
@@ -170,7 +191,7 @@ export function createStudy(style,member=studyCharacters[style]){
   if('outline'in options)outlines.forEach(o=>o.visible=options.outline);
  }
  camera.updateMatrixWorld();setLight(-Math.PI/4);
- return {scene,camera,root,character,update,setLight,angle:imported?-.12:-.33,resize(aspect){if(imported)camera.zoom=1.05*Math.min(1,aspect/.85);},dispose(){materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk&&o.material!==importedInk){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&!Object.values(geometries).includes(o.geometry))o.geometry.dispose();});}};
+ return {scene,camera,root,character,update,setLight,tick:animation?.tick,angle:imported?-.12:-.33,resize(aspect){if(imported){const {minY,maxY}=animation.frame;const target=(minY+maxY)/2;camera.position.set(.1,target+.5,8.4*Math.max(1,(maxY-minY)/4.2));camera.lookAt(0,target,0);camera.zoom=1.05*Math.min(1,aspect/.85);}},dispose(){animation?.dispose();materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isMesh&&o.material&&!materials.includes(o.material)&&o.material!==ink&&o.material!==paperInk&&o.material!==importedInk){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&!Object.values(geometries).includes(o.geometry))o.geometry.dispose();});}};
 }
 
 // All thumbnails share one WebGL context; only visible studies are rendered.
@@ -186,7 +207,8 @@ export class GalleryRenderer{
  render(time){if(!this.running)return;this.frame=requestAnimationFrame(t=>this.render(t));if(document.hidden){this.last=0;return;}const delta=this.last?Math.min((time-this.last)/1000,.05):0;this.last=time;
   for(const v of this.views.values()){
    if(!v.visible||v.el.closest('[hidden]')||(!v.el.getClientRects().length))continue;
-   if(!this.paused&&!v.dragging){v.study.angle+=delta*.18;v.study.tick?.(delta);v.dirty=true;}
+   if(v.study.tick?.(delta))v.dirty=true;
+   if(!this.paused&&!v.dragging){v.study.angle+=delta*.18;v.dirty=true;}
    if(!v.dirty||time-v.lastDraw<(v.style==='combo'||v.style==='lab'?40:80))continue;
    const rect=v.el.getBoundingClientRect();if(rect.width<1||rect.height<1)continue;
    const ratio=Math.min(devicePixelRatio,1.5);const w=Math.round(rect.width*ratio),h=Math.round(rect.height*ratio);

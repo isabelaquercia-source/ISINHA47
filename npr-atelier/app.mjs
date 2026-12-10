@@ -2,6 +2,7 @@ import {styles,families,recipePrompt} from './styles.mjs';
 import {characters} from './characters.mjs';
 import {variants,variantSVG,variantPrompt} from './variants.mjs';
 import {prepareVariant} from './medieval.mjs';
+import {paladinAnimations,getPaladinPlayback,setPaladinPlayback} from './paladin.mjs';
 
 const cards=document.querySelector('#cards');
 cards.innerHTML=styles.map((s,i)=>`<article class="style-card" data-family="${s.family}" style="--stage-bg:${s.bg};--stage-light:${s.light};--ink:${s.ink}"><div class="card-art"><div class="card-topline"><span class="category-pill">${families[s.family].toUpperCase()}</span><span class="card-number">${String(i+1).padStart(2,'0')} / ${styles.length}</span></div><div class="stage" data-style="${s.id}" role="img" aria-label="${s.characterName} demonstrando ${s.name}. Arraste ou use as setas para girar." tabindex="0"></div><span class="drag-label">↔ ${s.characterName.toUpperCase()} · GIRE PARA EXPLORAR</span></div><div class="card-body"><div class="card-title-row"><h3>${s.name}</h3><span class="style-tag">${s.tag}</span></div><p class="card-description">${s.description}</p><div class="card-footer"><span>${s.refs}</span><button data-explore="${s.id}" aria-label="Explorar ${s.name}">Explorar <span>↗</span></button></div></div></article>`).join('');
@@ -22,13 +23,29 @@ function syncMotion(){const paused=gallery?.paused??true;motionButton.setAttribu
 syncMotion();motionButton.addEventListener('click',()=>{if(gallery){gallery.paused=!gallery.paused;syncMotion();}});
 
 const paladinRecipe={cel:true,outline:true,rim:true};
-function paladinPrompt(){const effects=[paladinRecipe.cel?'cel-shading em três faixas de sombra':null,paladinRecipe.outline?'contorno preto':null,paladinRecipe.rim?'rim light nas bordas':null].filter(Boolean);return `Paladino medieval 3D com armadura prateada e dourada, roupa azul, capa branca, espada e escudo solar; textura original preservada, ${effects.length?effects.join(', '):'iluminação contínua sem efeitos NPR adicionais'}, luz na direção de ${document.querySelector('#paladin-light').value} graus.`;}
+function paladinPrompt(){const effects=[paladinRecipe.cel?'cel-shading em três faixas de sombra':null,paladinRecipe.outline?'contorno preto':null,paladinRecipe.rim?'rim light nas bordas':null].filter(Boolean);const state=getPaladinPlayback();const clip=paladinAnimations[state.index];return `Paladino medieval 3D com textura original preservada, ${effects.length?effects.join(', '):'iluminação contínua sem efeitos NPR adicionais'}, luz na direção de ${document.querySelector('#paladin-light').value} graus.${clip?` ${state.playing?'Animação em loop':'Pose da animação'}: ${clip.name}, velocidade ${state.speed}×.`:''}`;}
 function updatePaladin(){const view=gallery?.views.get(document.querySelector('.paladin-stage'));view?.study.update(paladinRecipe);if(view)view.dirty=true;document.querySelector('#paladin-prompt').textContent=paladinPrompt();}
 for(const key of ['cel','outline','rim'])document.querySelector(`#paladin-${key}`).addEventListener('change',e=>{paladinRecipe[key]=e.target.checked;updatePaladin();});
 document.querySelector('#paladin-light').addEventListener('input',e=>{const view=gallery?.views.get(document.querySelector('.paladin-stage'));view?.study.setLight(Number(e.target.value)*Math.PI/180);if(view)view.dirty=true;updatePaladin();});
 document.querySelector('#paladin-plain').addEventListener('click',()=>{for(const key of ['cel','outline','rim']){paladinRecipe[key]=false;document.querySelector(`#paladin-${key}`).checked=false;}updatePaladin();});
-document.querySelector('#paladin-reset').addEventListener('click',()=>{for(const key of ['cel','outline','rim']){paladinRecipe[key]=true;document.querySelector(`#paladin-${key}`).checked=true;}document.querySelector('#paladin-light').value=-45;const view=gallery?.views.get(document.querySelector('.paladin-stage'));if(view){view.study.angle=-.12;view.study.setLight(-Math.PI/4);}updatePaladin();});
+document.querySelector('#paladin-reset').addEventListener('click',()=>{for(const key of ['cel','outline','rim']){paladinRecipe[key]=true;document.querySelector(`#paladin-${key}`).checked=true;}document.querySelector('#paladin-light').value=-45;const view=gallery?.views.get(document.querySelector('.paladin-stage'));if(view){view.study.angle=-.12;view.study.setLight(-Math.PI/4);}setPaladinPlayback({index:Math.max(0,paladinAnimations.findIndex(a=>a.name==='Sword Idle')),speed:1,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches},true);syncPaladinAnimation();updatePaladin();});
 document.querySelector('#paladin-copy').addEventListener('click',()=>copy(paladinPrompt()));
+document.querySelector('#paladin-animation').innerHTML=paladinAnimations.map(a=>`<option value="${a.index}">${a.name}</option>`).join('');
+function syncPaladinAnimation(){
+ const state=getPaladinPlayback();const clip=paladinAnimations[state.index];
+ document.querySelector('#paladin-animation').value=state.index;
+ document.querySelector('#paladin-speed').value=state.speed;
+ const button=document.querySelector('#paladin-animation-play');button.textContent=state.playing?'Ⅱ Pausar animação':'▷ Reproduzir animação';button.setAttribute('aria-pressed',String(!state.playing));
+ document.querySelector('#paladin-animation-count').textContent=`${paladinAnimations.length} ANIMAÇÕES DO SEU ARQUIVO`;
+ document.querySelector('#paladin-animation-info').textContent=clip?`${clip.name} · ${clip.duration.toFixed(2)} s · ${state.speed}× · ${state.playing?'em reprodução':'pausada'}`:'Animações indisponíveis';
+ document.querySelectorAll('[data-paladin-animation]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.paladinAnimation===clip?.name)));
+ gallery?.invalidate();updatePaladin();
+}
+document.querySelector('#paladin-animation').addEventListener('change',e=>{setPaladinPlayback({index:Number(e.target.value)},true);syncPaladinAnimation();});
+document.querySelector('#paladin-animation-play').addEventListener('click',()=>{setPaladinPlayback({playing:!getPaladinPlayback().playing});syncPaladinAnimation();});
+document.querySelector('#paladin-speed').addEventListener('change',e=>{setPaladinPlayback({speed:Number(e.target.value)});syncPaladinAnimation();});
+document.querySelectorAll('[data-paladin-animation]').forEach(b=>b.addEventListener('click',()=>{const index=paladinAnimations.findIndex(a=>a.name===b.dataset.paladinAnimation);if(index>=0){setPaladinPlayback({index,playing:true},true);syncPaladinAnimation();}}));
+syncPaladinAnimation();
 updatePaladin();
 
 const partyState={member:'party',pixel:false,dusk:false,variant:'original'};
