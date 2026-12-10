@@ -55,6 +55,7 @@ const {walls,solids,pins,candles,trainer,trainerPin}=renderer ? makeWorld(scene)
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
+const cameraOffsets=[0,.50,-.50,1,-1,1.55,-1.55,2.1,-2.1,Math.PI];
 let cls,player,avatar,playing=false, yaw=0,pitch=.31,now=0,lastSave=0,lastFrame=0,lastHud=-1;
 let effects=[],enemies=[],ally=null,trial=null,drag=null,padId=null;
 const keys=new Set(), pad={x:0,y:0}, padEl=$("pad");
@@ -480,27 +481,27 @@ function movePlayer(dt){
 function cameraFollow(smooth){
   const p=here(), dx=-Math.sin(yaw), dz=Math.cos(yaw);
   const dist=7.5*Math.cos(pitch)+1.1;
-  cameraFocus.set(p.x,2.25,p.z);
-  const farY=2.25+Math.sin(pitch)*7.7;
-  targetCamera.set(p.x+dx*dist,farY,p.z+dz*dist);
-  let stop=cameraClearance(cameraFocus,targetCamera);
-  if(stop*dist<2.6){
-    for(const shoulder of [1,-1]){
-      const offset=1.1*shoulder;
-      const x=dx*Math.cos(offset)-dz*Math.sin(offset), z=dz*Math.cos(offset)+dx*Math.sin(offset);
-      shoulderCamera.set(p.x+x*dist,farY,p.z+z*dist);
-      const clearance=cameraClearance(cameraFocus,shoulderCamera);
-      if(clearance*dist>=2.6 && clearance>stop){targetCamera.copy(shoulderCamera);stop=clearance;break;}
-    }
+  cameraFocus.set(p.x,1.72,p.z);
+  const farY=1.72+Math.sin(pitch)*7.7;
+  let best=-1;
+  for(const offset of cameraOffsets){
+    const angle=yaw+offset;
+    shoulderCamera.set(p.x-Math.sin(angle)*dist,farY,p.z+Math.cos(angle)*dist);
+    const clearance=cameraClearance(cameraFocus,shoulderCamera);
+    if(clearance>best){targetCamera.copy(shoulderCamera);best=clearance;}
+    if(clearance*dist>=3.5) break;
   }
-  targetCamera.lerp(cameraFocus,1-stop);
+  targetCamera.lerp(cameraFocus,1-best);
   camera.position.lerp(targetCamera,smooth);
   const visible=cameraClearance(cameraFocus,camera.position);
-  if(visible<1) camera.position.lerp(cameraFocus,1-visible);
+  if(visible<1){
+    if(gap(p,camera.position)*visible<1.7 && gap(p,targetCamera)>=1.7) camera.position.copy(targetCamera);
+    else camera.position.lerp(cameraFocus,1-visible);
+  }
   const space=gap(p,camera.position);
   avatar.rig.visible=space>1.15;
-  const lead=Math.min(2.2,space*.28);
-  camera.lookAt(p.x-dx*lead,1.68,p.z-dz*lead);
+  const lead=Math.min(1.65,space*.22);
+  camera.lookAt(p.x-dx*lead,1.72,p.z-dz*lead);
 }
 function cameraClearance(origin,end){
   const distance=origin.distanceTo(end);
