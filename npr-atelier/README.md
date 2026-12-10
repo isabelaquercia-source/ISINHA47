@@ -6,6 +6,10 @@ A versão autocontida inclui o Three.js e funciona sem internet ou servidor.
 Tem aproximadamente 34 MB, pois inclui também o personagem animado completo.
 Para regenerar após editar: `node npr-atelier/build-standalone.mjs`.
 
+Para que os links entre o catálogo e o Arqueiro 3D funcionem sem internet,
+baixe [`catalogo-npr.html`](catalogo-npr.html) e [`arqueiro.html`](arqueiro.html)
+e salve os dois arquivos na mesma pasta.
+
 Catálogo interativo em português com onze estudos originais de renderização:
 cel-shading, rim light, flat shading, outline/inverted hull, cross-hatching,
 halftone, hand-painted, painterly/sumi-e, HD-2D, 2.5D ilustrado e stylized PBR.
