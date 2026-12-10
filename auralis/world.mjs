@@ -150,7 +150,6 @@ export function makeWorld(scene) {
     hanging(x,3.9,-9.04);
   }
   mesh(terrain,"box",wood,0,1.9,-9.96,2.98,3.8,.20);
-  mesh(terrain,"crystal",gold,0,4.55,-9.86,1.4,1.4,.12,true);
   for(let i=1;i<=3;i++) mesh(terrain,"box",trim,0,.07*i,-7.35-i*.56,5,.14*i,1.5);
   const disc=(x,z,r,c,y=.06)=>{
     const d=mesh(terrain,"ring",c,x,y,z,r*2, r*2,1,true);
