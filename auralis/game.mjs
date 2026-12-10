@@ -452,13 +452,18 @@ function updateTrial(dt){
   }
 }
 
-function blocked(x,z) {
+function blocked(x,z,from) {
   if(x<bounds.minX || x>bounds.maxX || z<bounds.minZ || z>bounds.maxZ) return true;
-  return solids.some(b=>Math.abs(b.x-x)<b.w/2+.38 && Math.abs(b.z-z)<b.d/2+.38);
+  if(solids.some(b=>Math.abs(b.x-x)<b.w/2+.38 && Math.abs(b.z-z)<b.d/2+.38)) return true;
+  return locations.some(n=>{
+    if(n===trainerHome && trial) return false;
+    const next=Math.hypot(n.x-x,n.z-z);
+    return next<.84 && (!from || next<gap(from,n));
+  });
 }
 function movePoint(p,dx,dz){
-  if(!blocked(p.x+dx,p.z)) p.x+=dx;
-  if(!blocked(p.x,p.z+dz)) p.z+=dz;
+  if(!blocked(p.x+dx,p.z,p)) p.x+=dx;
+  if(!blocked(p.x,p.z+dz,p)) p.z+=dz;
 }
 function movePlayer(dt){
   const x=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"))+pad.x;
