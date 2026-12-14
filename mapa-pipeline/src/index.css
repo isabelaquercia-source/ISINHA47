@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #121612;
+  --color-ink-soft: #1c241e;
+  --color-moss: #2f4636;
+  --color-sage: #6f8a74;
+  --color-mist: #d7e2d8;
+  --color-paper: #eef3ee;
+  --color-lime: #c8f042;
+  --color-lime-deep: #9bc21a;
+  --color-amber: #f0b429;
+  --color-coral: #e85d4c;
+  --color-sky: #5eb7c9;
+  --color-violet-soft: #7b8fd4;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background:
+      radial-gradient(1200px 700px at 8% -10%, rgba(200, 240, 66, 0.18), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, rgba(94, 183, 201, 0.16), transparent 50%),
+      radial-gradient(800px 600px at 50% 110%, rgba(47, 70, 54, 0.22), transparent 55%),
+      linear-gradient(165deg, #0f1410 0%, #182018 42%, #121812 100%);
+    background-attachment: fixed;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-lime) 70%, white);
+    color: var(--color-ink);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .grain {
+    background-image:
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  .panel {
+    background: color-mix(in oklab, var(--color-paper) 92%, white);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  }
+
+  .panel-dark {
+    background: color-mix(in oklab, var(--color-ink-soft) 88%, #2a3a2e);
+    border: 1px solid color-mix(in oklab, white 12%, transparent);
+    color: var(--color-mist);
+  }
+
+  .fade-up {
+    animation: fade-up 0.55s ease both;
+  }
+
+  .pulse-dot {
+    animation: pulse-dot 1.8s ease-in-out infinite;
+  }
+
+  .draw-line {
+    stroke-dasharray: 6 6;
+    animation: dash 18s linear infinite;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -240;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up,
+  .pulse-dot,
+  .draw-line {
+    animation: none !important;
+  }
+}

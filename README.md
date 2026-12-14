@@ -100,3 +100,16 @@ python3 -m http.server 8767 --bind 127.0.0.1 --directory camera-distante
 ```
 
 Depois acesse `http://127.0.0.1:8767`.
+
+## Mapa Pipeline
+
+Interface interativa do levantamento de ilustração (inventário, pipeline, estilos,
+grafo de dependências, lacunas e skills). React + Vite + Tailwind.
+
+```bash
+cd mapa-pipeline
+npm install
+npm run dev
+```
+
+Abra http://127.0.0.1:5174. Detalhes em [`mapa-pipeline/README.md`](mapa-pipeline/README.md).
