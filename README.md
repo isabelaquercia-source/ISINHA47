@@ -1,5 +1,16 @@
 # ISINHA47
 
+## Manual do corpo
+
+Consulta de renderização do corpo humano em SVG e Canvas: marcos, paths,
+cúbicas, parábolas e profundidade, da linha de fora ao osso. Sem dependências.
+
+```bash
+python3 -m http.server 8770 --bind 127.0.0.1 --directory manual-anatomico
+```
+
+Abra http://127.0.0.1:8770. Testes: `node --test manual-anatomico/atlas.test.js`.
+
 ## Devin Studio
 
 Playground interativo em português com laboratório visual e exportação de HTML,
