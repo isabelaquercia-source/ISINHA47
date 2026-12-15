@@ -1,5 +1,17 @@
 # ISINHA47
 
+## CORPO · Ombro
+
+Protótipo interativo da escápula direita (vista posterior): Atlas editorial,
+Relevo 2,5D e Estudo técnico, com dados locais imutáveis e medição em unidades
+da prancha. Sem dependências externas.
+
+```bash
+python3 -m http.server 8780 --bind 127.0.0.1 --directory corpo-ombro
+```
+
+Abra http://127.0.0.1:8780. Testes: `node --test corpo-ombro/core.test.js`.
+
 ## Manual do corpo
 
 Consulta de renderização do corpo humano em SVG e Canvas: marcos, paths,
