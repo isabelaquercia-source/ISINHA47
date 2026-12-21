@@ -299,6 +299,14 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   #ev-canvas{grid-row:1 / span 2;width:var(--pw);max-width:none}
   .key{position:relative;top:auto;right:auto;z-index:1;width:auto;grid-column:2;grid-row:1 / span 2;align-content:start;gap:6px;padding:8px 12px 6px 4px;
     max-height:calc(var(--pw) * 1200 / 876);overflow-y:auto;overscroll-behavior:contain}
+  /* fora da vista original, ou com a escápula fora do repouso, o desenho pode entrar na coluna da legenda (o braço
+     erguido, por exemplo). Em vez de dois cortes retos — onde o véu começa e onde o canvas acaba —, o véu entra em
+     degradê e o desenho se apaga aos poucos na faixa do canvas que fica sob a legenda (em repouso, na vista original,
+     essa faixa é papel em branco e nada muda) */
+  .plate.is-away .key,.plate.is-moved .key{background:linear-gradient(to right,transparent,var(--plate-veil) 40px)}
+  .plate.is-away #ev-canvas,.plate.is-moved #ev-canvas{
+    -webkit-mask-image:linear-gradient(to right,#000 calc((1 - var(--ov)) * 100%),transparent);
+    mask-image:linear-gradient(to right,#000 calc((1 - var(--ov)) * 100%),transparent)}
   .views{right:calc(var(--kw) + 10px)}                                                  /* no canto do desenho, não em cima da legenda */
   .key button{position:relative;grid-template-columns:27px minmax(0,1fr);column-gap:9px;min-height:40px;padding:1px 6px}
   .key button::after{content:"";position:absolute;inset:-2px 0}                          /* alvo de toque de 44 px */
@@ -1069,8 +1077,10 @@ thorax.surface = (theta, y, side, state, margem) => { const r = thoraxR(theta, y
 
    Cinemática: a pose de repouso é dada por ângulos (rotação interna, inclinação anterior, rotação para cima) e pela
    posição da raiz; a escápula é "assentada" sobre o gradil guardando uma folga. Nos outros estados ela gira em
-   torno da normal, num pivô junto da raiz da espinha (rotação para cima: a raiz quase não sai do lugar, o ângulo
-   inferior vai para fora e para a frente, o acrômio sobe), desliza em volta do tórax (retração/protração) e
+   torno da normal (rotação para cima, como no ritmo escapuloumeral: o eixo instantâneo começa junto da raiz da
+   espinha e migra rumo à articulação acromioclavicular — o ângulo inferior vai para fora e para a frente, o ângulo
+   superior desce, a borda medial inteira se afasta da coluna e a glenoide sobe; assim os romboides e o elevador,
+   que giram a escápula para baixo, alongam, e o serrátil encurta), desliza em volta do tórax (retração/protração) e
    sobe/desce (elevação/depressão). Três apoios (ângulo superior, ângulo inferior e colo) a mantêm sobre o gradil:
    os dois da borda medial guardam a folga do repouso; a folga do apoio lateral é a incógnita que conserva o
    comprimento da clavícula (esternoclavicular → acromioclavicular), ou seja, é a clavícula que decide o quanto a
@@ -1095,7 +1105,10 @@ const SCAP = {
      (plano da escápula a 32° do plano frontal), AT = inclinação anterior, UR = rotação para cima; gap = folga mínima
      (cm) entre os pontos de teste da face costal e a superfície externa do gradil */
   rest: {x: 8.06, dy: -0.1, IR: 32, AT: 2.0, UR: 2.3, gap: 0.75},
-  pivot: sv(1.5, -1.0, 0),                                    // centro da rotação para cima (local): junto da raiz da espinha
+  /* eixo da rotação para cima (local): começa em `pivot`, junto da raiz da espinha (1,2 cm acima dela, na borda
+     medial: a inserção do romboide menor não anda rumo à coluna), e de rot = pivotRot[0] a pivotRot[1] migra, linear
+     no ângulo, até a fração pivotAC do caminho rumo à articulação acromioclavicular (EV.scap.L.ac) */
+  pivot: sv(0.5, 1.2, 0), pivotAC: 0.8, pivotRot: [0.1, 1],
   tri: [sv(1.2, 2.6, -0.9), sv(0.9, -11.3, -0.2), sv(8.8, -3.4, -0.9)],   // pontos de apoio (face costal)
   /* pontos de teste do assentamento: [x, y, z local, folga extra (somada a gap)] */
   seat: [[1.0, 3.3, -1.0, 0], [0.2, 0, -0.3, 0], [0, -4.4, -0.3, 0], [0.4, -8.4, -0.3, 0], [0.9, -12.4, -0.2, 0], [3.6, -8, -0.4, 0.2], [4.6, -2.6, -0.5, 0.5], [8.2, -3.8, -0.8, 1.0],
@@ -1104,15 +1117,16 @@ const SCAP = {
   /* amplitudes: elevação/depressão (cm), retração/protração (rad em volta do eixo do tórax; retr 0,30 leva a raiz
      da espinha de 8,1 a ~4,4 cm da linha média; protr 0,36 a leva ~4 cm em volta do gradil), rotação para cima (graus) */
   elevUp: 4.5, elevDown: 1.5, retr: 0.30, protr: 0.36, rotMax: 45,
-  /* acoplamentos: com a rotação para cima (rot = 1) a escápula sobe rotRise cm e desliza rotSlide rad (negativo =
-     rumo à coluna), e as amplitudes de retração e protração encolhem (× 1 − retrRot·rot e × 1 − protRot·rot: com
-     a escápula rodada, o ângulo superior chega antes à coluna e o inferior à frente do gradil); a elevação traz
-     elevRot graus de rotação para cima */
-  rotRise: 1.15, rotSlide: -0.05, retrRot: 0.4, protRot: 0.3, elevRot: 4
+  /* acoplamentos: com a rotação para cima a escápula sobe rotRise·rot² cm (a clavícula se eleva sobretudo na
+     segunda metade, quando o eixo já está perto da AC) e desliza rotSlide·rot³ rad (negativo = rumo à coluna: só no
+     fim, para o ângulo inferior não passar de ~93° de azimute nem a lâmina ficar de perfil), e as amplitudes de
+     retração e protração encolhem (× 1 − retrRot·rot e × 1 − protRot·rot: com a escápula rodada, o ângulo superior
+     chega antes à coluna e o inferior à frente do gradil); a elevação traz elevRot graus de rotação para cima */
+  rotRise: 1.15, rotSlide: -0.16, retrRot: 0.4, protRot: 0.3, elevRot: 4
 };
 SCAP.rest.y = spine.v('T3').pos.y + SCAP.rest.dy;
 for (const k in SL) frz(SL[k]);
-frz(SCAP.rest); frz(SCAP.pivot); SCAP.tri.forEach(frz); frz(SCAP.tri); SCAP.seat.forEach(frz); frz(SCAP.seat); frz(SCAP);
+frz(SCAP.rest); frz(SCAP.pivot); frz(SCAP.pivotRot); SCAP.tri.forEach(frz); frz(SCAP.tri); SCAP.seat.forEach(frz); frz(SCAP.seat); frz(SCAP);
 /* Borda medial: sobe quase reta da raiz ao ângulo superior e, abaixo da raiz, desce quase reta (levemente convexa
    para dentro) até ~2 cm do ângulo inferior, onde vira para ele — como na prancha. */
 const _medial = EV.curve([SL.supAngle, sv(0.1, 1.7, -0.25), SL.root, sv(-0.6, -4.5, 0.15), sv(-0.5, -8.5, 0.2), sv(-0.15, -11.2, 0.2), SL.infAngle]);
@@ -1145,6 +1159,9 @@ const railClear = (p, b) => { const dz = p.z - thoraxZc(p.y); return Math.hypot(
 
 /* cópias privadas para o solver: EV.scap.L e EV.scap.params são públicos, e uma peça distraída não pode mudar a cinemática */
 const K_AC = SL.ac.clone(), K_TRI = SCAP.tri.map(q => q.clone()), K_PIV = SCAP.pivot.clone(), K_SEAT = SCAP.seat.map(q => q.slice());
+/* fim da migração do eixo da rotação para cima (local, z = 0) e os ângulos (rad) em que ela começa e termina */
+const K_PIV1 = V(SL.ac.x, SL.ac.y, 0).sub(K_PIV).multiplyScalar(SCAP.pivotAC).add(K_PIV);
+const K_PA = SCAP.pivotRot[0] * SCAP.rotMax * DEG, K_PB = SCAP.pivotRot[1] * SCAP.rotMax * DEG;
 /* pontos de teste da folga (passos 4 e 5 do solver): os do assentamento + borda lateral e ângulo inferior, que são
    os primeiros a encostar no gradil nos extremos, + o fio da borda medial, da raiz ao ângulo inferior (tirado da
    própria curva EV.scap.medial, 0,25 cm para o lado costal: se a borda for redesenhada, os pontos vão junto).
@@ -1225,17 +1242,38 @@ function scapClose(out, b){
     x0 = x1; f0 = f1; x1 = x2; f1 = scapErr(out, b, x1);
   }
 }
+/* rotação para cima de `phi` rad com eixo instantâneo que migra (no plano local xy): c(ψ) = K_PIV até K_PA, linear
+   até K_PIV1 em K_PB, K_PIV1 depois. Cada passo dψ gira o corpo em torno de c(ψ), então T(φ)·p = R(φ)·p + t(φ), com
+   t(φ) = −∫₀^φ R'(ψ)·c(ψ) dψ, integrada em forma fechada por trecho (Q(ψ) = [[sen, cos], [−cos, sen]] é a primitiva
+   de R). Com eixo fixo isto é a rotação em torno do pivô de antes; c contínuo dá movimento sem saltos. */
+let _ptx = 0, _pty = 0;
+function _pivConst(a, b, cx, cy){ const dc = Math.cos(b) - Math.cos(a), ds = Math.sin(b) - Math.sin(a); _ptx -= dc * cx - ds * cy; _pty -= ds * cx + dc * cy; }
+function _pivLin(a, b, ax, ay, bx, by){            /* c(ψ) = (ax, ay) + (bx, by)·ψ */
+  _pivConst(a, b, ax, ay);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const m00 = b * cb - a * ca - (sb - sa), m01 = -(b * sb - a * sa) - (cb - ca), m10 = b * sb - a * sa + (cb - ca);
+  _ptx -= m00 * bx + m01 * by; _pty -= m10 * bx + m00 * by;
+}
+function pivXform(phi, out){
+  _ptx = _pty = 0;
+  if (phi > 0) _pivConst(0, Math.min(phi, K_PA), K_PIV.x, K_PIV.y);
+  if (phi > K_PA){
+    const bx = (K_PIV1.x - K_PIV.x) / (K_PB - K_PA), by = (K_PIV1.y - K_PIV.y) / (K_PB - K_PA);
+    _pivLin(K_PA, Math.min(phi, K_PB), K_PIV.x - bx * K_PA, K_PIV.y - by * K_PA, bx, by);
+  }
+  if (phi > K_PB) _pivConst(K_PB, phi, K_PIV1.x, K_PIV1.y);
+  return out.makeRotationZ(phi).setPosition(_ptx, _pty, 0);
+}
 function scapSolve(st, out){
   if (!scapRest) scapInit();
   const e = clamp(st.elev || 0, -1.2, 1.2), re = clamp(st.retr || 0, -1.2, 1.2), ro = clamp(st.rot || 0, 0, 1.2), b = breathOf(st);
   if (!e && !re && !ro && !b) return out.copy(scapRest.M);
-  /* 1) rotação para cima em torno do pivô (no referencial local) */
+  /* 1) rotação para cima em torno do eixo que migra da raiz da espinha rumo à AC (no referencial local) */
   const phi = (ro * SCAP.rotMax + Math.max(0, e) * SCAP.elevRot) * DEG;
-  _mA.makeTranslation(K_PIV.x, K_PIV.y, 0).multiply(_mB.makeRotationZ(phi)).multiply(_mB.makeTranslation(-K_PIV.x, -K_PIV.y, 0));
-  _m0.copy(scapRest.M).multiply(_mA);
+  _m0.copy(scapRest.M).multiply(pivXform(phi, _mA));
   /* 2) deslizamento em volta do eixo do tórax + subida/descida */
-  const dTh = (re >= 0 ? -re * SCAP.retr * (1 - SCAP.retrRot * ro) : -re * SCAP.protr * (1 - SCAP.protRot * ro)) + ro * SCAP.rotSlide;
-  const dY = (e >= 0 ? e * SCAP.elevUp : e * SCAP.elevDown) + ro * SCAP.rotRise;
+  const dTh = (re >= 0 ? -re * SCAP.retr * (1 - SCAP.retrRot * ro) : -re * SCAP.protr * (1 - SCAP.protRot * ro)) + ro * ro * ro * SCAP.rotSlide;
+  const dY = (e >= 0 ? e * SCAP.elevUp : e * SCAP.elevDown) + ro * ro * SCAP.rotRise;
   const yc = SCAP.rest.y - 5, zc = thoraxZc(yc);
   _mA.makeTranslation(0, dY, zc).multiply(_mB.makeRotationY(dTh)).multiply(_mB.makeTranslation(0, 0, -zc));
   _m0.premultiply(_mA);
@@ -4840,6 +4878,11 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
   const INCL = 0.2;                      // lado esquerdo: quanto (em g) as estrias do maior sobem de uma ponta à outra da textura
   const ARCO = 0.14;                      // abaulamento da lâmina para trás (ela passa por cima dos eretores)
   const SAG = [0.9, 1.2];                 // borda de cima do menor: no meio ela cede para baixo e para a frente (deita na base do pescoço)
+  /* ...mas cede menos quando a escápula sai do repouso: o SAG é fixo no mundo e, com o trecho de inserção do menor
+     girado (rotação para cima) ou com a fibra de cima curta (elevação/retração), ele dobrava a borda num lábio com
+     degrau junto do canto lateral. Fator = 1 − SAG_F[0]·giro (rad) − SAG_F[1]·encurtamento, nunca abaixo de SAG_F[2];
+     no repouso o giro e o encurtamento são exatamente 0 (fator 1: a forma do repouso não muda). */
+  const SAG_F = [1.0, 0.6, 0.3];
   const SAG_M = 0.4;                      // borda de baixo do maior: quanto desce no meio (cm)
 
   /* ---------------------------------------------------------- linha de origem */
@@ -5047,9 +5090,9 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
 
   /* TINTA POR LÂMINA: um material para cada romboide. O app escreve a tinta da peça (pela média) em
      material.userData.evTint; aqui esse objeto vira um "recado" e o uniforme de verdade do shader (o objeto original)
-     recebe, antes de desenhar, a tinta do strain DAQUELA lâmina (EVAPP.tintFor). Tinta ligada ou não se lê do recado:
-     quantidade > 0 → ligada; quantidade 0 com a média fora de ±1,6% → desligada; perto do repouso, a cor do recado
-     desempata (encurtando, a rampa ligada dá vermelho; desligada, o cinza frio). */
+     recebe, antes de desenhar, a tinta do strain DAQUELA lâmina (EVAPP.tintFor). Tinta ligada ou não: o que o app
+     avisou por setTint(on); se nunca avisou, EVAPP.tintOn; só num app sem os dois, a dedução antiga pelo recado
+     (quantidade > 0 → ligada; quantidade 0 com a média fora de ±1,6% → desligada; perto do repouso, a cor desempata). */
   let ligada = false;
   function novoMaterial(){
     const m = EV.mats.muscle({map: tex.map, bumpMap: tex.bump, bump: 0.035});
@@ -5146,13 +5189,27 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
     gE.setAttribute('color', new T.BufferAttribute(corE, 3));                 // a cor é própria: o lado esquerdo fica de costas para a luz
     gE.setAttribute('uv', new T.BufferAttribute(uvE, 2)); gE.setIndex(g.index); gE.boundingSphere = g.boundingSphere.clone();
     const B = new Float64Array(n1 * 3), N = new Float64Array(n1 * 3);
+    /* direção do trecho de inserção (primeira → última coluna) em repouso, unitária: referência do giro do SAG */
+    const D0 = new Float64Array(3);
+    EV.scap.toWorld(IL[C], 1, EV.REST, _w); D0[0] = _w.x; D0[1] = _w.y; D0[2] = _w.z;
+    EV.scap.toWorld(IL[0], 1, EV.REST, _w); D0[0] -= _w.x; D0[1] -= _w.y; D0[2] -= _w.z;
+    { const il = 1 / Math.hypot(D0[0], D0[1], D0[2]); D0[0] *= il; D0[1] *= il; D0[2] *= il; }
     const mt = novoMaterial(), mat = mt.m;
     const atualiza = st => {
+      let L1 = 0;
       for (let j = 0; j <= C; j++){
         EV.scap.toWorld(IL[j], 1, st, _w); IW[j * 3] = _w.x; IW[j * 3 + 1] = _w.y; IW[j * 3 + 2] = _w.z;
         const L = Math.hypot(_w.x - O[j * 3], _w.y - O[j * 3 + 1], _w.z - O[j * 3 + 2]);
         kE[j] = clamp(Math.pow(L0[j] / Math.max(L, 0.5), 0.85), 0.6, 1.6);
         dS[j] = (_w.y - O[j * 3 + 1]) * NS[j * 2] + (_w.z - O[j * 3 + 2]) * NS[j * 2 + 1];
+        if (j === 0) L1 = L;
+      }
+      /* quanto o SAG da borda de cima vale neste estado (só o menor tem SAG; ver SAG_F) */
+      let fS = 1;
+      if (d.nome === 'menor'){
+        const ex = IW[C * 3] - IW[0], ey = IW[C * 3 + 1] - IW[1], ez = IW[C * 3 + 2] - IW[2], co = (ex * D0[0] + ey * D0[1] + ez * D0[2]) / (Math.hypot(ex, ey, ez) || 1);
+        const giro = co > 1 - 1e-12 ? 0 : Math.acos(Math.max(-1, co)), enc = Math.max(0, 1 - L1 / L0[0]);
+        fS = clamp(1 - SAG_F[0] * giro - SAG_F[1] * enc, SAG_F[2], 1);
       }
       /* superfície de base: reta origem → inserção, afastada do gradil por um máximo suave */
       for (let i = 0; i <= R; i++){
@@ -5160,7 +5217,7 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
         for (let j = 0; j <= C; j++){
           const a = j * 3, n = (i * nc + j) * 3, ks = cu * dS[j];
           let bx = O[a] + (IW[a] - O[a]) * u, by = O[a + 1] + (IW[a + 1] - O[a + 1]) * u - NS[j * 2] * ks, bz = O[a + 2] + (IW[a + 2] - O[a + 2]) * u - NS[j * 2 + 1] * ks;
-          const sw = sag[n / 3]; if (sw > 0){ by -= SAG[0] * sw; bz -= SAG[1] * sw; } else if (sw < 0) by += SAG_M * sw;
+          const sw = sag[n / 3]; if (sw > 0){ by -= SAG[0] * fS * sw; bz -= SAG[1] * fS * sw; } else if (sw < 0) by += SAG_M * sw;
           const c = EV.thorax.clearance(_v.set(bx, by, bz), st) - MARGEM;
           if (c < SUAVE){
             const h = clamp(0.5 + 0.5 * c / SUAVE, 0, 1), c2 = c * h + SUAVE * h * (1 - h), z0 = zc(by), dz = bz - z0, r = Math.hypot(bx, dz), k = (r + c2 - c) / Math.max(r, 1e-4);
@@ -5207,8 +5264,16 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
       if (side < 0){ m.scale.x = -1; m.updateMatrix(); }             // lado esquerdo: a mesma malha espelhada (o three.js corrige a face frontal)
       group.add(m);
     }
-    /* comprimento médio das fibras num estado (para `strain`) */
-    const comp = st => { let s = 0; for (let j = 2; j < C; j += 3){ EV.scap.toWorld(IL[j], 1, st, _w); s += Math.hypot(_w.x - O[j * 3], _w.y - O[j * 3 + 1], _w.z - O[j * 3 + 2]); } return s; };
+    /* comprimento das fibras num estado (para `strain`): soma de NFIB fibras em posições FIXAS da lâmina (v no meio
+       de NFIB faixas iguais, origem e inserção tiradas da mesma linha de origem e da mesma borda medial que a malha
+       usa), independentes da qualidade — a leitura e a tinta são as mesmas no celular e no computador */
+    const NFIB = 8, OF = new Float64Array(NFIB * 3), IF = [];
+    for (let k = 0; k < NFIB; k++){
+      const v = (k + 0.5) / NFIB;
+      linha.at(lerp(d.g[0], d.g[1], v), _v); OF[k * 3] = 0; OF[k * 3 + 1] = _v.y; OF[k * 3 + 2] = _v.z + Z0;
+      const l = EV.scap.medial(lerp(d.t[0], d.t[1], v)); l.x += INS[0]; l.y += INS[1]; l.z += INS[2]; IF.push(l);
+    }
+    const comp = st => { let s = 0; for (let k = 0; k < NFIB; k++){ EV.scap.toWorld(IF[k], 1, st, _w); s += Math.hypot(_w.x - OF[k * 3], _w.y - OF[k * 3 + 1], _w.z - OF[k * 3 + 2]); } return s; };
     /* ponto da superfície de fora em (u, v), lado direito — para o marcador numerado */
     const alvo = new T.Vector3();
     const sobre = (u, v, st) => {
@@ -5221,12 +5286,19 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
     return {d, atualiza, comp, rest, sobre, mt, agora: rest};
   }
   const laminas = defs.map(criaLamina);
-  const media = () => { let a = 0, c = 0; for (const l of laminas){ a += l.agora; c += l.rest; } return a / c - 1; };
+  const media = () => { let a = 0, c = 0; for (const l of laminas){ a += l.agora * l.d.C; c += l.rest * l.d.C; } return a / c - 1; };
+  /* chave Cor: o app avisa por setTint(on) (e publica EVAPP.tintOn). `chave` = null enquanto ele nunca avisou. */
+  let chave = null;
   function sincTinta(){
-    const r0 = laminas[0].mt.recado.value, sm = media(), tf = window.EVAPP && EVAPP.tintFor;
-    if (r0.w > 1e-4) ligada = true;
-    else if (Math.abs(sm) > 0.016) ligada = false;
-    else if (sm < -1e-4) ligada = r0.x > r0.y;
+    const A = window.EVAPP, tf = A && A.tintFor;
+    if (chave !== null) ligada = chave;
+    else if (A && typeof A.tintOn === 'boolean') ligada = A.tintOn;
+    else {                                                             // reserva (app sem tintOn/setTint): deduz pelo recado
+      const r0 = laminas[0].mt.recado.value, sm = media();
+      if (r0.w > 1e-4) ligada = true;
+      else if (Math.abs(sm) > 0.016) ligada = false;
+      else if (sm < -1e-4) ligada = r0.x > r0.y;
+    }
     for (const l of laminas){
       const v = l.mt.real.value;
       if (!tf) v.copy(l.mt.recado.value);
@@ -5237,16 +5309,18 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
 
   let ue = NaN, ur = NaN, uo = NaN, ub = NaN;
   return {group, tint: laminas.map(l => l.mt.m),
+    setTint(on){ chave = !!on; },                                      // o app chama a cada toque na chave Cor
     update(state){
       const e = state.elev || 0, r = state.retr || 0, o = state.rot || 0, b = state.breath || 0;
       if (e === ue && r === ur && o === uo && b === ub) return;        // nada mudou desde o último quadro
       ue = e; ur = r; uo = o; ub = b;
       for (const l of laminas){ l.atualiza(state); l.agora = l.comp(state); }
     },
-    /* variação de comprimento das fibras: n = 2 (menor) ou 3 (maior) dá a de uma lâmina; sem n, a média das duas */
+    /* variação de comprimento das fibras: n = 2 (menor) ou 3 (maior) dá a de uma lâmina; sem n, a média das duas,
+       cada lâmina com peso d.C (16 : 48, proporcional à largura; fixo, não depende da qualidade) */
     strain(state, n){
       if (n === 2 || n === 3){ const l = laminas[n - 2]; return l.comp(state) / l.rest - 1; }
-      let a = 0, c = 0; for (const l of laminas){ a += l.comp(state); c += l.rest; } return a / c - 1;
+      let a = 0, c = 0; for (const l of laminas){ a += l.comp(state) * l.d.C; c += l.rest * l.d.C; } return a / c - 1;
     },
     markers: laminas.map(l => ({n: l.d.n, label: l.d.label, pos: state => l.sobre(l.d.marca[0], l.d.marca[1], state)}))};
 });
@@ -5274,7 +5348,9 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
      corda, e as pontas entram um pouco no osso (a fita clareia até a cor dele e mergulha sem mostrar a ponta).
    - Estado: quando o músculo encurta (elevação), o cotovelo e as alças se alinham com a corda (f = 1 + strain/0,2,
      de 1 a 0) e a faixa sai do pescoço já na direção da escápula — o feixe fica mais reto e mais grosso (volume
-     constante), sem "taco de hóquei". Esticado (depressão, rotação para cima), afina e mantém a curva de repouso.
+     constante), sem "taco de hóquei"; a tangente de chegada também gira para a corda (com f), e em nenhum estado
+     se afasta da corda mais que em repouso (+ 10°). Esticado (depressão, rotação para cima), afina e mantém a curva
+     de repouso.
    - Seção: tendão fino creme na origem; o músculo começa com ~38% da largura e engrossa até a base do pescoço;
      ventre achatado (≈ 1,5 : 1, com a face larga para trás e para fora); na inserção, fita larga e fina que
      clareia até a cor do osso. Textura própria (cores de EV.pal): fibras ao longo do cordão, septos escuros finos e
@@ -5282,9 +5358,14 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
    - Obstáculos: as costelas 1–2 (EV.thorax.clearance só no osso), o romboide menor e a própria escápula. Para o
      romboide, o `update` lê a malha da peça `rhomboids` (só os vértices perto do canto de cima, escolhidos na
      construção; a peça é construída antes desta) e monta um campo de alturas no referencial da escápula: os
-     cordões passam 0,5 mm por cima dele em qualquer estado, mesmo que a peça mude de forma. Sem essa peça, o
-     elevador só não deita sobre ele. Para o osso, uma tabela da face dorsal perto do ângulo superior (feita uma vez
-     com EV.scap.boneDist). Os afastamentos são alisados ao longo do cordão (envoltória), para não criar degraus.
+     cordões passam 0,5 mm por cima dele em qualquer estado, mesmo que a peça mude de forma — exceto onde o cordão
+     passa NA FRENTE do osso (o romboide fica do outro lado dele; uma tabela da face dorsal perto do ângulo
+     superior, feita uma vez com EV.scap.boneDist, diz isso). Sem essa peça, o elevador só não deita sobre ele.
+     Para o osso, a própria EV.scap.boneDist: onde o cordão entraria nele antes do último 0,9 cm, sai pela normal.
+     Os afastamentos do romboide e do osso têm um perfil liso ao longo do cordão (envoltória de inclinação
+     limitada, alisada, e solta aos poucos nos últimos 2,1 cm), para a fita descer até a inserção sem virar de
+     repente na ponta. Nos extremos (rotação para cima com elevação) a ordem das inserções vira em relação à da
+     faixa: cordões não vizinhos que se encostariam se afastam (um passa por cima do outro, como num feixe torcido).
    - O lado esquerdo é o direito espelhado em X (calcula-se um lado só). Nada é alocado no `update`: position e
      normal dos oito tubos são reescritos no lugar (função `malhas`). */
 (() => {
@@ -5368,12 +5449,21 @@ EV.register('levator', ({THREE, EV, quality}) => {
       E.A1[k].copy(P0).addScaledVector(E.dirS, 0.45 * la);
       E.A2[k].copy(K).addScaledVector(TK, -0.4 * la);
       E.B1[k].copy(K).addScaledVector(TK, 0.42 * lb);
-      const wd = w * smoothstep(0.05, 0.6, E.D[k].dot(q0));          // chegada de repouso só enquanto não dobra para trás
+      /* chegada de repouso só enquanto não dobra para trás; encurtado, ela gira toda para a corda (f → 0) */
+      const wd = E.f * smoothstep(0.05, 0.6, E.D[k].dot(q0));
       q2.copy(E.D[k]).multiplyScalar(wd).addScaledVector(q0, 1 - wd).normalize();
+      /* e nunca se afasta da corda (cotovelo → inserção) mais que em repouso + 10° */
+      const cq = clamp(q2.dot(q0), -1, 1), th = Math.acos(cq);
+      if (TH0[k] < 0) TH0[k] = th;
+      else if (th > TH0[k] + TH_FOLGA){
+        uu.copy(q2).addScaledVector(q0, -cq); const l = uu.length();
+        if (l > 1e-6) q2.copy(q0).multiplyScalar(Math.cos(TH0[k] + TH_FOLGA)).addScaledVector(uu, Math.sin(TH0[k] + TH_FOLGA) / l);
+      }
       E.B2[k].copy(I).addScaledVector(q2, -0.38 * lb);
     }
   }
   const LAM = [0, 0, 0, 0], OFF = nv(), UK = [0.5, 0.5, 0.5, 0.5];   // (calculados em repouso, abaixo)
+  const TH0 = [-1, -1, -1, -1], TH_FOLGA = 10 * Math.PI / 180;        // ângulo chegada × corda em repouso (gravado no 1º prepara)
   /* referencial da corda de um cordão (o desvio do cotovelo acompanha a corda, não o giro da escápula) */
   const R1 = V3(), R2 = V3(), R3 = V3(), YUP = V3(0, 1, 0);
   function referencial(P0, I){
@@ -5418,7 +5508,7 @@ EV.register('levator', ({THREE, EV, quality}) => {
     OFF[k].set(q0.dot(R1), q0.dot(R2), q0.dot(R3));
     UK[k] = K.distanceTo(P0) / (K.distanceTo(P0) + I.distanceTo(K));
   }
-  prepara(EV.REST);
+  TH0.fill(-1); prepara(EV.REST);                                      // (agora com o cotovelo de verdade: grava TH0)
   for (let k = 1; k < 3; k++){
     /* o cordão k entra na faixa na altura do seu processo transverso */
     let lo = 0, hi = SA;
@@ -5468,8 +5558,9 @@ EV.register('levator', ({THREE, EV, quality}) => {
     }
   }
   /* face de trás (dorsal) do osso perto do ângulo superior, no referencial da escápula: tabela feita uma vez com
-     EV.scap.boneDist (descendo em z até encostar no osso); os cordões não podem passar por dentro dela antes da
-     inserção (na rotação para cima o ângulo superior vem para cima deles) */
+     EV.scap.boneDist (descendo em z até encostar no osso). Serve para saber se um ponto do cordão está NA FRENTE do
+     osso (aí o romboide, que fica atrás do osso, não conta). Não é usada para empurrar: um cordão que passa na
+     frente do osso (Ombros, rotação para cima) seria levado por cima do ângulo superior — era o gancho. */
   const OS = {X0: -0.8, Y0: -0.3, D: 0.25, NX: 17, NY: 21};
   OS.z = new Float32Array(OS.NX * OS.NY).fill(-99);
   {
@@ -5498,9 +5589,9 @@ EV.register('levator', ({THREE, EV, quality}) => {
   for (let k = 0; k < NC; k++){ PR.push(mk()); UR.push(mk());
     for (const a of [RA, RB, RA0, RB0, VEN, FR]) a.push(new Float32Array(SEG + 1)); }
   for (let k = 0; k < NC; k++) RB0[k].fill(0.25);                      // provisório (o perfil de verdade é feito abaixo)
-  /* Onde o cordão passaria por dentro do gradil (costelas 1–2) ele é afastado na radial; onde passaria por dentro
-     do romboide menor, é levantado na normal da escápula. Os afastamentos são alisados ao longo do cordão
-     (envoltória suave: nunca menos que o necessário), para não criar degraus. */
+  /* Onde o cordão passaria por dentro do gradil (costelas 1–2) ele é afastado na radial (envoltória suave: nunca
+     menos que o necessário); onde passaria por dentro do romboide menor, é levantado na normal da escápula, e onde
+     entraria no osso antes da ponta, sai pela normal do osso — esses dois com o `perfil`, abaixo. */
   const DSP = new Float32Array(SEG + 1), NUC = Math.max(5, Math.round(SEG * 0.16)), KER = new Float32Array(NUC + 1);
   for (let j = 0; j <= NUC; j++) KER[j] = 0.5 + 0.5 * Math.cos(Math.PI * j / NUC);          // núcleo do alisamento (cosseno)
   const empurra = (P, i0, i1, desloca) => {
@@ -5513,7 +5604,38 @@ EV.register('levator', ({THREE, EV, quality}) => {
     }
   };
   const radial = (p, d) => { const dz = p.z - EV.thorax.zc(p.y), r = Math.hypot(p.x, dz) || 1; p.x += p.x / r * d; p.z += dz / r * d; };
-  const paraFora = (p, d) => { p.addScaledVector(E.ez, d); };
+  /* Perfil do afastamento (romboide, osso, cordão vizinho), em DT, a partir das faltas em DSP: envoltória de
+     inclinação limitada (≥ falta + margem em cada estação), duas médias ponderadas de ±JAN cm ao longo do cordão,
+     solta aos poucos nos últimos `solta` cm (a ponta não sai do lugar) e uma última média curta (que encolhe perto
+     da ponta), para a fita não dobrar onde começa a soltar. SS = comprimento acumulado do cordão por estação. */
+  const SS = new Float32Array(SEG + 1), DT = new Float32Array(SEG + 1), DT2 = new Float32Array(SEG + 1);
+  const INCL = 0.5, JAN = 1.3, JAN2 = 0.8, MARG_P = 0.25 * INCL * JAN, SOLTA = 2.1, SOLTA_OS = 0.9, FOLGA_OS = 0.04;
+  const comprimentos = P => { SS[0] = 0; for (let i = 1; i <= SEG; i++) SS[i] = SS[i - 1] + P[i].distanceTo(P[i - 1]); return SS[SEG]; };
+  const media = (a, b, jan0, ponta) => {                               // núcleo biquadrado no comprimento (contínuo)
+    let lo = 0;
+    for (let i = 0; i <= SEG; i++){
+      const jan = ponta ? Math.max(0.05, Math.min(jan0, SS[SEG] - SS[i])) : jan0;   // perto da ponta a janela encolhe
+      while (SS[lo] < SS[i] - jan) lo++;
+      let sw = 0, sv = 0;
+      for (let j = lo; j <= SEG && SS[j] <= SS[i] + jan; j++){ const q = (SS[j] - SS[i]) / jan, w = (1 - q * q) * (1 - q * q); sw += w; sv += w * a[j]; }
+      b[i] = sv / sw;
+    }
+  };
+  function perfil(i0, i1, solta){
+    const Lc = SS[SEG];
+    for (let i = 0; i <= SEG; i++){
+      let e = 0;
+      for (let j = i0; j <= i1; j++){ if (DSP[j] <= 0) continue; const v = DSP[j] + MARG_P - INCL * Math.abs(SS[i] - SS[j]); if (v > e) e = v; }
+      DT[i] = e;
+    }
+    media(DT, DT2, JAN); media(DT2, DT, JAN);
+    for (let i = 0; i <= SEG; i++) DT[i] *= smoothstep(0, solta, Lc - SS[i]);
+    media(DT, DT2, JAN2, true);
+    for (let i = 0; i <= SEG; i++) DT[i] = DT2[i] * smoothstep(0, 0.1, Lc - SS[i]);
+  }
+  const GB = V3(), gp = V3(), gl = V3();
+  const local = (p, out) => { const wx = p.x - E.o.x, wy = p.y - E.o.y, wz = p.z - E.o.z;
+    return out.set(wx * E.ex.x + wy * E.ex.y + wz * E.ex.z, wx * E.ey.x + wy * E.ey.y + wz * E.ey.z, wx * E.ez.x + wy * E.ez.y + wz * E.ez.z); };
   const SA_I = [0, 0, 0, 0];                                           // primeira estação de cada cordão na parte de baixo
   function estacoes(k, state){
     const P = PR[k], U = UR[k], rb = RB0[k]; let L = 0, i0 = -1, i1 = -1;
@@ -5527,22 +5649,43 @@ EV.register('levator', ({THREE, EV, quality}) => {
       DSP[i] = falta;
     }
     if (i0 >= 0) empurra(P, i0, i1, radial);
-    {
-      i0 = i1 = -1;
-      for (let i = SA_I[k]; i <= SEG; i++){
-        const p = P[i], wx = p.x - E.o.x, wy = p.y - E.o.y, wz = p.z - E.o.z;
-        const lx = wx * E.ex.x + wy * E.ex.y + wz * E.ex.z, ly = wx * E.ey.x + wy * E.ey.y + wz * E.ey.z;
-        const h = Math.max(HF.ok ? alturaHF(lx, ly) : -99, alturaHF(lx, ly, OS) - 0.02);
-        let falta = 0;
-        if (h > -90 && i < SEG - 1){
-          falta = h + rb[i] + GAP - (wx * E.ez.x + wy * E.ez.y + wz * E.ez.z);
+    const Lc = comprimentos(P);
+    /* romboide menor: levanta na normal da escápula (até a ponta: o perfil solta sozinho no fim) */
+    i0 = i1 = -1;
+    for (let i = 0; i <= SEG; i++){
+      let falta = 0;
+      if (i >= SA_I[k] && HF.ok){
+        local(P[i], gp);
+        const h = alturaHF(gp.x, gp.y);
+        if (h > -90){
+          falta = h + rb[i] + GAP - gp.z;
+          if (falta > 0){ const hz = alturaHF(gp.x, gp.y, OS); if (hz > -90 && gp.z + rb[i] < hz - 0.1) falta = 0; }   // na frente do osso
           if (falta > 0){ if (i0 < 0) i0 = i; i1 = i; } else falta = 0;
         }
-        DSP[i] = falta;
       }
-      for (let i = 0; i < SA_I[k]; i++) DSP[i] = 0;
-      if (i0 >= 0) empurra(P, i0, i1, paraFora);
+      DSP[i] = falta;
     }
+    if (i0 >= 0){ perfil(i0, i1, SOLTA); for (let i = SA_I[k]; i <= SEG; i++) if (DT[i] > 1e-4) P[i].addScaledVector(E.ez, DT[i]); }
+    /* osso (EV.scap.boneDist): onde o cordão entraria nele antes do último SOLTA_OS cm, sai pela normal média do osso
+       (pesada pela falta) */
+    i0 = i1 = -1; GB.set(0, 0, 0);
+    for (let i = 0; i <= SEG; i++){
+      let falta = 0;
+      if (i >= SA_I[k] && Lc - SS[i] > SOLTA_OS){
+        local(P[i], gp); const d = EV.scap.boneDist(gp);
+        falta = rb[i] + FOLGA_OS - d;
+        if (falta > 0){
+          if (i0 < 0) i0 = i; i1 = i;
+          const e = 0.05, gx = EV.scap.boneDist(gl.set(gp.x + e, gp.y, gp.z)) - EV.scap.boneDist(gl.set(gp.x - e, gp.y, gp.z)),
+            gy = EV.scap.boneDist(gl.set(gp.x, gp.y + e, gp.z)) - EV.scap.boneDist(gl.set(gp.x, gp.y - e, gp.z)),
+            gz = EV.scap.boneDist(gl.set(gp.x, gp.y, gp.z + e)) - EV.scap.boneDist(gl.set(gp.x, gp.y, gp.z - e));
+          const gn = falta / (Math.hypot(gx, gy, gz) || 1);
+          GB.addScaledVector(E.ex, gx * gn).addScaledVector(E.ey, gy * gn).addScaledVector(E.ez, gz * gn);
+        } else falta = 0;
+      }
+      DSP[i] = falta;
+    }
+    if (i0 >= 0 && GB.lengthSq() > 1e-12){ GB.normalize(); perfil(i0, i1, SOLTA_OS); for (let i = SA_I[k]; i <= SEG; i++) if (DT[i] > 1e-4) P[i].addScaledVector(GB, DT[i]); }
     /* orientação da seção: U0 na faixa; embaixo a fita gira até ficar deitada na escápula (largura no plano dela) */
     for (let i = 0; i <= SEG; i++){
       const s = S0[k] + (1 - S0[k]) * i / SEG, w = smoothstep(0.25, 0.8, (s - SA) / (1 - SA));
@@ -5550,7 +5693,7 @@ EV.register('levator', ({THREE, EV, quality}) => {
       tmp.copy(P[Math.min(SEG, i + 1)]).sub(P[Math.max(0, i - 1)]);
       uu.crossVectors(tmp, E.ez); const l = uu.length();
       if (l < 1e-6){ U[i].copy(U0); continue; }
-      uu.multiplyScalar(1 / l); if (uu.dot(U0) < 0) uu.negate();
+      uu.multiplyScalar(1 / l); if (uu.dot(i ? U[i - 1] : U0) < 0) uu.negate();   // contínuo ao longo do cordão (sem virar a fita)
       U[i].copy(U0).multiplyScalar(1 - w).addScaledVector(uu, w).normalize();
     }
     for (let i = 1; i <= SEG; i++) L += P[i].distanceTo(P[i - 1]);
@@ -5654,6 +5797,28 @@ EV.register('levator', ({THREE, EV, quality}) => {
       up: t => U[Math.round(t * SEG)]};
     cordoes.push({side, k, P: PR[k], opts, m: null});
   }
+  /* cordões não vizinhos não se atravessam: onde a distância entre os eixos fica menor que a soma das espessuras
+     (+ SEPM), cada um se afasta metade, na direção que os separa no ponto pior, com o mesmo perfil liso */
+  const PARES = [[0, 2], [0, 3], [1, 3]], SEPM = 0.05, NB = V3(), FB = new Float32Array(SEG + 1);
+  const rmin = (k, i) => Math.min(RA[k][i], RB[k][i]);
+  function separa(){
+    for (const [a, b] of PARES){
+      const PA = PR[a], PB = PR[b], i0 = Math.max(SA_I[a], 1), j0 = Math.max(SA_I[b], 1);
+      let pior = 0, ia = -1, ib = -1;
+      DSP.fill(0); FB.fill(0);
+      for (let i = i0; i <= SEG - 2; i++) for (let j = j0; j <= SEG - 2; j++){
+        const g = PA[i].distanceTo(PB[j]) - rmin(a, i) - rmin(b, j) - SEPM;
+        if (g < 0){ if (-g > DSP[i]) DSP[i] = -g; if (-g > FB[j]) FB[j] = -g; if (g < pior){ pior = g; ia = i; ib = j; } }
+      }
+      if (ia < 0) continue;
+      NB.copy(PA[ia]).sub(PB[ib]); const l = NB.length();
+      if (l < 1e-4) NB.copy(E.ez); else NB.multiplyScalar(1 / l);
+      for (let i = 0; i <= SEG; i++) DSP[i] *= 0.55;
+      comprimentos(PA); perfil(i0, SEG - 2, 0.8); for (let i = 1; i < SEG; i++) if (DT[i] > 1e-4) PA[i].addScaledVector(NB, DT[i]);
+      for (let i = 0; i <= SEG; i++) DSP[i] = FB[i] * 0.55;
+      comprimentos(PB); perfil(j0, SEG - 2, 0.8); for (let i = 1; i < SEG; i++) if (DT[i] > 1e-4) PB[i].addScaledVector(NB, -DT[i]);
+    }
+  }
   function atualiza(state){
     prepara(state);
     if (HF.ok) enchHF();
@@ -5663,6 +5828,7 @@ EV.register('levator', ({THREE, EV, quality}) => {
       const eng = clamp(Math.sqrt(L0[k] / L), 0.86, 1.2) - 1, ra = RA[k], rb = RB[k], a0 = RA0[k], b0 = RB0[k], v = VEN[k];
       for (let i = 0; i <= SEG; i++){ const f = 1 + eng * v[i]; ra[i] = a0[i] * f; rb[i] = b0[i] * f; }
     }
+    separa();
   }
   /* Escreve position/normal dos oito tubos no lugar. Mesma malha de EV.mesh.tube (anéis elípticos com semi-eixo a
      ao longo de U, calotas nas pontas), mas cada anel é calculado UMA vez, para o lado direito, e gravado também
@@ -5852,9 +6018,12 @@ EV.register('serratus', ({THREE, EV, quality}) => {
      bow: barriga do trajeto no meio (cm, + para cima);
      tau: inclinação da seção (rad) — cada dedo é uma telha: a borda de baixo sobe e cobre o dedo seguinte
        (plena de s = 0,25 até t1 − 0,3; zero na ponta e de t1 em diante);
-     ck/cn: comprimento (× meia-largura) e expoente da ponta rombuda. */
+     ck/cn: comprimento (× meia-largura) e expoente da ponta rombuda;
+     ke: comprimento da tampa do fim (× meia-largura na inserção; sem ke, ~0,5 cm);
+     fin/fs: o fim é levado à inserção real (fração fin do que falta, inteira na elevação e na protração), com peso
+       crescente a partir de s = fs; fd: na elevação o alvo do fim desce fd (nominal) ao longo da lâmina. */
   const DIG = [
-    {rib: 1, th: 109.0, y: 40.95, ref: null,             o: 118, tl: 20, tm: 0.03,  ix: 0.75, iy: 0.1, a0: 0.80, a1: 1.05, au: 1,    pw: 1,   h: 0.40, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
+    {rib: 1, th: 109.0, y: 40.95, ref: null,             o: 118, tl: 20, tm: 0.03,  ix: 1.10, iy: 0.1, a0: 0.80, a1: 0.70, au: 1,    pw: 1,   h: 0.40, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6, ke: 0.9, fin: 0.5, fs: 0.35, fd: 0.8},
     {rib: 2, th: 105.8, y: 38.08, ref: [0.4618, 0.4270], o: 121, tl: 10, tm: 0.26,  ix: 1.3, iy: 0,    a0: 1.15, a1: 1.25, au: 1,    pw: 1,   h: 0.50, bow: 0,    tau: 0.06, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
     {rib: 3, tom: 1.1, th: 106.4, y: 35.04, ref: [0.4858, 0.4677], o: 123, tm: 0.50,  ix: 1.3, iy: 0,    a0: 1.60, a1: 2.0,  au: 1,    pw: 1,   h: 1.00, bow: 0,    tau: 0.07, t1: 0.55, sa: 0.3,  ck: 1.0, cn: 2.2},
     {rib: 4, tom: 1.18, th: 106.4, y: 31.97, ref: [0.5080, 0.5084], o: 125, tm: 0.70,  ix: 1.3, iy: 0,    a0: 1.95, a1: 1.8,  au: 1,    pw: 1,   h: 1.05, bow: 0,    tau: 0.07, t1: 0.6,  sa: 0.3,  ck: 1.0,  cn: 2.2},
@@ -5909,8 +6078,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     d.thO = d.rthO; d.yO = d.ryO - 0.15;
     d.Rm = railR(d.th0, d.y, EV.REST); d.tlr = (d.tl || 0) * Math.PI / 180;                                  // raio típico (métrica do trajeto em θ, y)
     d.c0 = null; d.v0 = null;                                           // corda origem→inserção e vetor origem→ponta de repouso (logo abaixo)
-    d.E = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};   // extremos do trajeto no estado corrente
-    d.E2 = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};  // idem, para consultas (strain, marcador)
+    d.E = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, px: 0, py: 0, pz: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};   // extremos do trajeto no estado corrente
+    d.E2 = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, px: 0, py: 0, pz: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};  // idem, para consultas (strain, marcador)
   }
   const _a = V3(), _b = V3(), _n = V3(), _mk = V3();
   /* extremos do trajeto do dedo d no estado st (precisa de pegaEscapula(st) antes) */
@@ -5921,7 +6090,7 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     E.thO = d.thO + Math.atan2(_a.x, _a.z - zc(_a.y)) - d.rthO; E.yO = d.yO + _a.y - d.ryO;
     const p = d.pin, wx = SO.x + SX.x * p.x + SY.x * p.y + SZ.x * p.z, wy = SO.y + SX.y * p.x + SY.y * p.y + SZ.y * p.z, wz = SO.z + SX.z * p.x + SY.z * p.y + SZ.z * p.z;
     const dz = wz - zc(wy), rI = Math.hypot(wx, dz);
-    E.thi = Math.atan2(wx, dz); E.yi = wy;
+    E.thi = Math.atan2(wx, dz); E.yi = wy; E.px = wx; E.py = wy; E.pz = wz;
     /* a ponta: o vetor origem→ponta de repouso acompanha a corda origem→inserção (gira e escala com ela, como uma
        semelhança no plano (θ·Rm, y)); em repouso fica exatamente na ponta da referência e, fora dele, o dedo inteiro
        (lingueta + ventre) encurta ou alonga na mesma proporção, sem a ponta ficar para trás da inserção */
@@ -6007,9 +6176,24 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     const d = DIG[i], E = extremos(d, st, d.E);
     /* ventre encurtado engrossa (e alarga um pouco) em vez de dobrar; alongado, afina */
     const enc = d.Lb0 ? d.Lb0 / E.len : 1, grossa = clamp(Math.pow(enc, 0.4), 0.85, 1.3), larga = clamp(Math.pow(enc, 0.15), 0.95, 1.08);
-    const cf = Math.min(0.3, d.ck * d.a0 * larga / E.len), ef = Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
+    const cf = Math.min(0.3, d.ck * d.a0 * larga / E.len), ef = d.ke ? Math.min(0.2, d.ke * d.a1 * larga / E.len) : Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
     const subida = Math.max(0, E.gap - MARG - HB - (d.h1 || H1));                // quanto o fim precisa subir do gradil até o osso
     const s0 = E.s0;                                                   // …e de onde: o dedo larga o gradil em tangente
+    /* fim levado à inserção (dedos com `fin`): subindo ao longo da normal da cúpula, o fim do dedo 1 passava do alvo e
+       ficava solto acima do ângulo superior, fora do contorno do osso (aba atrás do elevador esquerdo; espinho entre a
+       clavícula e a escápula na protração). Aqui o que falta da ponta natural (s = 1) até a inserção real, na face
+       costal, é somado aos anéis do fim com peso suave crescente (zero antes de s = fs). Em repouso vai só a fração fin
+       (a vista ref mostra, do lado direito, uma fita do dedo 1 acima da borda superior, sob a clavícula); com a escápula
+       subindo ou indo para a frente o fim vai inteiro à inserção (ali ele saía como placa ou espinho). Na elevação o
+       alvo ainda desce fd (nominal) ao longo da lâmina: com o ângulo superior acima da borda do romboide menor, o fim
+       aparecia de trás, pela borda medial, no vão entre o elevador e o romboide */
+    let fx = 0, fy = 0, fz = 0;
+    if (d.fin){
+      const th1 = noGradil(d, E, 1, st, _a); railN(th1, _a.y, st, _n, d.tlr);
+      const u1 = MARG + subida, el = st.elev > 0 ? st.elev : 0, re = st.retr < 0 ? -st.retr : 0;
+      const fe = d.fin + (1 - d.fin) * clamp(el + re, 0, 1), dd = -(d.fd || 0) * KS * el;
+      fx = (E.px + SY.x * dd - _a.x - _n.x * u1) * fe; fy = (E.py + SY.y * dd - _a.y - _n.y * u1) * fe; fz = (E.pz + SY.z * dd - _a.z - _n.z * u1) * fe;
+    }
     /* lingueta: curva de Bézier em (θ, y) da origem (u = 0) à ponta (u = 1); na ponta sai a meio caminho entre o
        prolongamento do ventre e a reta para a origem (o resto da dobra fica escondido sob a ponta rombuda) */
     const Rm = d.Rm, bx = (E.thi - E.tho) * Rm, by = E.yi - E.yo + 4 * d.bow, bl = Math.hypot(bx, by) || 1;
@@ -6042,7 +6226,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
       RT[n] = tau; RU[n] = up - MARG; RX[n] = au;
       RA[n] = a; RH[n] = hT; RB[n] = hB;
       if (gravaUV){ const u = s * E.len / 18; for (let j = 0, v = (i * VPD + n * COLS) * 2; j < COLS; j++, v += 2) uv[v] = u; }   // fibras com a mesma densidade em todos os dedos
-      RC[n * 3] = _a.x + _n.x * up; RC[n * 3 + 1] = _a.y + _n.y * up; RC[n * 3 + 2] = _a.z + _n.z * up;
+      const wf = d.fin ? sst(d.fs, 1, s) : 0;
+      RC[n * 3] = _a.x + _n.x * up + fx * wf; RC[n * 3 + 1] = _a.y + _n.y * up + fy * wf; RC[n * 3 + 2] = _a.z + _n.z * up + fz * wf;
       RN[n * 3] = _n.x; RN[n * 3 + 1] = _n.y; RN[n * 3 + 2] = _n.z;
     }
     /* 2) referencial de cada anel e vértices */
@@ -6198,6 +6383,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
              · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
+             · EVAPP.tintOn (bool, só leitura) — a chave Cor como está agora (o último setTint; false de início)
+             · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
      stats() · o pré-passo de profundidade do corpo translúcido não soma triângulos duas vezes
    Sem WebGL: EVAPP.errors recebe 'webgl: …', `ready` resolve e todos os métodos existem como no-op.
@@ -6248,7 +6435,7 @@ try {
   APP.errors.push('webgl: ' + (e && e.message || e));
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
   for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom']) APP[k] = () => {};
-  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0];
+  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
   APP.markers = []; APP.breathing = false; APP.three = null; APP.noWebGL = true;
@@ -6550,7 +6737,14 @@ function applyTint(){
     }
   }
 }
-APP.setTint = on => { tintOn = !!on; applyTint(); invalidate(); };
+/* a chave Cor: o estado fica publicado em EVAPP.tintOn (só leitura) e cada peça que tiver setTint(on) é avisada —
+   uma peça que pinta por conta própria (os romboides, uma tinta por lâmina) não precisa adivinhar pela tinta escrita */
+APP.setTint = on => {
+  tintOn = !!on;
+  for (const n of order){ const p = APP.parts[n]; if (p && typeof p.setTint === 'function'){ try { p.setTint(tintOn); } catch (e) { /* a peça continua com a tinta escrita */ } } }
+  applyTint(); invalidate();
+};
+Object.defineProperty(APP, 'tintOn', {get: () => tintOn, enumerable: true});
 APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a rampa, para testes e legendas
 
 /* ------------------------------------------------------- marcadores numerados
@@ -7336,8 +7530,8 @@ let respTimer = 0;
 chave('ev-t-breath', false, on => {
   APP.setBreathing(on);
   clearInterval(respTimer); respTimer = 0;
-  if (on) respTimer = setInterval(leituras, 250);                                      // a respiração mexe nas leituras; só enquanto ligada
-  else pedirLeituras();
+  if (on) respTimer = setInterval(() => { leituras(); pedirDizer(); }, 250);           // a respiração mexe nas leituras (e na frase); só enquanto ligada
+  else { pedirLeituras(); pedirDizer(); }
 });
 /* as amostras de cor da página seguem as cores finais da tinta, quando o app as publica (em sRGB) */
 function coresDaTinta(){
@@ -7363,38 +7557,45 @@ const PRESETS = {
   push: {elev: 0, retr: -1, rot: 0.25},
   raise: {elev: 0.35, retr: 0, rot: 1}
 };
-/* A frase viva embaixo dos atalhos: quem faz o movimento. Cada atalho tem a sua oração escrita à mão (quem encurta e
-   o que isso faz com a escápula; 1 elevador, 2 romboides, 4 serrátil); quem alonga é acrescentado a partir das
-   leituras. Antes de mostrar, a oração é conferida com o modelo: se a cinemática mudar e ela deixar de valer, entra a
-   frase montada só com as leituras — a página nunca diz o contrário do que o desenho mostra. Fora dos atalhos
-   (controles deslizantes) vale sempre a montada. */
+/* A frase viva embaixo dos atalhos: quem faz o movimento. Ela cita exatamente os músculos que a legenda mostra com
+   3% ou mais (os mesmos que a cor pinta), cada romboide pela sua própria leitura (2 menor, 3 maior; "os romboides"
+   só quando os dois caem do mesmo lado). Cada atalho tem a sua oração escrita à mão (quem encurta e o que isso faz
+   com a escápula); ela só aparece quando bate com as leituras mostradas: todos os da lista dela encurtam 3% ou mais
+   e nenhum outro encurta 3% ou mais. Quem alonga vem sempre das leituras. Senão — e fora dos atalhos, nos controles
+   deslizantes — entra a frase montada só com as leituras: a página nunca diz o contrário do que a legenda mostra,
+   qualquer que seja a cinemática. */
 const DIZ = {
   rest: {txt: 'Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.'},
-  shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2]},
-  retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2]},
+  shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2, 3]},
+  retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2, 3]},
   push: {faz: 'O serrátil encurta e leva a escápula para a frente', curto: [4]},
   raise: {faz: 'O serrátil encurta e gira a escápula para cima', curto: [4]}
 };
-const QUEM = {1: 'o elevador', 2: 'os romboides', 4: 'o serrátil'};
+const QUEM = {1: 'o elevador', 2: 'o romboide menor', 3: 'o romboide maior', 4: 'o serrátil'};
+const CITA = 3;                                         // % mostrado a partir do qual o músculo entra na frase (e é pintado)
 const say = $('ev-move-say');
-function tres(st){ return {1: strainPeca('levator', st), 2: strainPeca('rhomboids', st), 4: strainPeca('serratus', st)}; }
-function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o serrátil alonga"
+function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o romboide maior alonga"
   if (!quem.length) return '';
-  const n = quem.map(i => QUEM[i]);
-  return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (quem.length > 1 || quem[0] === 2 ? varios : um);
+  const juntos = quem.includes(2) && quem.includes(3), n = [];
+  for (const i of quem){ if (juntos && i === 3) continue; n.push(juntos && i === 2 ? 'os romboides' : QUEM[i]); }
+  const plural = n.length > 1 || juntos;
+  return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (plural ? varios : um);
 }
 function dizer(st, nome){
   if (!say) return;
-  let txt = DIZ.rest.txt;
-  if (nome !== 'rest'){
-    const d = DIZ[nome], s = tres(st), curtos = [], longos = [];
-    for (const i of [1, 2, 4]){ if (s[i] === null) continue; if (s[i] <= -0.03) curtos.push(i); else if (s[i] >= 0.03) longos.push(i); }
-    const alongam = oracao(longos, 'alonga', 'alongam');
-    if (d && d.curto.every(i => s[i] !== null && s[i] <= -0.02)) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
-    else {
-      const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
-      txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
-    }
+  const cache = {}, curtos = [], longos = [];
+  for (let i = 1; i <= 4; i++){                         // a mesma leitura e o mesmo arredondamento da legenda
+    const s = strainDe(i, st, cache); if (s === null) continue;
+    const f = frase(s); if (f.pct < CITA) continue;
+    (s < 0 ? curtos : longos).push(i);
+  }
+  const alongam = oracao(longos, 'alonga', 'alongam'), d = DIZ[nome];
+  let txt;
+  if (nome === 'rest' && !curtos.length && !longos.length) txt = DIZ.rest.txt;
+  else if (d && d.curto && d.curto.length === curtos.length && d.curto.every(i => curtos.includes(i))) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
+  else {
+    const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
+    txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
   }
   if (say.textContent !== txt) say.textContent = txt;
 }
@@ -7424,7 +7625,7 @@ function moverPara(alvo, nome){
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
     APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)});
     sincControles(); leituras();
-    if (k >= 1){ estAnim = null; return false; }
+    if (k >= 1){ estAnim = null; dizer(APP.state, nome); return false; }                   // e no fim confere com as leituras que ficaram
   });
 }
 for (const b of btnPresets) b.addEventListener('click', () => moverPara(Object.assign({}, PRESETS[b.dataset.preset]), b.dataset.preset));
