@@ -299,6 +299,14 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   #ev-canvas{grid-row:1 / span 2;width:var(--pw);max-width:none}
   .key{position:relative;top:auto;right:auto;z-index:1;width:auto;grid-column:2;grid-row:1 / span 2;align-content:start;gap:6px;padding:8px 12px 6px 4px;
     max-height:calc(var(--pw) * 1200 / 876);overflow-y:auto;overscroll-behavior:contain}
+  /* fora da vista original, ou com a escápula fora do repouso, o desenho pode entrar na coluna da legenda (o braço
+     erguido, por exemplo). Em vez de dois cortes retos — onde o véu começa e onde o canvas acaba —, o véu entra em
+     degradê e o desenho se apaga aos poucos na faixa do canvas que fica sob a legenda (em repouso, na vista original,
+     essa faixa é papel em branco e nada muda) */
+  .plate.is-away .key,.plate.is-moved .key{background:linear-gradient(to right,transparent,var(--plate-veil) 40px)}
+  .plate.is-away #ev-canvas,.plate.is-moved #ev-canvas{
+    -webkit-mask-image:linear-gradient(to right,#000 calc((1 - var(--ov)) * 100%),transparent);
+    mask-image:linear-gradient(to right,#000 calc((1 - var(--ov)) * 100%),transparent)}
   .views{right:calc(var(--kw) + 10px)}                                                  /* no canto do desenho, não em cima da legenda */
   .key button{position:relative;grid-template-columns:27px minmax(0,1fr);column-gap:9px;min-height:40px;padding:1px 6px}
   .key button::after{content:"";position:absolute;inset:-2px 0}                          /* alvo de toque de 44 px */

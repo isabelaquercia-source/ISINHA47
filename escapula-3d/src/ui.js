@@ -432,8 +432,8 @@ let respTimer = 0;
 chave('ev-t-breath', false, on => {
   APP.setBreathing(on);
   clearInterval(respTimer); respTimer = 0;
-  if (on) respTimer = setInterval(leituras, 250);                                      // a respiração mexe nas leituras; só enquanto ligada
-  else pedirLeituras();
+  if (on) respTimer = setInterval(() => { leituras(); pedirDizer(); }, 250);           // a respiração mexe nas leituras (e na frase); só enquanto ligada
+  else { pedirLeituras(); pedirDizer(); }
 });
 /* as amostras de cor da página seguem as cores finais da tinta, quando o app as publica (em sRGB) */
 function coresDaTinta(){
@@ -459,38 +459,45 @@ const PRESETS = {
   push: {elev: 0, retr: -1, rot: 0.25},
   raise: {elev: 0.35, retr: 0, rot: 1}
 };
-/* A frase viva embaixo dos atalhos: quem faz o movimento. Cada atalho tem a sua oração escrita à mão (quem encurta e
-   o que isso faz com a escápula; 1 elevador, 2 romboides, 4 serrátil); quem alonga é acrescentado a partir das
-   leituras. Antes de mostrar, a oração é conferida com o modelo: se a cinemática mudar e ela deixar de valer, entra a
-   frase montada só com as leituras — a página nunca diz o contrário do que o desenho mostra. Fora dos atalhos
-   (controles deslizantes) vale sempre a montada. */
+/* A frase viva embaixo dos atalhos: quem faz o movimento. Ela cita exatamente os músculos que a legenda mostra com
+   3% ou mais (os mesmos que a cor pinta), cada romboide pela sua própria leitura (2 menor, 3 maior; "os romboides"
+   só quando os dois caem do mesmo lado). Cada atalho tem a sua oração escrita à mão (quem encurta e o que isso faz
+   com a escápula); ela só aparece quando bate com as leituras mostradas: todos os da lista dela encurtam 3% ou mais
+   e nenhum outro encurta 3% ou mais. Quem alonga vem sempre das leituras. Senão — e fora dos atalhos, nos controles
+   deslizantes — entra a frase montada só com as leituras: a página nunca diz o contrário do que a legenda mostra,
+   qualquer que seja a cinemática. */
 const DIZ = {
   rest: {txt: 'Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.'},
-  shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2]},
-  retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2]},
+  shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2, 3]},
+  retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2, 3]},
   push: {faz: 'O serrátil encurta e leva a escápula para a frente', curto: [4]},
   raise: {faz: 'O serrátil encurta e gira a escápula para cima', curto: [4]}
 };
-const QUEM = {1: 'o elevador', 2: 'os romboides', 4: 'o serrátil'};
+const QUEM = {1: 'o elevador', 2: 'o romboide menor', 3: 'o romboide maior', 4: 'o serrátil'};
+const CITA = 3;                                         // % mostrado a partir do qual o músculo entra na frase (e é pintado)
 const say = $('ev-move-say');
-function tres(st){ return {1: strainPeca('levator', st), 2: strainPeca('rhomboids', st), 4: strainPeca('serratus', st)}; }
-function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o serrátil alonga"
+function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o romboide maior alonga"
   if (!quem.length) return '';
-  const n = quem.map(i => QUEM[i]);
-  return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (quem.length > 1 || quem[0] === 2 ? varios : um);
+  const juntos = quem.includes(2) && quem.includes(3), n = [];
+  for (const i of quem){ if (juntos && i === 3) continue; n.push(juntos && i === 2 ? 'os romboides' : QUEM[i]); }
+  const plural = n.length > 1 || juntos;
+  return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (plural ? varios : um);
 }
 function dizer(st, nome){
   if (!say) return;
-  let txt = DIZ.rest.txt;
-  if (nome !== 'rest'){
-    const d = DIZ[nome], s = tres(st), curtos = [], longos = [];
-    for (const i of [1, 2, 4]){ if (s[i] === null) continue; if (s[i] <= -0.03) curtos.push(i); else if (s[i] >= 0.03) longos.push(i); }
-    const alongam = oracao(longos, 'alonga', 'alongam');
-    if (d && d.curto.every(i => s[i] !== null && s[i] <= -0.02)) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
-    else {
-      const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
-      txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
-    }
+  const cache = {}, curtos = [], longos = [];
+  for (let i = 1; i <= 4; i++){                         // a mesma leitura e o mesmo arredondamento da legenda
+    const s = strainDe(i, st, cache); if (s === null) continue;
+    const f = frase(s); if (f.pct < CITA) continue;
+    (s < 0 ? curtos : longos).push(i);
+  }
+  const alongam = oracao(longos, 'alonga', 'alongam'), d = DIZ[nome];
+  let txt;
+  if (nome === 'rest' && !curtos.length && !longos.length) txt = DIZ.rest.txt;
+  else if (d && d.curto && d.curto.length === curtos.length && d.curto.every(i => curtos.includes(i))) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
+  else {
+    const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
+    txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
   }
   if (say.textContent !== txt) say.textContent = txt;
 }
@@ -520,7 +527,7 @@ function moverPara(alvo, nome){
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
     APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)});
     sincControles(); leituras();
-    if (k >= 1){ estAnim = null; return false; }
+    if (k >= 1){ estAnim = null; dizer(APP.state, nome); return false; }                   // e no fim confere com as leituras que ficaram
   });
 }
 for (const b of btnPresets) b.addEventListener('click', () => moverPara(Object.assign({}, PRESETS[b.dataset.preset]), b.dataset.preset));
