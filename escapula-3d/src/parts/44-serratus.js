@@ -1,13 +1,17 @@
 /* Peça `serratus` — serrátil anterior dos dois lados.
    Nove digitações ("dedos") gordas, das costelas 1–9 à face costal da borda medial da escápula. Cada dedo é uma
-   malha própria em forma de salsicha achatada: fundo quase plano deitado sobre o gradil, dorso em superelipse
-   (ombros arredondados), ponta rombuda e cheia onde nasce na costela. O trajeto corre na superfície externa do
-   gradil em coordenadas cilíndricas (azimute θ, altura y): reta em (θ, y) — uma hélice — com uma barriga opcional.
+   malha própria: ventre em forma de salsicha achatada (fundo quase plano deitado sobre o gradil, dorso em
+   superelipse) com a ponta rombuda onde a prancha mostra o fim do dedo e, dali, uma lingueta chata em dente de serra
+   colada à costela até a origem verdadeira (az 118–131°, perto da junção costocondral, atrás do horizonte da câmera
+   ref). O trajeto corre na superfície externa do gradil em coordenadas cilíndricas (azimute θ, altura y): reta em
+   (θ, y) — uma hélice — com uma barriga opcional. Nos movimentos a ponta acompanha a corda origem→inserção, de modo
+   que o dedo inteiro encurta (e engrossa) sem virar toco nem cordão quando a escápula vai para a frente.
    Os dedos de cima (1–5) correm quase horizontais e paralelos por baixo da escápula; os de baixo (6–9) convergem
-   em leque para o ângulo inferior, empilhados como cartas (o de cima cobre o de baixo).
+   em leque, lado a lado, para o ângulo inferior. Os dedos 1–2 são fitas deitadas sobre a cúpula do tórax.
    Debaixo da lâmina o dorso é "prensado" pelo osso: cada vértice é limitado pela face costal da escápula (modelo
    analítico no referencial local, que acompanha todos os movimentos); no fim, o dedo sobe do gradil até a
-   inserção, na face costal junto da borda medial.
+   inserção, na face costal junto da borda medial. A cor de vértice leva, a cada update, a sombra de contato da
+   escápula (faixa escura junto da borda lateral e do ângulo inferior, como na prancha).
    Os dois lados usam a MESMA geometria (o esquerdo é a malha espelhada em X), reescrita no lugar em `update`. */
 (() => {
 EV.register('serratus', ({THREE, EV, quality}) => {
@@ -30,12 +34,13 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     EV.thorax.wrap(_w, 0, st, _w2);
     return Math.hypot(_w2.x, _w2.z - z0);
   };
-  /* normal da superfície do trilho em (θ, y) → out */
-  const railN = (th, y, st, out) => {
-    const yc = y < Y_TOP ? y : Y_TOP;
+  /* normal da superfície do trilho em (θ, y) → out. Acima de Y_TOP − 1,5 o trilho vira cilindro, mas a normal guarda a
+     inclinação do alto do tórax (a cúpula), para os dedos de cima deitarem sobre ela; `tilt` (rad) inclina mais para cima */
+  const railN = (th, y, st, out, tilt) => {
+    const yc = y < Y_TOP - 1.5 ? y : Y_TOP - 1.5;
     _w.set(10 * Math.sin(th), yc, zc(yc) + 10 * Math.cos(th));
     EV.thorax.out(_w, st, out);
-    if (y > Y_TOP - 1.5){ out.y *= 1 - sst(Y_TOP - 1.5, Y_TOP, y); out.normalize(); }
+    if (tilt){ out.y += Math.tan(tilt) * Math.hypot(out.x, out.z); out.normalize(); }
     return out;
   };
 
@@ -50,6 +55,17 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     e = (x - 1.0) * 0.199 + (y - 3.9) * 0.98; if (e > d) d = e;       // borda superior
     e = x - 10.8; if (e > d) d = e;
     return d;
+  };
+  /* sombra de contato da escápula sobre o serrátil: 1 longe do osso; escurece junto da borda lateral e do ângulo
+     inferior (por fora, numa faixa de ~1,6 cm) e debaixo da lâmina. Acima da borda superior e junto da borda medial não
+     escurece (o dedo de cima, que aparece acima da escápula, fica claro como na prancha). */
+  const AO_IN = 0.58;
+  const aoEscapula = (x, y) => {
+    const eL = (x - 0.85) * 0.739 - (y + 13.6) * 0.6736 - 0.2, eM = -((x + 0.75) * 0.952 + (y + 9.2) * 0.306);
+    const eS = (x - 1.0) * 0.199 + (y - 3.9) * 0.98, eU = -((x + 0.25) * 0.958 - y * 0.285);
+    if (eS > -0.4 || eU > 0) return 1;                                  // acima da borda superior / medial de cima
+    const e = (eL > eM ? eL : eM) * KS;
+    return e <= 0 ? AO_IN : AO_IN + (1 - AO_IN) * sst(0.15, 1.7, e);
   };
   const zCostal = (x, y) => {                                         // chamar logo depois de borda(x, y)
     const xx = x < -1 ? -1 : x > 11 ? 11 : x, b = 1 - _dl * _dl / 2.56, cr = b > 0 ? b * b : 0;
@@ -71,6 +87,13 @@ EV.register('serratus', ({THREE, EV, quality}) => {
        em graus, 0 = trás, 90 = lado; altura em cm) — conferência e reserva, se o raio não encontrar o gradil ali.
        Na respiração a origem acompanha a costela `rib` (os dedos da referência ficam logo abaixo da costela, no
        espaço intercostal).
+     o: azimute (graus) da ORIGEM verdadeira na costela `rib`, perto da junção costocondral e atrás do horizonte da
+       câmera ref. Da ponta rombuda (ref) até lá segue uma lingueta chata e estreita colada à costela; o ventre gordo
+       vai da ponta à inserção. Nos movimentos a ponta desliza sobre a linha origem→ponta de modo que a lingueta e o
+       ventre encurtem (ou alonguem) na mesma proporção: em repouso a ponta fica exatamente onde a referência mostra.
+     tl: inclinação extra (graus) da seção para cima, sobre a cúpula do tórax (dedos de cima: fita deitada, não rolo).
+     h1: dorso na inserção (padrão H1);
+     hs/he: trecho do ventre (frações) em que o dorso baixa até h1 (padrão 0,5–1).
      tm/ix/iy: inserção = borda medial em tm + (ix, iy) nominais para dentro da lâmina.
      a0/a1: meia-largura na origem / na inserção; pw: expoente da cunha; sa: onde começa a afinar;
      au: fator da metade de cima (a que fica escondida debaixo do dedo vizinho); h: altura do dorso;
@@ -79,18 +102,20 @@ EV.register('serratus', ({THREE, EV, quality}) => {
        (plena de s = 0,25 até t1 − 0,3; zero na ponta e de t1 em diante);
      ck/cn: comprimento (× meia-largura) e expoente da ponta rombuda. */
   const DIG = [
-    {rib: 1, th: 105.2, y: 41.46, ref: [0.4306, 0.3815], tm: 0.03,  ix: 0.75, iy: 0.1, a0: 1.30, a1: 1.35, au: 1,    pw: 1,   h: 0.65, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
-    {rib: 2, th: 105.8, y: 38.08, ref: [0.4618, 0.4270], tm: 0.26,  ix: 1.3, iy: 0,    a0: 1.55, a1: 1.6,  au: 1,    pw: 1,   h: 0.80, bow: 0,    tau: 0.06, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
-    {rib: 3, th: 106.4, y: 35.04, ref: [0.4858, 0.4677], tm: 0.50,  ix: 1.3, iy: 0,    a0: 1.60, a1: 2.0,  au: 1,    pw: 1,   h: 1.00, bow: 0,    tau: 0.07, t1: 0.55, sa: 0.3,  ck: 0.75, cn: 2.8},
-    {rib: 4, th: 106.4, y: 31.97, ref: [0.5030, 0.5084], tm: 0.70,  ix: 1.3, iy: 0,    a0: 1.95, a1: 1.8,  au: 1,    pw: 1,   h: 1.05, bow: 0,    tau: 0.07, t1: 0.6,  sa: 0.3,  ck: 0.7,  cn: 3.0},
-    {rib: 5, th: 108.8, y: 28.64, ref: [0.5189, 0.5509], tm: 0.85,  ix: 1.1, iy: 0,    a0: 1.75, a1: 1.1,  au: 1,    pw: 1,   h: 1.05, bow: 0.1,  tau: 0.08, t1: 0.7,  sa: 0.35, ck: 0.75, cn: 2.8},
-    {rib: 6, th: 103.9, y: 25.54, ref: [0.5210, 0.5935], tm: 0.95,  ix: 0.9, iy: 0,    a0: 1.60, a1: 0.3,  au: 1.1,  pw: 1.0, h: 1.05, bow: 0.5,  tau: 0.09, t1: 1.0,  sa: 0.06, ck: 0.75, cn: 2.8},
-    {rib: 7, th:  97.9, y: 22.62, ref: [0.5142, 0.6346], tm: 0.968, ix: 0.8, iy: 0,    a0: 1.80, a1: 0.3,  au: 1.1,  pw: 2.1, h: 1.05, bow: 0.75, tau: 0.09, t1: 1.0,  sa: 0.06, ck: 0.8,  cn: 2.6},
-    {rib: 8, th:  90.2, y: 19.85, ref: [0.4950, 0.6745], tm: 0.985, ix: 0.7, iy: 0.1,  a0: 1.80, a1: 0.3,  au: 1.6, pw: 1.0, h: 0.95, bow: 0.15, tau: 0.09, t1: 1.0,  sa: 0.06, ck: 0.8,  cn: 2.6},
-    {rib: 9, th:  91.8, y: 15.88, ref: [0.4810, 0.7220], tm: 0.998, ix: 0.5, iy: 0.3,  a0: 1.42, a1: 0.3,  au: 1.2,  pw: 0.8, h: 0.88, bow: -0.3, tau: 0.06, t1: 1.0,  sa: 0.06, ck: 0.8,  cn: 2.6}
+    {rib: 1, th: 109.0, y: 40.95, ref: null,             o: 118, tl: 20, tm: 0.03,  ix: 0.75, iy: 0.1, a0: 0.80, a1: 1.05, au: 1,    pw: 1,   h: 0.40, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
+    {rib: 2, th: 105.8, y: 38.08, ref: [0.4618, 0.4270], o: 121, tl: 10, tm: 0.26,  ix: 1.3, iy: 0,    a0: 1.15, a1: 1.25, au: 1,    pw: 1,   h: 0.50, bow: 0,    tau: 0.06, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
+    {rib: 3, tom: 1.1, th: 106.4, y: 35.04, ref: [0.4858, 0.4677], o: 123, tm: 0.50,  ix: 1.3, iy: 0,    a0: 1.60, a1: 2.0,  au: 1,    pw: 1,   h: 1.00, bow: 0,    tau: 0.07, t1: 0.55, sa: 0.3,  ck: 1.0, cn: 2.2},
+    {rib: 4, tom: 1.18, th: 106.4, y: 31.97, ref: [0.5080, 0.5084], o: 125, tm: 0.70,  ix: 1.3, iy: 0,    a0: 1.95, a1: 1.8,  au: 1,    pw: 1,   h: 1.05, bow: 0,    tau: 0.07, t1: 0.6,  sa: 0.3,  ck: 1.0,  cn: 2.2},
+    {rib: 5, th: 108.8, y: 28.64, ref: [0.5189, 0.5509], o: 127, tm: 0.85,  ix: 1.1, iy: 0,    a0: 1.75, a1: 1.1,  au: 1,    pw: 1,   h: 1.05, bow: 0.1,  tau: 0.08, t1: 0.7,  sa: 0.35, ck: 1.0, cn: 2.2},
+    {rib: 6, th: 103.9, y: 25.54, ref: [0.5170, 0.5935], o: 129, tm: 0.90,  ix: 0.9, iy: 0,    a0: 1.60, a1: 0.45, au: 1,  pw: 1.0, hs: 0.3, h1: 0.15, h: 1.05, bow: 0.5,  tau: 0, t1: 1.0,  sa: 0.06, ck: 1.0, cn: 2.2},
+    {rib: 7, th:  97.9, y: 22.62, ref: [0.5142, 0.6346], o: 131, tm: 0.935, ix: 0.8, iy: 0,    a0: 1.80, a1: 0.45, au: 1,  pw: 1.3, hs: 0.2, he: 0.75, h1: 0.22, h: 1.05, bow: 0.75, tau: 0, t1: 1.0,  sa: 0.06, ck: 1.0,  cn: 2.2},
+    {rib: 8, th:  90.2, y: 19.85, ref: [0.4975, 0.6800], o: 125, tm: 0.965, ix: 0.7, iy: 0.1,  a0: 1.80, a1: 0.3,  au: 1, pw: 1.0, hs: 0.2, he: 0.75, h1: 0.22, h: 0.95, bow: 0.15, tau: 0, t1: 1.0,  sa: 0.06, ck: 1.0,  cn: 2.2},
+    {rib: 9, th:  91.8, y: 15.88, ref: [0.4750, 0.7220], o: 121, tm: 0.995, ix: 0.5, iy: 0.3,  a0: 1.42, a1: 0.3,  au: 1,  pw: 0.8, hs: 0.2, he: 0.75, h1: 0.22, h: 0.88, bow: -0.3, tau: 0, t1: 1.0,  sa: 0.06, ck: 1.0,  cn: 2.2}
   ];
   const ND = DIG.length;
   const MARG = 0.05, HB = 0.16, H1 = 0.30;                            // folga sobre o gradil; meia-altura do fundo; dorso na inserção
+  /* lingueta (dente de serra): meia-largura na ponta do ventre (× a0) e na origem; dorso idem (cm); fundo */
+  const AT1 = 0.38, AT0 = 0.14, HT1 = 0.32, HT0 = 0.12, HBT = 0.07, LB = 0.35;   // LB: peso do prolongamento do ventre na saída da lingueta
   /* câmera 'ref' (a mesma do app) e o ponto do gradil visto numa fração (fx, fy) da prancha → [θ, y] ou null */
   const camRef = (() => {
     const c = {az: 31.4, el: 8.1, dist: 110, target: [14.4, 33.5, 0], fov: 36.6, roll: 2.7}, D = Math.PI / 180, a = c.az * D, e = c.el * D;
@@ -122,21 +147,43 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     d.pin = EV.V(x * KS, y * KS, (zCostal(x, y) - 0.03) * KS);        // inserção (local, cm), na face costal
     /* origem: raio da vista de referência × gradil (ou a reserva th/y) */
     d.th0 = d.th * Math.PI / 180;
-    { const h = naVista(d.ref[0], d.ref[1]); if (h && Math.abs(h[0] - d.th0) < 0.2 && Math.abs(h[1] - d.y) < 2){ d.th0 = h[0]; d.y = h[1]; } }
+    if (d.ref){ const h = naVista(d.ref[0], d.ref[1]); if (h && Math.abs(h[0] - d.th0) < 0.2 && Math.abs(h[1] - d.y) < 2){ d.th0 = h[0]; d.y = h[1]; } }
     /* ponto da costela (em repouso) no mesmo azimute da origem: é ele que leva a origem na respiração */
     d.t = 0.6; let best = 1e9;
     for (let t = 0.3; t <= 0.95; t += 0.005){ const r = EV.ribs.point(d.rib, t, 1), e = Math.abs(Math.atan2(r.x, r.z - zc(r.y)) - d.th0); if (e < best){ best = e; d.t = t; d.rth = Math.atan2(r.x, r.z - zc(r.y)); d.ry = r.y; } }
-    d.E = {tho: 0, yo: 0, thi: 0, yi: 0, gap: 0, len: 1, s0: 0.5};             // extremos do trajeto no estado corrente
-    d.E2 = {tho: 0, yo: 0, thi: 0, yi: 0, gap: 0, len: 1, s0: 0.5};            // idem, para consultas (strain, marcador)
+    /* origem verdadeira: o ponto da costela no azimute d.o (o fim da lingueta), logo abaixo do eixo do osso */
+    best = 1e9; d.tO = 0.9;
+    for (let t = 0.5; t <= 0.97; t += 0.0025){ const r = EV.ribs.point(d.rib, t, 1), th = Math.atan2(r.x, r.z - zc(r.y)), e = Math.abs(th - d.o * Math.PI / 180); if (e < best){ best = e; d.tO = t; d.rthO = th; d.ryO = r.y; } }
+    d.thO = d.rthO; d.yO = d.ryO - 0.15;
+    d.Rm = railR(d.th0, d.y, EV.REST); d.tlr = (d.tl || 0) * Math.PI / 180;                                  // raio típico (métrica do trajeto em θ, y)
+    d.c0 = null; d.v0 = null;                                           // corda origem→inserção e vetor origem→ponta de repouso (logo abaixo)
+    d.E = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};   // extremos do trajeto no estado corrente
+    d.E2 = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};  // idem, para consultas (strain, marcador)
   }
   const _a = V3(), _b = V3(), _n = V3(), _mk = V3();
   /* extremos do trajeto do dedo d no estado st (precisa de pegaEscapula(st) antes) */
   const extremos = (d, st, E) => {
-    EV.ribs.point(d.rib, d.t, 1, st, _a);                               // a origem acompanha o ponto da costela mais próximo
-    E.tho = d.th0 + Math.atan2(_a.x, _a.z - zc(_a.y)) - d.rth; E.yo = d.y + _a.y - d.ry;
+    EV.ribs.point(d.rib, d.t, 1, st, _a);                               // a ponta de repouso acompanha o ponto da costela mais próximo
+    const thr = d.th0 + Math.atan2(_a.x, _a.z - zc(_a.y)) - d.rth, yr = d.y + _a.y - d.ry;
+    EV.ribs.point(d.rib, d.tO, 1, st, _a);                              // …e a origem, o seu
+    E.thO = d.thO + Math.atan2(_a.x, _a.z - zc(_a.y)) - d.rthO; E.yO = d.yO + _a.y - d.ryO;
     const p = d.pin, wx = SO.x + SX.x * p.x + SY.x * p.y + SZ.x * p.z, wy = SO.y + SX.y * p.x + SY.y * p.y + SZ.y * p.z, wz = SO.z + SX.z * p.x + SY.z * p.y + SZ.z * p.z;
     const dz = wz - zc(wy), rI = Math.hypot(wx, dz);
     E.thi = Math.atan2(wx, dz); E.yi = wy;
+    /* a ponta: o vetor origem→ponta de repouso acompanha a corda origem→inserção (gira e escala com ela, como uma
+       semelhança no plano (θ·Rm, y)); em repouso fica exatamente na ponta da referência e, fora dele, o dedo inteiro
+       (lingueta + ventre) encurta ou alonga na mesma proporção, sem a ponta ficar para trás da inserção */
+    const Rm = d.Rm;
+    let vx = (thr - E.thO) * Rm, vy = yr - E.yO;
+    if (d.c0){
+      const cx = (E.thi - E.thO) * Rm, cy = E.yi - E.yO, c0 = d.c0;
+      let sr = (cx * c0[0] + cy * c0[1]) / c0[2], si = (cy * c0[0] - cx * c0[1]) / c0[2];
+      const m = Math.hypot(sr, si), mc = clamp(m, 0.55, 1.02); sr *= mc / m; si *= mc / m;
+      const px = d.v0[0], py = d.v0[1]; vx = sr * px - si * py; vy = si * px + sr * py;
+      vx += thr * Rm - (d.th0 + E.thO - d.thO) * Rm; vy += yr - (d.y + E.yO - d.yO);   // respiração: a costela leva a ponta
+    }
+    E.g = d.c0 ? Math.hypot(vx, vy) / Math.hypot(d.v0[0], d.v0[1]) : 1; E.lt = Math.hypot(vx, vy);
+    E.tho = E.thO + vx / Rm; E.yo = E.yO + vy;
     E.gap = rI - railR(E.thi, wy, st);
     E.len = Math.hypot((E.tho - E.thi) * 0.5 * (rI + railR(E.tho, E.yo, st)), E.yo - E.yi) + 1e-3;
     /* reta tangente a um cilindro: a folga cresce com R·Δθ²/2 → fração do trajeto em que o dedo já saiu do gradil */
@@ -153,7 +200,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
   /* ------------------------------------------------------------------- malha */
   const q = clamp(quality, 0.3, 1);
   const NT = 2 * Math.round(7 * q), NB = Math.max(4, 2 * Math.round(3 * q)), NR = NT + NB, COLS = NR + 1;   // em volta: dorso + fundo
-  const NC = Math.max(3, Math.round(6 * q)), NM = Math.max(10, Math.round(30 * q)), NE = 2, ROWS = NC + NM + NE + 1;
+  const NL = Math.max(3, Math.round(5.5 * q));                       // lingueta (anéis, sem contar o polo da origem)
+  const NC = Math.max(3, Math.round(6 * q)), NM = Math.max(10, Math.round(28 * q)), NE = 2, K0 = 1 + NL, ROWS = K0 + NC + NM + NE + 1;
   const VPD = ROWS * COLS, NV = VPD * ND;
   const EXP_T = 2 / 2.0, EXP_B = 2 / 2.0;                              // expoentes da superelipse do dorso e do fundo (2 = elipse: rolo redondo)
   const CU = new Float32Array(COLS), CV = new Float32Array(COLS);
@@ -170,15 +218,16 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     const arc = new Float32Array(COLS); let tot = 0;
     for (let j = 1; j < COLS; j++){ const hh = k => (CV[k] >= 0 ? 1.1 : HB) * CV[k]; tot += Math.hypot(1.5 * (CU[j] - CU[j - 1]), hh(j) - hh(j - 1)); arc[j] = tot; }
     for (let i = 0; i < ND; i++){
-      const tom = lerp(1.0, 0.86, i / (ND - 1));
+      const tom = DIG[i].tom || lerp(1.0, 0.9, i / (ND - 1));       // tom: dedos de cima na sombra do acrômio, compensados
       for (let k = 0; k < ROWS; k++) for (let j = 0; j < COLS; j++){
         const v = i * VPD + k * COLS + j;
         uv[v * 2 + 1] = arc[j] / tot;                                   // (u é gravado na primeira montagem, pelo comprimento em repouso)
-        const occ = CV[j] < 0 ? 0.68 - 0.2 * sst(0.2, 0.9, -CV[j]) : CU[j] < 0 ? 0.68 * sst(0.3, 1, -CU[j]) : 0.4 * sst(0.6, 1, CU[j]);   // sulco: flanco de baixo mais fundo; a face de dentro (vista por entre as costelas) um pouco mais clara
-        col[v * 3] = tom * (1 - occ * 0.70); col[v * 3 + 1] = tom * (1 - occ * 0.84); col[v * 3 + 2] = tom * (1 - occ * 0.88);
+        const occ = CV[j] < 0 ? 0.68 - 0.43 * sst(0.2, 0.9, -CV[j]) : CU[j] < 0 ? 0.68 * sst(0.3, 1, -CU[j]) : 0.4 * sst(0.6, 1, CU[j]);   // sulco: flanco de baixo mais fundo; a face de dentro (vista por entre as costelas) um pouco mais clara
+        col[v * 3] = tom * (1 - occ * 0.52); col[v * 3 + 1] = tom * (1 - occ * 0.47); col[v * 3 + 2] = tom * (1 - occ * 0.36);   // sombra que não queima o matiz (o sombreado do material já tira verde e azul)
       }
     }
   })();
+  const col0 = col.slice();                                           // cor de vértice sem a sombra da escápula
   const idx = new Uint16Array(ND * (ROWS - 1) * NR * 6);
   (() => { let n = 0; for (let i = 0; i < ND; i++) for (let k = 0; k < ROWS - 1; k++) for (let j = 0; j < NR; j++){
     const a = i * VPD + k * COLS + j, b = a + COLS, c = b + 1, e = a + 1;
@@ -194,33 +243,55 @@ EV.register('serratus', ({THREE, EV, quality}) => {
   /* anéis: centro, referencial e medidas (rascunho reaproveitado por todos os dedos) */
   const RC = new Float32Array(ROWS * 3), RN = new Float32Array(ROWS * 3), RA = new Float32Array(ROWS), RH = new Float32Array(ROWS), RB = new Float32Array(ROWS), RT = new Float32Array(ROWS), RU = new Float32Array(ROWS), RX = new Float32Array(ROWS);
   const WF = new Float32Array(ROWS), HF = new Float32Array(ROWS), QS = new Float32Array(ROWS);   // fatores das pontas e fração dentro de cada trecho
-  for (let k = 0; k < ROWS; k++){
-    if (k <= NC){ const al = k / NC * Math.PI / 2, c = k === NC ? 0 : Math.cos(al); QS[k] = 1 - c; WF[k] = c; HF[k] = Math.sin(al); }   // WF guarda o cosseno: a largura da ponta depende do expoente de cada dedo
-    else if (k <= NC + NM){ QS[k] = (k - NC) / NM; WF[k] = HF[k] = 1; }
-    else { const be = (k - NC - NM) / NE * Math.PI / 2; QS[k] = Math.sin(be); WF[k] = HF[k] = Math.max(0, Math.cos(be)); }
+  for (let n = 0; n < ROWS; n++){
+    const k = n - K0;                                                   // anéis do ventre (k ≥ 0); antes deles, a lingueta (QS = u)
+    if (k < 0){ QS[n] = n / (NL + 1); WF[n] = HF[n] = 1; }
+    else if (k <= NC){ const al = k / NC * Math.PI / 2, c = k === NC ? 0 : Math.cos(al); QS[n] = 1 - c; WF[n] = c; HF[n] = Math.sin(al); }   // WF guarda o cosseno: a largura da ponta depende do expoente de cada dedo
+    else if (k <= NC + NM){ QS[n] = (k - NC) / NM; WF[n] = HF[n] = 1; }
+    else { const be = (k - NC - NM) / NE * Math.PI / 2; QS[n] = Math.sin(be); WF[n] = HF[n] = Math.max(0, Math.cos(be)); }
   }
   let gravaUV = true;
   const montaDedo = (i, st) => {
     const d = DIG[i], E = extremos(d, st, d.E);
-    const curto = clamp(E.len / (2.4 * d.a0), 0.3, 1);                    // dedo muito encurtado (rotação máxima): estreita para não virar um bloco
-    const cf = Math.min(0.3, d.ck * d.a0 * curto / E.len), ef = Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
-    const subida = Math.max(0, E.gap - MARG - HB - H1);                // quanto o fim precisa subir do gradil até o osso
+    /* ventre encurtado engrossa (e alarga um pouco) em vez de dobrar; alongado, afina */
+    const enc = d.Lb0 ? d.Lb0 / E.len : 1, grossa = clamp(Math.pow(enc, 0.4), 0.85, 1.3), larga = clamp(Math.pow(enc, 0.15), 0.95, 1.08);
+    const cf = Math.min(0.3, d.ck * d.a0 * larga / E.len), ef = Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
+    const subida = Math.max(0, E.gap - MARG - HB - (d.h1 || H1));                // quanto o fim precisa subir do gradil até o osso
     const s0 = E.s0;                                                   // …e de onde: o dedo larga o gradil em tangente
+    /* lingueta: curva de Bézier em (θ, y) da origem (u = 0) à ponta (u = 1); na ponta sai a meio caminho entre o
+       prolongamento do ventre e a reta para a origem (o resto da dobra fica escondido sob a ponta rombuda) */
+    const Rm = d.Rm, bx = (E.thi - E.tho) * Rm, by = E.yi - E.yo + 4 * d.bow, bl = Math.hypot(bx, by) || 1;
+    const ox = (E.thO - E.tho) * Rm, oy = E.yO - E.yo, ol = Math.hypot(ox, oy) || 1;
+    let tx = ox / ol - LB * bx / bl, ty = oy / ol - LB * by / bl; const tl = Math.hypot(tx, ty) || 1, kq = 0.35 * E.lt;
+    const cth = E.tho + tx / tl * kq / Rm, cy = E.yo + ty / tl * kq;
     /* 1) centros e normais do gradil */
-    for (let k = 0; k < ROWS; k++){
-      const s = k <= NC ? cf * QS[k] : k <= NC + NM ? cf + (1 - cf - ef) * QS[k] : 1 - ef + ef * QS[k];
+    for (let n = 0; n < ROWS; n++){
+      if (n < K0){
+        const u = QS[n], w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u;
+        const th = w0 * E.thO + w1 * cth + w2 * E.tho, y = w0 * E.yO + w1 * cy + w2 * E.yo, r = railR(th, y, st);
+        _a.set(r * Math.sin(th), y, zc(y) + r * Math.cos(th));
+        railN(th, y, st, _n, d.tlr);
+        const tip = Math.sqrt(Math.min(1, u / 0.12)), hB = HBT * tip, up = MARG + hB, uw = Math.pow(u, 0.8);
+        RT[n] = 0; RU[n] = up - MARG; RX[n] = 1; RA[n] = d.a0 * lerp(AT0, AT1, uw) * tip; RH[n] = lerp(HT0, HT1, u) * tip; RB[n] = hB;
+        if (gravaUV){ const uu = -(1 - u) * E.lt / 18; for (let j = 0, v = (i * VPD + n * COLS) * 2; j < COLS; j++, v += 2) uv[v] = uu; }
+        RC[n * 3] = _a.x + _n.x * up; RC[n * 3 + 1] = _a.y + _n.y * up; RC[n * 3 + 2] = _a.z + _n.z * up;
+        RN[n * 3] = _n.x; RN[n * 3 + 1] = _n.y; RN[n * 3 + 2] = _n.z;
+        continue;
+      }
+      const k = n - K0, s = k <= NC ? cf * QS[n] : k <= NC + NM ? cf + (1 - cf - ef) * QS[n] : 1 - ef + ef * QS[n];
       const th = noGradil(d, E, s, st, _a), y = _a.y;
-      railN(th, y, st, _n);
+      railN(th, y, st, _n, d.tlr);
       const w = s <= d.sa ? 1 : (1 - s) / (1 - d.sa);
-      const a = curto * lerp(d.a1, d.a0, d.pw === 1 ? w : Math.pow(w, d.pw)) * (k < NC ? Math.pow(1 - Math.pow(WF[k], d.cn), icn) : k <= NC + NM ? 1 : WF[k]), hT = Math.min(lerp(d.h, H1, sst(0.5, 1, s)), 0.2 + 0.75 * a) * HF[k], hB = HB * HF[k];
+      let a = larga * lerp(d.a1, d.a0, d.pw === 1 ? w : Math.pow(w, d.pw)) * (k < NC ? Math.pow(1 - Math.pow(WF[n], d.cn), icn) : k <= NC + NM ? 1 : WF[n]), hT = Math.min(grossa * lerp(d.h, d.h1 || H1, sst(d.hs || 0.5, d.he || 1, s)), 0.2 + 0.75 * a) * HF[n], hB = HB * HF[n];
+      if (k < NC){ const at = AT1 * d.a0; if (a < at) a = at; if (hT < HT1) hT = HT1; if (hB < HBT) hB = HBT; }   // a ponta rombuda nasce da lingueta
       const tau = d.tau * sst(0, 0.25, s) * (1 - sst(d.t1 - 0.3, d.t1, s)), sinT = Math.sin(tau);
       const au = 1 + (d.au - 1) * sst(0.12, 0.42, s);                    // a metade de cima só alarga depois da ponta
       const ws = s > s0 ? (s - s0) / (1 - s0) : 0, up = MARG + hB + subida * ws * ws + a * au * sinT;
-      RT[k] = tau; RU[k] = up - MARG; RX[k] = au;
-      RA[k] = a; RH[k] = hT; RB[k] = hB;
-      if (gravaUV){ const u = s * E.len / 18; for (let j = 0, v = (i * VPD + k * COLS) * 2; j < COLS; j++, v += 2) uv[v] = u; }   // fibras com a mesma densidade em todos os dedos
-      RC[k * 3] = _a.x + _n.x * up; RC[k * 3 + 1] = _a.y + _n.y * up; RC[k * 3 + 2] = _a.z + _n.z * up;
-      RN[k * 3] = _n.x; RN[k * 3 + 1] = _n.y; RN[k * 3 + 2] = _n.z;
+      RT[n] = tau; RU[n] = up - MARG; RX[n] = au;
+      RA[n] = a; RH[n] = hT; RB[n] = hB;
+      if (gravaUV){ const u = s * E.len / 18; for (let j = 0, v = (i * VPD + n * COLS) * 2; j < COLS; j++, v += 2) uv[v] = u; }   // fibras com a mesma densidade em todos os dedos
+      RC[n * 3] = _a.x + _n.x * up; RC[n * 3 + 1] = _a.y + _n.y * up; RC[n * 3 + 2] = _a.z + _n.z * up;
+      RN[n * 3] = _n.x; RN[n * 3 + 1] = _n.y; RN[n * 3 + 2] = _n.z;
     }
     /* 2) referencial de cada anel e vértices */
     const base = i * VPD * 3;
@@ -259,6 +330,7 @@ EV.register('serratus', ({THREE, EV, quality}) => {
           }
         }
         pos[o] = cx + bx * u + nx * v; pos[o + 1] = cy + by * u + ny * v; pos[o + 2] = cz + bz * u + nz * v;
+        { const f = aoEscapula(clx + blx * u, cly + bly * u); col[o] = col0[o] * f; col[o + 1] = col0[o + 1] * (0.06 + 0.94 * f); col[o + 2] = col0[o + 2] * (0.12 + 0.88 * f); }
       }
       if (k === 0 || k === ROWS - 1){ RN[kc] = k ? tx : -tx; RN[kc + 1] = k ? ty : -ty; RN[kc + 2] = k ? tz : -tz; }   // normal dos polos
     }
@@ -285,12 +357,32 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     visto.e = e; visto.r = r; visto.o = o; visto.b = b;
     pegaEscapula(st);
     for (let i = 0; i < ND; i++) montaDedo(i, st);
-    geom.attributes.position.needsUpdate = true; geom.attributes.normal.needsUpdate = true;
+    geom.attributes.position.needsUpdate = true; geom.attributes.normal.needsUpdate = true; geom.attributes.color.needsUpdate = true;
   };
   monta(EV.REST);
   gravaUV = false;
+  /* proporções de repouso: lingueta ÷ ventre (na métrica do trajeto) e comprimento do ventre */
+  for (const d of DIG){ const E = d.E, cx = (E.thi - E.thO) * d.Rm, cy = E.yi - E.yO; d.Lb0 = E.len; d.v0 = [(E.tho - E.thO) * d.Rm, E.yo - E.yO]; d.c0 = [cx, cy, cx * cx + cy * cy]; }
 
-  const mat = EV.mats.muscle({repeat: [2, 2], roughness: 0.48});
+  /* textura própria: terracota menos saturada que a paleta comum (a prancha mostra o serrátil ~S 68 %, meio-tom
+     #9a5031), estrias largas e macias (repeat 1) e relevo baixo */
+  const TS = q < 0.7 ? 256 : 512, M0 = EV.pal.muscle;
+  const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+  const TXC = EV.tex.fibers({size: TS, seed: 31, base: mix(M0.base, '#94492a', 0.6), light: mix(M0.light, '#c0703f', 0.5), dark: mix(M0.dark, '#6b3a24', 0.6), contrast: 0.85});
+  const TXB = EV.tex.fibers({size: TS, seed: 31, gray: true});
+  TXC.repeat.set(1, 0.6); TXB.repeat.set(1, 0.6);                    // estrias mais largas em volta do dedo (a prancha tem poucas por dedo)
+  const mat = EV.mats.muscle({map: TXC, bumpMap: TXB, bump: 0.02});
+  /* o brilho largo da caixa de luz não passa pela cor de vértice: aqui ele é contido (× ESPEC) e apagado onde a cor de
+     vértice escurece (sulcos e a sombra de contato da escápula), senão sobrava uma franja clara junto da borda lateral
+     e do ângulo inferior. Programa próprio (a chave de cache dos materiais do core é a mesma para todos). */
+  const ESPEC = 0.6, ob = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (ob) ob(sh, r);
+    if (sh.uniforms.evSpec) sh.uniforms.evSpec.value.multiplyScalar(ESPEC);
+    sh.fragmentShader = sh.fragmentShader.replace('outgoingLight += evSpec.rgb * pow(', 'outgoingLight += evSpec.rgb * evSerAO * pow(')
+      .replace('vec3 evV = normalize(vViewPosition);', 'vec3 evV = normalize(vViewPosition);\n  float evSerAO = 1.0;\n  #ifdef USE_COLOR\n  evSerAO = smoothstep(0.62, 0.92, max(vColor.r, vColor.g));\n  #endif');
+  };
+  mat.customProgramCacheKey = () => 'evlook-serratus';
   for (const side of [1, -1]){
     const m = new THREE.Mesh(geom, mat);
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
@@ -301,7 +393,7 @@ EV.register('serratus', ({THREE, EV, quality}) => {
   /* ---------------------------------------------- comprimento, tensão, marcador */
   const comp = (d, st) => {                                            // comprimento do trajeto (6 cordas)
     const E = extremos(d, st, d.E2);
-    let len = 0;
+    let len = E.lt;                                                     // lingueta + ventre
     for (let k = 0; k <= 6; k++){
       noGradil(d, E, k / 6, st, _a); const ws = k / 6 > E.s0 ? (k / 6 - E.s0) / (1 - E.s0) : 0, up = Math.max(0, E.gap - 0.5) * ws * ws;
       { const z0 = zc(_a.y), dz = _a.z - z0, f = 1 + up / (Math.hypot(_a.x, dz) || 1); _a.x *= f; _a.z = z0 + dz * f; }
@@ -314,11 +406,17 @@ EV.register('serratus', ({THREE, EV, quality}) => {
   return {group, tint: [mat],
     update(state){ monta(state); },
     strain(state){ pegaEscapula(state); let s = 0; for (const d of DIG) s += comp(d, state) / d.rest - 1; return s / ND; },
+    /* conferência (testes): extremos de cada dedo num estado, ângulos em graus */
+    dbg(state){ pegaEscapula(state); return DIG.map(d => { const E = extremos(d, state, d.E2), g = 180 / Math.PI; return {thO: +(E.thO * g).toFixed(1), gg: +E.g.toFixed(3), lt: +E.lt.toFixed(2), tho: +(E.tho * g).toFixed(1), yo: +E.yo.toFixed(2), thi: +(E.thi * g).toFixed(1), yi: +E.yi.toFixed(2), gap: +E.gap.toFixed(2), len: +E.len.toFixed(2), rest: +d.rest.toFixed(2)}; }); },
+    /* marcador 4: sobre o dorso do 6º dedo (o que a prancha numera), a 40% do ventre a partir da ponta — o ventre
+       acompanha a ponta, então nos atalhos em que a escápula vai para a frente o número continua sobre músculo à vista */
     markers: [{n: 4, label: 'Serrátil anterior', pos: state => {
       pegaEscapula(state);
-      const d = DIG[5], E = extremos(d, state, d.E2);
-      const th = noGradil(d, E, 0.42, state, _mk); railN(th, _mk.y, state, _n);
-      return _mk.addScaledVector(_n, d.h + 0.6);                         // (o app copia o vetor)
-    }}]};
+      const d = DIG[5], E = extremos(d, state, d.E2), s = 0.4;
+      const th = noGradil(d, E, s, state, _mk); railN(th, _mk.y, state, _n, d.tlr);
+      const enc = d.Lb0 ? d.Lb0 / E.len : 1, grossa = clamp(Math.pow(enc, 0.4), 0.85, 1.3);
+      const hT = grossa * lerp(d.h, d.h1 || H1, sst(d.hs || 0.5, d.he || 1, s));
+      return _mk.addScaledVector(_n, MARG + HB + hT + 0.1);              // na pele do dedo (o app copia o vetor)
+    }, normal: state => { pegaEscapula(state); const d = DIG[5], E = extremos(d, state, d.E2), th = noGradil(d, E, 0.4, state, _b); return railN(th, _b.y, state, _n, d.tlr).clone(); }}]};
 });
 })();
