@@ -617,7 +617,7 @@ const SL = scap.L = {
   acromionTip: sv(13.4, 2.4, -1.6),     // ponta anterior do acrômio
   acromionAngle: sv(11.0, 0.9, 1.6),    // ângulo do acrômio (extremo lateral da crista da espinha)
   glenoid: sv(9.75, -1.9, -1.2),        // centro da cavidade glenoide
-  coracoidTip: sv(9.2, 1.6, -4.8),
+  coracoidTip: sv(9.2, 1.25, -4.6),     // alto do joelho do coracoide (sobre a malha: o joelho desceu na onda 1)
   spineMid: sv(5.2, 0.3, 1.4),          // meio da crista da espinha
   ac: sv(12.1, 2.7, -2.1)               // extra: articulação acromioclavicular (ponta lateral da clavícula)
 };

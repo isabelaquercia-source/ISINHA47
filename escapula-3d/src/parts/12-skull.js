@@ -439,7 +439,10 @@ EV.register('skull', ({THREE, EV, quality}) => {
       /* face de trás do zigomático / maxila e parede por trás do arco */
       const tr = ss(-0.1, 0.4, nz) * ss(-3.4, -4.4, z) * ss(-1.3, -2.1, y) * ss(1.8, 2.6, ax);
       const vao = 0.85 * ss(-2.3, -2.9, y) * ss(-5.6, -4.6, y) * ss(-6.4, -5.7, z) * ss(-2.6, -3.8, z) * ss(5.6 + 0.1 * (z + 5), 5.2 + 0.1 * (z + 5), ax) * ss(3.3, 3.9, ax) * ss(-0.35, 0.05, nz);
-      const e1 = Math.max(cav, boca), e2 = Math.max(tr, vao) * (1 - e1);
+      /* face de trás da região pterigoide: é o que se vê pelo vão entre a base e o atlas na vista de referência, onde
+         a referência tem osso em sombra média, não um buraco escuro — clareia a sombra funda ali */
+      const pt = ss(0.3, 0.7, nz) * ss(-3.6, -3.0, z) * ss(-1.6, -2.2, z) * ss(2.4, 2.9, ax) * ss(4.3, 3.8, ax) * ss(-7.8, -7.2, y) * ss(-5.6, -6.2, y);
+      const e1 = Math.max(cav, boca) * (1 - 0.25 * pt), e2 = Math.max(tr, vao) * (1 - e1);
       r *= mix(1, 0.30, e1) * mix(1, 0.37, e2); gg *= mix(1, 0.27, e1) * mix(1, 0.345, e2); b *= mix(1, 0.25, e1) * mix(1, 0.27, e2);
       C[i] = r; C[i + 1] = gg; C[i + 2] = b;
     }
@@ -456,10 +459,12 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const zs = z + cis(y);                                             // z do ramo sem a inclinação
       const k2 = (1 - k) * Math.max(0.45 * ss(-8.4, -6.2, y) * ss(-2.9, -1.6, zs), 0.85 * ss(-6.9, -5.9, y) * ss(-2.6, -1.9, zs), ss(0.25, 0.7, nz) * ss(0.75, 0.2, nx) * ss(-11.0, -9.8, y) * ss(-2.7, -1.7, zs));
       /* kp: faixa de trás do ramo (oliva escuro); ka: parte da frente, cinza, cada vez mais escura até o ângulo */
-      const kp = (1 - k) * ss(-2.35, -1.75, zs) * ss(-5.2, -6.2, y), ka = 0.95 * (1 - k) * (1 - kp) * ss(-7.6, -9.6, y) * ss(-4.1, -3.5, zs);
-      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.4, kp) * mix(1, 0.62, ka);
-      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.365, kp) * mix(1, 0.6, ka);
-      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.29, kp) * mix(1, 0.56, ka);
+      const kp = (1 - k) * ss(-2.35, -1.75, zs) * ss(-5.2, -6.2, y), ka = 0.95 * (1 - k) * (1 - kp) * ss(-6.4, -9.6, y) * ss(-4.1, -3.5, zs);
+      /* km: meia-altura do ramo (face de fora), que na referência já está na sombra média */
+      const km = (1 - k) * (1 - kp) * ss(-6.3, -7.2, y) * ss(-9.6, -8.6, y) * ss(-4.4, -3.6, zs);
+      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.36, kp) * mix(1, 0.62, ka) * mix(1, 0.86, km);
+      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.33, kp) * mix(1, 0.6, ka) * mix(1, 0.85, km);
+      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.26, kp) * mix(1, 0.56, ka) * mix(1, 0.84, km);
     }
   };
 
