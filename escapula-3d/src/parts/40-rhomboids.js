@@ -45,6 +45,11 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
   const INCL = 0.2;                      // lado esquerdo: quanto (em g) as estrias do maior sobem de uma ponta à outra da textura
   const ARCO = 0.14;                      // abaulamento da lâmina para trás (ela passa por cima dos eretores)
   const SAG = [0.9, 1.2];                 // borda de cima do menor: no meio ela cede para baixo e para a frente (deita na base do pescoço)
+  /* ...mas cede menos quando a escápula sai do repouso: o SAG é fixo no mundo e, com o trecho de inserção do menor
+     girado (rotação para cima) ou com a fibra de cima curta (elevação/retração), ele dobrava a borda num lábio com
+     degrau junto do canto lateral. Fator = 1 − SAG_F[0]·giro (rad) − SAG_F[1]·encurtamento, nunca abaixo de SAG_F[2];
+     no repouso o giro e o encurtamento são exatamente 0 (fator 1: a forma do repouso não muda). */
+  const SAG_F = [1.0, 0.6, 0.3];
   const SAG_M = 0.4;                      // borda de baixo do maior: quanto desce no meio (cm)
 
   /* ---------------------------------------------------------- linha de origem */
@@ -252,9 +257,9 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
 
   /* TINTA POR LÂMINA: um material para cada romboide. O app escreve a tinta da peça (pela média) em
      material.userData.evTint; aqui esse objeto vira um "recado" e o uniforme de verdade do shader (o objeto original)
-     recebe, antes de desenhar, a tinta do strain DAQUELA lâmina (EVAPP.tintFor). Tinta ligada ou não se lê do recado:
-     quantidade > 0 → ligada; quantidade 0 com a média fora de ±1,6% → desligada; perto do repouso, a cor do recado
-     desempata (encurtando, a rampa ligada dá vermelho; desligada, o cinza frio). */
+     recebe, antes de desenhar, a tinta do strain DAQUELA lâmina (EVAPP.tintFor). Tinta ligada ou não: o que o app
+     avisou por setTint(on); se nunca avisou, EVAPP.tintOn; só num app sem os dois, a dedução antiga pelo recado
+     (quantidade > 0 → ligada; quantidade 0 com a média fora de ±1,6% → desligada; perto do repouso, a cor desempata). */
   let ligada = false;
   function novoMaterial(){
     const m = EV.mats.muscle({map: tex.map, bumpMap: tex.bump, bump: 0.035});
@@ -351,13 +356,27 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
     gE.setAttribute('color', new T.BufferAttribute(corE, 3));                 // a cor é própria: o lado esquerdo fica de costas para a luz
     gE.setAttribute('uv', new T.BufferAttribute(uvE, 2)); gE.setIndex(g.index); gE.boundingSphere = g.boundingSphere.clone();
     const B = new Float64Array(n1 * 3), N = new Float64Array(n1 * 3);
+    /* direção do trecho de inserção (primeira → última coluna) em repouso, unitária: referência do giro do SAG */
+    const D0 = new Float64Array(3);
+    EV.scap.toWorld(IL[C], 1, EV.REST, _w); D0[0] = _w.x; D0[1] = _w.y; D0[2] = _w.z;
+    EV.scap.toWorld(IL[0], 1, EV.REST, _w); D0[0] -= _w.x; D0[1] -= _w.y; D0[2] -= _w.z;
+    { const il = 1 / Math.hypot(D0[0], D0[1], D0[2]); D0[0] *= il; D0[1] *= il; D0[2] *= il; }
     const mt = novoMaterial(), mat = mt.m;
     const atualiza = st => {
+      let L1 = 0;
       for (let j = 0; j <= C; j++){
         EV.scap.toWorld(IL[j], 1, st, _w); IW[j * 3] = _w.x; IW[j * 3 + 1] = _w.y; IW[j * 3 + 2] = _w.z;
         const L = Math.hypot(_w.x - O[j * 3], _w.y - O[j * 3 + 1], _w.z - O[j * 3 + 2]);
         kE[j] = clamp(Math.pow(L0[j] / Math.max(L, 0.5), 0.85), 0.6, 1.6);
         dS[j] = (_w.y - O[j * 3 + 1]) * NS[j * 2] + (_w.z - O[j * 3 + 2]) * NS[j * 2 + 1];
+        if (j === 0) L1 = L;
+      }
+      /* quanto o SAG da borda de cima vale neste estado (só o menor tem SAG; ver SAG_F) */
+      let fS = 1;
+      if (d.nome === 'menor'){
+        const ex = IW[C * 3] - IW[0], ey = IW[C * 3 + 1] - IW[1], ez = IW[C * 3 + 2] - IW[2], co = (ex * D0[0] + ey * D0[1] + ez * D0[2]) / (Math.hypot(ex, ey, ez) || 1);
+        const giro = co > 1 - 1e-12 ? 0 : Math.acos(Math.max(-1, co)), enc = Math.max(0, 1 - L1 / L0[0]);
+        fS = clamp(1 - SAG_F[0] * giro - SAG_F[1] * enc, SAG_F[2], 1);
       }
       /* superfície de base: reta origem → inserção, afastada do gradil por um máximo suave */
       for (let i = 0; i <= R; i++){
@@ -365,7 +384,7 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
         for (let j = 0; j <= C; j++){
           const a = j * 3, n = (i * nc + j) * 3, ks = cu * dS[j];
           let bx = O[a] + (IW[a] - O[a]) * u, by = O[a + 1] + (IW[a + 1] - O[a + 1]) * u - NS[j * 2] * ks, bz = O[a + 2] + (IW[a + 2] - O[a + 2]) * u - NS[j * 2 + 1] * ks;
-          const sw = sag[n / 3]; if (sw > 0){ by -= SAG[0] * sw; bz -= SAG[1] * sw; } else if (sw < 0) by += SAG_M * sw;
+          const sw = sag[n / 3]; if (sw > 0){ by -= SAG[0] * fS * sw; bz -= SAG[1] * fS * sw; } else if (sw < 0) by += SAG_M * sw;
           const c = EV.thorax.clearance(_v.set(bx, by, bz), st) - MARGEM;
           if (c < SUAVE){
             const h = clamp(0.5 + 0.5 * c / SUAVE, 0, 1), c2 = c * h + SUAVE * h * (1 - h), z0 = zc(by), dz = bz - z0, r = Math.hypot(bx, dz), k = (r + c2 - c) / Math.max(r, 1e-4);
@@ -412,8 +431,16 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
       if (side < 0){ m.scale.x = -1; m.updateMatrix(); }             // lado esquerdo: a mesma malha espelhada (o three.js corrige a face frontal)
       group.add(m);
     }
-    /* comprimento médio das fibras num estado (para `strain`) */
-    const comp = st => { let s = 0; for (let j = 2; j < C; j += 3){ EV.scap.toWorld(IL[j], 1, st, _w); s += Math.hypot(_w.x - O[j * 3], _w.y - O[j * 3 + 1], _w.z - O[j * 3 + 2]); } return s; };
+    /* comprimento das fibras num estado (para `strain`): soma de NFIB fibras em posições FIXAS da lâmina (v no meio
+       de NFIB faixas iguais, origem e inserção tiradas da mesma linha de origem e da mesma borda medial que a malha
+       usa), independentes da qualidade — a leitura e a tinta são as mesmas no celular e no computador */
+    const NFIB = 8, OF = new Float64Array(NFIB * 3), IF = [];
+    for (let k = 0; k < NFIB; k++){
+      const v = (k + 0.5) / NFIB;
+      linha.at(lerp(d.g[0], d.g[1], v), _v); OF[k * 3] = 0; OF[k * 3 + 1] = _v.y; OF[k * 3 + 2] = _v.z + Z0;
+      const l = EV.scap.medial(lerp(d.t[0], d.t[1], v)); l.x += INS[0]; l.y += INS[1]; l.z += INS[2]; IF.push(l);
+    }
+    const comp = st => { let s = 0; for (let k = 0; k < NFIB; k++){ EV.scap.toWorld(IF[k], 1, st, _w); s += Math.hypot(_w.x - OF[k * 3], _w.y - OF[k * 3 + 1], _w.z - OF[k * 3 + 2]); } return s; };
     /* ponto da superfície de fora em (u, v), lado direito — para o marcador numerado */
     const alvo = new T.Vector3();
     const sobre = (u, v, st) => {
@@ -426,12 +453,19 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
     return {d, atualiza, comp, rest, sobre, mt, agora: rest};
   }
   const laminas = defs.map(criaLamina);
-  const media = () => { let a = 0, c = 0; for (const l of laminas){ a += l.agora; c += l.rest; } return a / c - 1; };
+  const media = () => { let a = 0, c = 0; for (const l of laminas){ a += l.agora * l.d.C; c += l.rest * l.d.C; } return a / c - 1; };
+  /* chave Cor: o app avisa por setTint(on) (e publica EVAPP.tintOn). `chave` = null enquanto ele nunca avisou. */
+  let chave = null;
   function sincTinta(){
-    const r0 = laminas[0].mt.recado.value, sm = media(), tf = window.EVAPP && EVAPP.tintFor;
-    if (r0.w > 1e-4) ligada = true;
-    else if (Math.abs(sm) > 0.016) ligada = false;
-    else if (sm < -1e-4) ligada = r0.x > r0.y;
+    const A = window.EVAPP, tf = A && A.tintFor;
+    if (chave !== null) ligada = chave;
+    else if (A && typeof A.tintOn === 'boolean') ligada = A.tintOn;
+    else {                                                             // reserva (app sem tintOn/setTint): deduz pelo recado
+      const r0 = laminas[0].mt.recado.value, sm = media();
+      if (r0.w > 1e-4) ligada = true;
+      else if (Math.abs(sm) > 0.016) ligada = false;
+      else if (sm < -1e-4) ligada = r0.x > r0.y;
+    }
     for (const l of laminas){
       const v = l.mt.real.value;
       if (!tf) v.copy(l.mt.recado.value);
@@ -442,16 +476,18 @@ EV.register('rhomboids', ({THREE, EV, quality}) => {
 
   let ue = NaN, ur = NaN, uo = NaN, ub = NaN;
   return {group, tint: laminas.map(l => l.mt.m),
+    setTint(on){ chave = !!on; },                                      // o app chama a cada toque na chave Cor
     update(state){
       const e = state.elev || 0, r = state.retr || 0, o = state.rot || 0, b = state.breath || 0;
       if (e === ue && r === ur && o === uo && b === ub) return;        // nada mudou desde o último quadro
       ue = e; ur = r; uo = o; ub = b;
       for (const l of laminas){ l.atualiza(state); l.agora = l.comp(state); }
     },
-    /* variação de comprimento das fibras: n = 2 (menor) ou 3 (maior) dá a de uma lâmina; sem n, a média das duas */
+    /* variação de comprimento das fibras: n = 2 (menor) ou 3 (maior) dá a de uma lâmina; sem n, a média das duas,
+       cada lâmina com peso d.C (16 : 48, proporcional à largura; fixo, não depende da qualidade) */
     strain(state, n){
       if (n === 2 || n === 3){ const l = laminas[n - 2]; return l.comp(state) / l.rest - 1; }
-      let a = 0, c = 0; for (const l of laminas){ a += l.comp(state); c += l.rest; } return a / c - 1;
+      let a = 0, c = 0; for (const l of laminas){ a += l.comp(state) * l.d.C; c += l.rest * l.d.C; } return a / c - 1;
     },
     markers: laminas.map(l => ({n: l.d.n, label: l.d.label, pos: state => l.sobre(l.d.marca[0], l.d.marca[1], state)}))};
 });

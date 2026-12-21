@@ -100,9 +100,12 @@ EV.register('serratus', ({THREE, EV, quality}) => {
      bow: barriga do trajeto no meio (cm, + para cima);
      tau: inclinação da seção (rad) — cada dedo é uma telha: a borda de baixo sobe e cobre o dedo seguinte
        (plena de s = 0,25 até t1 − 0,3; zero na ponta e de t1 em diante);
-     ck/cn: comprimento (× meia-largura) e expoente da ponta rombuda. */
+     ck/cn: comprimento (× meia-largura) e expoente da ponta rombuda;
+     ke: comprimento da tampa do fim (× meia-largura na inserção; sem ke, ~0,5 cm);
+     fin/fs: o fim é levado à inserção real (fração fin do que falta, inteira na elevação e na protração), com peso
+       crescente a partir de s = fs; fd: na elevação o alvo do fim desce fd (nominal) ao longo da lâmina. */
   const DIG = [
-    {rib: 1, th: 109.0, y: 40.95, ref: null,             o: 118, tl: 20, tm: 0.03,  ix: 0.75, iy: 0.1, a0: 0.80, a1: 1.05, au: 1,    pw: 1,   h: 0.40, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
+    {rib: 1, th: 109.0, y: 40.95, ref: null,             o: 118, tl: 20, tm: 0.03,  ix: 1.10, iy: 0.1, a0: 0.80, a1: 0.70, au: 1,    pw: 1,   h: 0.40, bow: 0,    tau: 0.04, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6, ke: 0.9, fin: 0.5, fs: 0.35, fd: 0.8},
     {rib: 2, th: 105.8, y: 38.08, ref: [0.4618, 0.4270], o: 121, tl: 10, tm: 0.26,  ix: 1.3, iy: 0,    a0: 1.15, a1: 1.25, au: 1,    pw: 1,   h: 0.50, bow: 0,    tau: 0.06, t1: 0.55, sa: 0.3,  ck: 0.8,  cn: 2.6},
     {rib: 3, tom: 1.1, th: 106.4, y: 35.04, ref: [0.4858, 0.4677], o: 123, tm: 0.50,  ix: 1.3, iy: 0,    a0: 1.60, a1: 2.0,  au: 1,    pw: 1,   h: 1.00, bow: 0,    tau: 0.07, t1: 0.55, sa: 0.3,  ck: 1.0, cn: 2.2},
     {rib: 4, tom: 1.18, th: 106.4, y: 31.97, ref: [0.5080, 0.5084], o: 125, tm: 0.70,  ix: 1.3, iy: 0,    a0: 1.95, a1: 1.8,  au: 1,    pw: 1,   h: 1.05, bow: 0,    tau: 0.07, t1: 0.6,  sa: 0.3,  ck: 1.0,  cn: 2.2},
@@ -157,8 +160,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     d.thO = d.rthO; d.yO = d.ryO - 0.15;
     d.Rm = railR(d.th0, d.y, EV.REST); d.tlr = (d.tl || 0) * Math.PI / 180;                                  // raio típico (métrica do trajeto em θ, y)
     d.c0 = null; d.v0 = null;                                           // corda origem→inserção e vetor origem→ponta de repouso (logo abaixo)
-    d.E = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};   // extremos do trajeto no estado corrente
-    d.E2 = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};  // idem, para consultas (strain, marcador)
+    d.E = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, px: 0, py: 0, pz: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};   // extremos do trajeto no estado corrente
+    d.E2 = {tho: 0, yo: 0, thO: 0, yO: 0, thi: 0, yi: 0, px: 0, py: 0, pz: 0, gap: 0, len: 1, lt: 0, g: 1, s0: 0.5};  // idem, para consultas (strain, marcador)
   }
   const _a = V3(), _b = V3(), _n = V3(), _mk = V3();
   /* extremos do trajeto do dedo d no estado st (precisa de pegaEscapula(st) antes) */
@@ -169,7 +172,7 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     E.thO = d.thO + Math.atan2(_a.x, _a.z - zc(_a.y)) - d.rthO; E.yO = d.yO + _a.y - d.ryO;
     const p = d.pin, wx = SO.x + SX.x * p.x + SY.x * p.y + SZ.x * p.z, wy = SO.y + SX.y * p.x + SY.y * p.y + SZ.y * p.z, wz = SO.z + SX.z * p.x + SY.z * p.y + SZ.z * p.z;
     const dz = wz - zc(wy), rI = Math.hypot(wx, dz);
-    E.thi = Math.atan2(wx, dz); E.yi = wy;
+    E.thi = Math.atan2(wx, dz); E.yi = wy; E.px = wx; E.py = wy; E.pz = wz;
     /* a ponta: o vetor origem→ponta de repouso acompanha a corda origem→inserção (gira e escala com ela, como uma
        semelhança no plano (θ·Rm, y)); em repouso fica exatamente na ponta da referência e, fora dele, o dedo inteiro
        (lingueta + ventre) encurta ou alonga na mesma proporção, sem a ponta ficar para trás da inserção */
@@ -255,9 +258,24 @@ EV.register('serratus', ({THREE, EV, quality}) => {
     const d = DIG[i], E = extremos(d, st, d.E);
     /* ventre encurtado engrossa (e alarga um pouco) em vez de dobrar; alongado, afina */
     const enc = d.Lb0 ? d.Lb0 / E.len : 1, grossa = clamp(Math.pow(enc, 0.4), 0.85, 1.3), larga = clamp(Math.pow(enc, 0.15), 0.95, 1.08);
-    const cf = Math.min(0.3, d.ck * d.a0 * larga / E.len), ef = Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
+    const cf = Math.min(0.3, d.ck * d.a0 * larga / E.len), ef = d.ke ? Math.min(0.2, d.ke * d.a1 * larga / E.len) : Math.min(0.08, 0.5 / E.len), icn = 1 / d.cn;
     const subida = Math.max(0, E.gap - MARG - HB - (d.h1 || H1));                // quanto o fim precisa subir do gradil até o osso
     const s0 = E.s0;                                                   // …e de onde: o dedo larga o gradil em tangente
+    /* fim levado à inserção (dedos com `fin`): subindo ao longo da normal da cúpula, o fim do dedo 1 passava do alvo e
+       ficava solto acima do ângulo superior, fora do contorno do osso (aba atrás do elevador esquerdo; espinho entre a
+       clavícula e a escápula na protração). Aqui o que falta da ponta natural (s = 1) até a inserção real, na face
+       costal, é somado aos anéis do fim com peso suave crescente (zero antes de s = fs). Em repouso vai só a fração fin
+       (a vista ref mostra, do lado direito, uma fita do dedo 1 acima da borda superior, sob a clavícula); com a escápula
+       subindo ou indo para a frente o fim vai inteiro à inserção (ali ele saía como placa ou espinho). Na elevação o
+       alvo ainda desce fd (nominal) ao longo da lâmina: com o ângulo superior acima da borda do romboide menor, o fim
+       aparecia de trás, pela borda medial, no vão entre o elevador e o romboide */
+    let fx = 0, fy = 0, fz = 0;
+    if (d.fin){
+      const th1 = noGradil(d, E, 1, st, _a); railN(th1, _a.y, st, _n, d.tlr);
+      const u1 = MARG + subida, el = st.elev > 0 ? st.elev : 0, re = st.retr < 0 ? -st.retr : 0;
+      const fe = d.fin + (1 - d.fin) * clamp(el + re, 0, 1), dd = -(d.fd || 0) * KS * el;
+      fx = (E.px + SY.x * dd - _a.x - _n.x * u1) * fe; fy = (E.py + SY.y * dd - _a.y - _n.y * u1) * fe; fz = (E.pz + SY.z * dd - _a.z - _n.z * u1) * fe;
+    }
     /* lingueta: curva de Bézier em (θ, y) da origem (u = 0) à ponta (u = 1); na ponta sai a meio caminho entre o
        prolongamento do ventre e a reta para a origem (o resto da dobra fica escondido sob a ponta rombuda) */
     const Rm = d.Rm, bx = (E.thi - E.tho) * Rm, by = E.yi - E.yo + 4 * d.bow, bl = Math.hypot(bx, by) || 1;
@@ -290,7 +308,8 @@ EV.register('serratus', ({THREE, EV, quality}) => {
       RT[n] = tau; RU[n] = up - MARG; RX[n] = au;
       RA[n] = a; RH[n] = hT; RB[n] = hB;
       if (gravaUV){ const u = s * E.len / 18; for (let j = 0, v = (i * VPD + n * COLS) * 2; j < COLS; j++, v += 2) uv[v] = u; }   // fibras com a mesma densidade em todos os dedos
-      RC[n * 3] = _a.x + _n.x * up; RC[n * 3 + 1] = _a.y + _n.y * up; RC[n * 3 + 2] = _a.z + _n.z * up;
+      const wf = d.fin ? sst(d.fs, 1, s) : 0;
+      RC[n * 3] = _a.x + _n.x * up + fx * wf; RC[n * 3 + 1] = _a.y + _n.y * up + fy * wf; RC[n * 3 + 2] = _a.z + _n.z * up + fz * wf;
       RN[n * 3] = _n.x; RN[n * 3 + 1] = _n.y; RN[n * 3 + 2] = _n.z;
     }
     /* 2) referencial de cada anel e vértices */

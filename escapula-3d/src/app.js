@@ -21,6 +21,8 @@
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
              · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
+             · EVAPP.tintOn (bool, só leitura) — a chave Cor como está agora (o último setTint; false de início)
+             · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
      stats() · o pré-passo de profundidade do corpo translúcido não soma triângulos duas vezes
    Sem WebGL: EVAPP.errors recebe 'webgl: …', `ready` resolve e todos os métodos existem como no-op.
@@ -71,7 +73,7 @@ try {
   APP.errors.push('webgl: ' + (e && e.message || e));
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
   for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom']) APP[k] = () => {};
-  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0];
+  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
   APP.markers = []; APP.breathing = false; APP.three = null; APP.noWebGL = true;
@@ -373,7 +375,14 @@ function applyTint(){
     }
   }
 }
-APP.setTint = on => { tintOn = !!on; applyTint(); invalidate(); };
+/* a chave Cor: o estado fica publicado em EVAPP.tintOn (só leitura) e cada peça que tiver setTint(on) é avisada —
+   uma peça que pinta por conta própria (os romboides, uma tinta por lâmina) não precisa adivinhar pela tinta escrita */
+APP.setTint = on => {
+  tintOn = !!on;
+  for (const n of order){ const p = APP.parts[n]; if (p && typeof p.setTint === 'function'){ try { p.setTint(tintOn); } catch (e) { /* a peça continua com a tinta escrita */ } } }
+  applyTint(); invalidate();
+};
+Object.defineProperty(APP, 'tintOn', {get: () => tintOn, enumerable: true});
 APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a rampa, para testes e legendas
 
 /* ------------------------------------------------------- marcadores numerados

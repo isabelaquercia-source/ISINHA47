@@ -600,8 +600,10 @@ thorax.surface = (theta, y, side, state, margem) => { const r = thoraxR(theta, y
 
    Cinemática: a pose de repouso é dada por ângulos (rotação interna, inclinação anterior, rotação para cima) e pela
    posição da raiz; a escápula é "assentada" sobre o gradil guardando uma folga. Nos outros estados ela gira em
-   torno da normal, num pivô junto da raiz da espinha (rotação para cima: a raiz quase não sai do lugar, o ângulo
-   inferior vai para fora e para a frente, o acrômio sobe), desliza em volta do tórax (retração/protração) e
+   torno da normal (rotação para cima, como no ritmo escapuloumeral: o eixo instantâneo começa junto da raiz da
+   espinha e migra rumo à articulação acromioclavicular — o ângulo inferior vai para fora e para a frente, o ângulo
+   superior desce, a borda medial inteira se afasta da coluna e a glenoide sobe; assim os romboides e o elevador,
+   que giram a escápula para baixo, alongam, e o serrátil encurta), desliza em volta do tórax (retração/protração) e
    sobe/desce (elevação/depressão). Três apoios (ângulo superior, ângulo inferior e colo) a mantêm sobre o gradil:
    os dois da borda medial guardam a folga do repouso; a folga do apoio lateral é a incógnita que conserva o
    comprimento da clavícula (esternoclavicular → acromioclavicular), ou seja, é a clavícula que decide o quanto a
@@ -626,7 +628,10 @@ const SCAP = {
      (plano da escápula a 32° do plano frontal), AT = inclinação anterior, UR = rotação para cima; gap = folga mínima
      (cm) entre os pontos de teste da face costal e a superfície externa do gradil */
   rest: {x: 8.06, dy: -0.1, IR: 32, AT: 2.0, UR: 2.3, gap: 0.75},
-  pivot: sv(1.5, -1.0, 0),                                    // centro da rotação para cima (local): junto da raiz da espinha
+  /* eixo da rotação para cima (local): começa em `pivot`, junto da raiz da espinha (1,2 cm acima dela, na borda
+     medial: a inserção do romboide menor não anda rumo à coluna), e de rot = pivotRot[0] a pivotRot[1] migra, linear
+     no ângulo, até a fração pivotAC do caminho rumo à articulação acromioclavicular (EV.scap.L.ac) */
+  pivot: sv(0.5, 1.2, 0), pivotAC: 0.8, pivotRot: [0.1, 1],
   tri: [sv(1.2, 2.6, -0.9), sv(0.9, -11.3, -0.2), sv(8.8, -3.4, -0.9)],   // pontos de apoio (face costal)
   /* pontos de teste do assentamento: [x, y, z local, folga extra (somada a gap)] */
   seat: [[1.0, 3.3, -1.0, 0], [0.2, 0, -0.3, 0], [0, -4.4, -0.3, 0], [0.4, -8.4, -0.3, 0], [0.9, -12.4, -0.2, 0], [3.6, -8, -0.4, 0.2], [4.6, -2.6, -0.5, 0.5], [8.2, -3.8, -0.8, 1.0],
@@ -635,15 +640,16 @@ const SCAP = {
   /* amplitudes: elevação/depressão (cm), retração/protração (rad em volta do eixo do tórax; retr 0,30 leva a raiz
      da espinha de 8,1 a ~4,4 cm da linha média; protr 0,36 a leva ~4 cm em volta do gradil), rotação para cima (graus) */
   elevUp: 4.5, elevDown: 1.5, retr: 0.30, protr: 0.36, rotMax: 45,
-  /* acoplamentos: com a rotação para cima (rot = 1) a escápula sobe rotRise cm e desliza rotSlide rad (negativo =
-     rumo à coluna), e as amplitudes de retração e protração encolhem (× 1 − retrRot·rot e × 1 − protRot·rot: com
-     a escápula rodada, o ângulo superior chega antes à coluna e o inferior à frente do gradil); a elevação traz
-     elevRot graus de rotação para cima */
-  rotRise: 1.15, rotSlide: -0.05, retrRot: 0.4, protRot: 0.3, elevRot: 4
+  /* acoplamentos: com a rotação para cima a escápula sobe rotRise·rot² cm (a clavícula se eleva sobretudo na
+     segunda metade, quando o eixo já está perto da AC) e desliza rotSlide·rot³ rad (negativo = rumo à coluna: só no
+     fim, para o ângulo inferior não passar de ~93° de azimute nem a lâmina ficar de perfil), e as amplitudes de
+     retração e protração encolhem (× 1 − retrRot·rot e × 1 − protRot·rot: com a escápula rodada, o ângulo superior
+     chega antes à coluna e o inferior à frente do gradil); a elevação traz elevRot graus de rotação para cima */
+  rotRise: 1.15, rotSlide: -0.16, retrRot: 0.4, protRot: 0.3, elevRot: 4
 };
 SCAP.rest.y = spine.v('T3').pos.y + SCAP.rest.dy;
 for (const k in SL) frz(SL[k]);
-frz(SCAP.rest); frz(SCAP.pivot); SCAP.tri.forEach(frz); frz(SCAP.tri); SCAP.seat.forEach(frz); frz(SCAP.seat); frz(SCAP);
+frz(SCAP.rest); frz(SCAP.pivot); frz(SCAP.pivotRot); SCAP.tri.forEach(frz); frz(SCAP.tri); SCAP.seat.forEach(frz); frz(SCAP.seat); frz(SCAP);
 /* Borda medial: sobe quase reta da raiz ao ângulo superior e, abaixo da raiz, desce quase reta (levemente convexa
    para dentro) até ~2 cm do ângulo inferior, onde vira para ele — como na prancha. */
 const _medial = EV.curve([SL.supAngle, sv(0.1, 1.7, -0.25), SL.root, sv(-0.6, -4.5, 0.15), sv(-0.5, -8.5, 0.2), sv(-0.15, -11.2, 0.2), SL.infAngle]);
@@ -676,6 +682,9 @@ const railClear = (p, b) => { const dz = p.z - thoraxZc(p.y); return Math.hypot(
 
 /* cópias privadas para o solver: EV.scap.L e EV.scap.params são públicos, e uma peça distraída não pode mudar a cinemática */
 const K_AC = SL.ac.clone(), K_TRI = SCAP.tri.map(q => q.clone()), K_PIV = SCAP.pivot.clone(), K_SEAT = SCAP.seat.map(q => q.slice());
+/* fim da migração do eixo da rotação para cima (local, z = 0) e os ângulos (rad) em que ela começa e termina */
+const K_PIV1 = V(SL.ac.x, SL.ac.y, 0).sub(K_PIV).multiplyScalar(SCAP.pivotAC).add(K_PIV);
+const K_PA = SCAP.pivotRot[0] * SCAP.rotMax * DEG, K_PB = SCAP.pivotRot[1] * SCAP.rotMax * DEG;
 /* pontos de teste da folga (passos 4 e 5 do solver): os do assentamento + borda lateral e ângulo inferior, que são
    os primeiros a encostar no gradil nos extremos, + o fio da borda medial, da raiz ao ângulo inferior (tirado da
    própria curva EV.scap.medial, 0,25 cm para o lado costal: se a borda for redesenhada, os pontos vão junto).
@@ -756,17 +765,38 @@ function scapClose(out, b){
     x0 = x1; f0 = f1; x1 = x2; f1 = scapErr(out, b, x1);
   }
 }
+/* rotação para cima de `phi` rad com eixo instantâneo que migra (no plano local xy): c(ψ) = K_PIV até K_PA, linear
+   até K_PIV1 em K_PB, K_PIV1 depois. Cada passo dψ gira o corpo em torno de c(ψ), então T(φ)·p = R(φ)·p + t(φ), com
+   t(φ) = −∫₀^φ R'(ψ)·c(ψ) dψ, integrada em forma fechada por trecho (Q(ψ) = [[sen, cos], [−cos, sen]] é a primitiva
+   de R). Com eixo fixo isto é a rotação em torno do pivô de antes; c contínuo dá movimento sem saltos. */
+let _ptx = 0, _pty = 0;
+function _pivConst(a, b, cx, cy){ const dc = Math.cos(b) - Math.cos(a), ds = Math.sin(b) - Math.sin(a); _ptx -= dc * cx - ds * cy; _pty -= ds * cx + dc * cy; }
+function _pivLin(a, b, ax, ay, bx, by){            /* c(ψ) = (ax, ay) + (bx, by)·ψ */
+  _pivConst(a, b, ax, ay);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const m00 = b * cb - a * ca - (sb - sa), m01 = -(b * sb - a * sa) - (cb - ca), m10 = b * sb - a * sa + (cb - ca);
+  _ptx -= m00 * bx + m01 * by; _pty -= m10 * bx + m00 * by;
+}
+function pivXform(phi, out){
+  _ptx = _pty = 0;
+  if (phi > 0) _pivConst(0, Math.min(phi, K_PA), K_PIV.x, K_PIV.y);
+  if (phi > K_PA){
+    const bx = (K_PIV1.x - K_PIV.x) / (K_PB - K_PA), by = (K_PIV1.y - K_PIV.y) / (K_PB - K_PA);
+    _pivLin(K_PA, Math.min(phi, K_PB), K_PIV.x - bx * K_PA, K_PIV.y - by * K_PA, bx, by);
+  }
+  if (phi > K_PB) _pivConst(K_PB, phi, K_PIV1.x, K_PIV1.y);
+  return out.makeRotationZ(phi).setPosition(_ptx, _pty, 0);
+}
 function scapSolve(st, out){
   if (!scapRest) scapInit();
   const e = clamp(st.elev || 0, -1.2, 1.2), re = clamp(st.retr || 0, -1.2, 1.2), ro = clamp(st.rot || 0, 0, 1.2), b = breathOf(st);
   if (!e && !re && !ro && !b) return out.copy(scapRest.M);
-  /* 1) rotação para cima em torno do pivô (no referencial local) */
+  /* 1) rotação para cima em torno do eixo que migra da raiz da espinha rumo à AC (no referencial local) */
   const phi = (ro * SCAP.rotMax + Math.max(0, e) * SCAP.elevRot) * DEG;
-  _mA.makeTranslation(K_PIV.x, K_PIV.y, 0).multiply(_mB.makeRotationZ(phi)).multiply(_mB.makeTranslation(-K_PIV.x, -K_PIV.y, 0));
-  _m0.copy(scapRest.M).multiply(_mA);
+  _m0.copy(scapRest.M).multiply(pivXform(phi, _mA));
   /* 2) deslizamento em volta do eixo do tórax + subida/descida */
-  const dTh = (re >= 0 ? -re * SCAP.retr * (1 - SCAP.retrRot * ro) : -re * SCAP.protr * (1 - SCAP.protRot * ro)) + ro * SCAP.rotSlide;
-  const dY = (e >= 0 ? e * SCAP.elevUp : e * SCAP.elevDown) + ro * SCAP.rotRise;
+  const dTh = (re >= 0 ? -re * SCAP.retr * (1 - SCAP.retrRot * ro) : -re * SCAP.protr * (1 - SCAP.protRot * ro)) + ro * ro * ro * SCAP.rotSlide;
+  const dY = (e >= 0 ? e * SCAP.elevUp : e * SCAP.elevDown) + ro * ro * SCAP.rotRise;
   const yc = SCAP.rest.y - 5, zc = thoraxZc(yc);
   _mA.makeTranslation(0, dY, zc).multiply(_mB.makeRotationY(dTh)).multiply(_mB.makeTranslation(0, 0, -zc));
   _m0.premultiply(_mA);
