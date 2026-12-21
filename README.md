@@ -49,3 +49,16 @@ Quatro demonstrações no desenho anatômico (levantar o braço, peito aberto à
 ```bash
 python3 -m http.server 8769 --bind 127.0.0.1 --directory escapula-ideias
 ```
+
+## Escápula Viva 3D
+
+Prancha anatômica 3D das costas, feita para ficar o mais parecida possível com um render de atlas: esqueleto, elevador da escápula, romboides e serrátil anterior sobre um corpo translúcido. Gira com o dedo ou o mouse, move a escápula (atalhos e controles), mostra quem encurta e quem alonga e liga a respiração.
+
+O código fica em `escapula-3d/src/` (biblioteca `core.js`, cena `app.js`, página `shell.html` e `ui.js`, uma peça por arquivo em `parts/`). O `index.html` é gerado a partir dele:
+
+```bash
+cd escapula-3d && node build.js
+python3 -m http.server 8770 --bind 127.0.0.1 --directory escapula-3d
+```
+
+Depois acesse `http://127.0.0.1:8770`. A página carrega o Three.js r128 do cdnjs, então precisa de internet.
