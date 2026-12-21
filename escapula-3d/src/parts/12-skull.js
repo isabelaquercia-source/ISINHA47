@@ -462,9 +462,10 @@ EV.register('skull', ({THREE, EV, quality}) => {
       const kp = (1 - k) * ss(-2.35, -1.75, zs) * ss(-5.2, -6.2, y), ka = 0.95 * (1 - k) * (1 - kp) * ss(-6.4, -9.6, y) * ss(-4.1, -3.5, zs);
       /* km: meia-altura do ramo (face de fora), que na referência já está na sombra média */
       const km = (1 - k) * (1 - kp) * ss(-6.3, -7.2, y) * ss(-9.6, -8.6, y) * ss(-4.4, -3.6, zs);
-      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.36, kp) * mix(1, 0.62, ka) * mix(1, 0.86, km);
-      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.33, kp) * mix(1, 0.6, ka) * mix(1, 0.85, km);
-      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.26, kp) * mix(1, 0.56, ka) * mix(1, 0.84, km);
+      const kb = mix(1, 0.88, kp * ss(-8.3, -8.9, y) * ss(-10.0, -9.4, y));  // a faixa de trás escurece um pouco mais acima do ângulo
+      C[i] = (1 - occ * (1 - CREME[0])) * mix(1, 0.33, k) * mix(1, 0.6, k2) * mix(1, 0.36, kp) * kb * mix(1, 0.62, ka) * mix(1, 0.8, km);
+      C[i + 1] = (1 - occ * (1 - CREME[1])) * mix(1, 0.30, k) * mix(1, 0.56, k2) * mix(1, 0.33, kp) * kb * mix(1, 0.6, ka) * mix(1, 0.79, km);
+      C[i + 2] = (1 - occ * (1 - CREME[2])) * mix(1, 0.25, k) * mix(1, 0.44, k2) * mix(1, 0.26, kp) * kb * mix(1, 0.56, ka) * mix(1, 0.78, km);
     }
   };
 
