@@ -147,7 +147,7 @@ function openSearch() {if(!data)return;openModal('Buscar no guia',`<div class="g
 $('#search-button').onclick=openSearch;
 function searchResults(query) {
   searchQuery=query;
-  const matches=data.sections.map((s,i)=>({...s,i})).filter(s=>!query||normalize(s.title+' '+s.text).includes(normalize(query)));
+  const matches=data.sections.map((s,i)=>({...s,i})).filter(s=>!query||normalize(navNames[s.i]+' '+s.title+' '+s.text).includes(normalize(query)));
   $('#search-results').innerHTML=`<p class="search-summary">${query?matches.length+' seções encontradas':'Navegue pelos capítulos'}</p>`+matches.map(s=>{const text=s.text.replace(/\n/g,' '),at=normalize(text).indexOf(normalize(query)),start=Math.max(0,at-55);return `<a href="#${s.i+1}" data-search-result><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;}).join('')+(matches.length?'':'<p class="empty">Nada encontrado. Experimente “câmera”, “PBR” ou “Three.js”.</p>');
 }
 async function copy(text,button) {try{await navigator.clipboard.writeText(text);if(button){const old=button.innerHTML;button.innerHTML=icon('check')+' Copiado!';setTimeout(()=>{if(button.isConnected)button.innerHTML=old;},1800);}toast('Copiado para a área de transferência.');}catch{openModal('Copiar texto',`<div class="modal-prose"><p>A cópia automática não está disponível neste navegador. Selecione o texto abaixo e copie manualmente.</p><textarea class="copy-fallback" readonly aria-label="Texto para copiar">${e(text)}</textarea></div>`);const area=$('.copy-fallback');area.focus();area.select();}}

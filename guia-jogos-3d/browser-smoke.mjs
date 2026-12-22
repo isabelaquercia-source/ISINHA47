@@ -71,7 +71,8 @@ try{
   await input('#prompt-search','banana');assert.equal(await evaluate('document.querySelectorAll(".prompt-card:not([hidden])").length'),2);
   await input('#prompt-search','');await change('#prompt-category','Arte');assert.equal(await evaluate('document.querySelectorAll(".prompt-card:not([hidden])").length'),2);
   console.log('PASS: native clipboard matches all seven original prompt texts');
-  await click('#search-button');await input('#global-search','topologia');assert.ok(await evaluate('document.querySelectorAll("[data-search-result]").length>0'));await click('#close-modal');
+  await click('#search-button');await input('#global-search','topologia');assert.ok(await evaluate('document.querySelectorAll("[data-search-result]").length>0'));
+  await input('#global-search','Pipeline de assets');assert.equal(await evaluate('document.querySelector("[data-search-result]").getAttribute("href")'),'#6');await click('#close-modal');
   await go(4);await input('[data-tuning="fov"]','30');await click('[data-copy-settings]');
   await waitFor('document.querySelector("[data-copy-settings]").textContent.includes("Copiado")');
   assert.equal(JSON.parse(await evaluate('navigator.clipboard.readText()')).fov,30);
