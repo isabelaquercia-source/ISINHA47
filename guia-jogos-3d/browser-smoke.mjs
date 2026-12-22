@@ -177,6 +177,16 @@ try{
   await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');await waitFor('location.hash==="#5"');
   assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]").dataset.tab'),'engines');
   assert.ok(await evaluate('document.activeElement.textContent.includes("Godot")'));
+  await input('[data-filter="engines"]','Godot');await change('[data-category="engines"]','Não');
+  await click('[data-sort="engines"][data-column="0"]');await click('[data-sort="engines"][data-column="0"]');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');
+  assert.equal(await evaluate('document.querySelector("[data-filter=engines]").value'),'Godot');
+  assert.equal(await evaluate('document.querySelector("th[aria-sort]").getAttribute("aria-sort")'),'descending');
+  await input('[data-filter="engines"]','zzzxnotfound');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');
+  assert.equal(await evaluate('document.querySelector("[data-filter=engines]").value'),'');
+  assert.equal(await evaluate('document.querySelector("[data-category=engines]").value'),'Não');
+  assert.equal(await evaluate('document.querySelector("th[aria-sort]").getAttribute("aria-sort")'),'descending');
   await click('[data-clear-filters="engines"]');await click('[data-index="0"]');await click('[data-index="1"]');
   await click('[data-tab="pillars"]');await click('[data-clear-filters="pillars"]');await click('[data-tab="engines"]');
   assert.equal(await evaluate('document.querySelectorAll("[data-compare]:checked").length'),2);

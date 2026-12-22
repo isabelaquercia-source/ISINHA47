@@ -370,7 +370,12 @@ document.addEventListener('click',event=>{
   if(t.hasAttribute('data-search-result')){
     event.preventDefault();const chapter=Number(t.hash.slice(1)),target=findSearchTarget(chapter,t.dataset.query);
     if(target.tab)architectureTab=target.tab;
-    if(target.table)tableState[target.table]={};
+    if(target.table){
+      const key=target.table,state=tableState[key]||{},row=data.tables[key][target.row];
+      tableState[key]={...state,
+        query:filterRows([row],state.query).length?state.query:'',
+        category:filterRows([row],'',state.field,state.category).length?state.category:''};
+    }
     if(target.prompt!==undefined)promptVariants[target.prompt]=target.variant;
     if(target.kind){activeStage[target.kind]=target.stage;visitedStages[target.kind].add(target.stage);}
     pendingSearch=target;modal.close();
