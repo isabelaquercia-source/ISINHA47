@@ -14,7 +14,10 @@ const toonRamp = new T.DataTexture(new Uint8Array([
 toonRamp.needsUpdate=true;
 
 class PainterlyMaterial extends T.MeshToonMaterial {
-  constructor(color) { super({color,gradientMap:toonRamp}); }
+  constructor(color) {
+    super({gradientMap:toonRamp});
+    if(color!==undefined) this.color.set(color);
+  }
   onBeforeCompile(shader) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`
       #include <emissivemap_fragment>
