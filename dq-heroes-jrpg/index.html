@@ -1330,7 +1330,7 @@
       state.keys[e.code] = true;
       if (state.phase !== 'play') return;
       if (e.code === 'Space') {
-        if (e.target instanceof Element && e.target.closest('button')) return;
+        if (e.target === qualityBtn) return;
         e.preventDefault();
         doAttack();
       }
