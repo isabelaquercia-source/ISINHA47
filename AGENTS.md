@@ -10,4 +10,4 @@ Quando entregar um HTML jogável ou visualizável:
    - senão `https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/<branch>/<pasta>/index.html`
 3. **Nunca** apresentar `github.com/.../blob/.../index.html` ou Raw/Download como forma de “abrir o jogo”.
 4. Não dependa de `http://127.0.0.1` como único jeito — isso não funciona no iPhone.
-5. Hub existente: `hub.html` (também via htmlpreview no README).
+5. Hub principal: `hub/` (Central ISINHA). Atalho simples de demos no celular: `hub.html` via htmlpreview.

@@ -8,7 +8,18 @@ No GitHub, a página do `index.html` **sempre** mostra código. Não tem botão 
 - **Definitivo (1 vez):** Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.  
   Depois o padrão é: `https://isabelaquercia-source.github.io/ISINHA47/nome-da-pasta/`
 
-Hub com botões: [Abrir hub de demos](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/hub.html)
+Atalho de demos: [Abrir hub de demos](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/hub.html)
+
+## Central ISINHA — Hub
+
+Casa web do repositório: painel do dia, widgets (anotar, marcar, lembretes,
+atividades) e portais para cada interface. Sirva a raiz para os links abrirem.
+
+```bash
+python3 -m http.server 8790 --bind 127.0.0.1 --directory .
+```
+
+Abra http://127.0.0.1:8790/hub/. Testes: `node --test hub/core.test.js`.
 
 ## CORPO · Ombro
 
