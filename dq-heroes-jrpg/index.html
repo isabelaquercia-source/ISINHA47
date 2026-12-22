@@ -554,8 +554,9 @@
     }
     applyQuality(qualityTier, false);
     if (qualityBtn) {
-      qualityBtn.addEventListener('click', () => {
+      qualityBtn.addEventListener('click', (e) => {
         applyQuality(qualityTier === 'high' ? 'low' : 'high', true);
+        if (e.detail > 0) qualityBtn.blur();
       });
     }
 
@@ -1327,7 +1328,11 @@
     window.addEventListener('keydown', (e) => {
       state.keys[e.code] = true;
       if (state.phase !== 'play') return;
-      if (e.code === 'Space') { e.preventDefault(); doAttack(); }
+      if (e.code === 'Space') {
+        if (e.target instanceof Element && e.target.closest('button')) return;
+        e.preventDefault();
+        doAttack();
+      }
       if (e.code === 'KeyQ') doSkill();
       if (e.code === 'KeyE') tryEnterArena();
     });
