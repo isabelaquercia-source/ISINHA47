@@ -3,6 +3,7 @@ import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMa
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
+const objectiveColor=getComputedStyle(document.documentElement).getPropertyValue("--game-objective").trim();
 const statNames=["Ataque","Defesa","Magia","Velocidade","Vida"];
 let memorySave;
 let selected=classes[0], saved=readSave(), saveBaseline=null;
@@ -61,7 +62,7 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene,objectiveColor) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
@@ -696,7 +697,7 @@ function drawMap(p){
   map.fillStyle="#50435b";map.fillRect(x(-17),z(54),37,35);
   map.fillStyle="#9183a4";
   for(const w of walls) map.fillRect(x(w.x-w.w/2),z(w.z-w.d/2),Math.max(1,w.w*1.08),Math.max(1,w.d*1.19));
-  map.fillStyle="#e7ba77";
+  map.fillStyle=objectiveColor;
   for(const loc of locations){if(trial && loc===trainerHome) continue;map.beginPath();map.arc(x(loc.x),z(loc.z),2.5,0,Math.PI*2);map.fill();}
   map.fillStyle="#d6bcfa";map.font="9px system-ui";map.fillText("N",7,13);
   map.save();map.translate(x(p.x),z(p.z));map.rotate(Math.PI-avatar.g.rotation.y);

@@ -4,16 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Crônicas da Arena — JRPG 3D</title>
+  <link rel="icon" href="data:,">
   <style>
     /* ===== Estilo geral — atmosfera medieval mágica vibrante ===== */
     :root {
       --ink: #1a1423;
-      --gold: #f0c14b;
+      --gold: var(--game-objective);
       --gold-deep: #c4891a;
       --sky: #6eb5ff;
-      --hp: #e74c5c;
-      --mp: #4aa3ff;
-      --arena: #ff6b35;
+      --game-vitals: #d6607a;
+      --game-vitals-alt: #83baff;
+      --game-danger: #ff8993;
+      --game-objective: #ffd78e;
+      --game-interactive: #c5dcff;
       --panel: rgba(18, 14, 28, 0.82);
       --panel-edge: rgba(240, 193, 75, 0.55);
       --font-display: "Segoe UI", "Trebuchet MS", "Verdana", sans-serif;
@@ -145,9 +148,9 @@
       border: 1px solid rgba(255,255,255,0.15);
     }
     .bar > i { display: block; height: 100%; width: 100%; transform-origin: left center; transition: transform 0.15s; }
-    #hpFill { background: linear-gradient(90deg, #a3182d, var(--hp)); }
-    #mpFill { background: linear-gradient(90deg, #1a5fb4, var(--mp)); }
-    #crystalCount { margin-top: 8px; font-size: 0.85rem; color: #b8f0ff; }
+    #hpFill { background: linear-gradient(90deg, #a3182d, var(--game-vitals)); }
+    #mpFill { background: linear-gradient(90deg, #1a5fb4, var(--game-vitals-alt)); }
+    #crystalCount { margin-top: 8px; font-size: 0.85rem; color: var(--game-vitals-alt); }
 
     #minimapWrap {
       top: 16px; right: 16px; width: 148px; height: 148px; padding: 8px;
@@ -155,19 +158,19 @@
     #minimap { width: 100%; height: 100%; border-radius: 10px; background: #142033; display: block; }
     #arenaBadge {
       top: 176px; right: 16px; display: none;
-      color: #fff; background: linear-gradient(135deg, #ff6b35, #c0392b);
+      color: #fff; background: linear-gradient(135deg, #a93448, #742336);
       border: none; font-weight: 800; letter-spacing: 0.08em;
       animation: pulseArena 1.2s ease-in-out infinite;
     }
     #arenaBadge.show { display: block; }
     @keyframes pulseArena {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,107,53,0.5); }
-      50% { transform: scale(1.03); box-shadow: 0 0 18px 4px rgba(255,107,53,0.35); }
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--game-danger) 50%, transparent); }
+      50% { transform: scale(1.03); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--game-danger) 35%, transparent); }
     }
 
     #hint {
       bottom: 18px; left: 50%; transform: translateX(-50%);
-      text-align: center; font-size: 0.85rem; color: #d7dff2;
+      text-align: center; font-size: 0.85rem; color: var(--game-interactive);
       max-width: min(560px, 92vw); line-height: 1.4;
     }
     #toast {
@@ -438,15 +441,15 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87b7ef);
-    scene.fog = new THREE.FogExp2(0x9ec6ef, 0.012);
+    scene.fog = new THREE.FogExp2(0x9ec6ef, 0.010);
 
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 260);
     camera.position.set(0, 8, 14);
 
-    // Luz natural — sol + ambiente + fill quente
-    const hemi = new THREE.HemisphereLight(0xbfd9ff, 0x6b4c2a, 0.72);
+    // Luz natural — sol quente e ambiente frio
+    const hemi = new THREE.HemisphereLight(0xcbdfff, 0x71647f, 0.48);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff1d0, 1.05);
+    const sun = new THREE.DirectionalLight(0xffe6c3, 0.78);
     sun.position.set(40, 60, 20);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -457,9 +460,6 @@
     sun.shadow.camera.top = 70;
     sun.shadow.camera.bottom = -70;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xa8c8ff, 0.28);
-    fill.position.set(-30, 20, -40);
-    scene.add(fill);
 
     // Raio auxiliar para hit-tests
     const _v = new THREE.Vector3();
@@ -467,10 +467,30 @@
     const _q = new THREE.Quaternion();
 
     // ---------- Utilitários de material / mesh ----------
+    const palette = getComputedStyle(document.documentElement);
+    const gameColors = {
+      mana: palette.getPropertyValue('--game-vitals-alt').trim(),
+      danger: palette.getPropertyValue('--game-danger').trim(),
+      objective: palette.getPropertyValue('--game-objective').trim(),
+      interactive: palette.getPropertyValue('--game-interactive').trim(),
+    };
+    const toonRamp = new THREE.DataTexture(new Uint8Array([
+      14,14,14,255, 14,14,14,255, 110,110,110,255, 255,255,255,255,
+    ]), 4, 1);
+    toonRamp.needsUpdate = true;
+
+    function applyPainterlyRim(shader) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
+        totalEmissiveRadiance += vec3(0.13, 0.19, 0.30) * rim * (0.06 + 0.22 * diffuseColor.rgb);
+      `);
+    }
+
     function mat(color, opts) {
-      return new THREE.MeshStandardMaterial(Object.assign({
-        color, roughness: 0.55, metalness: 0.08,
-      }, opts || {}));
+      const material = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp, ...opts });
+      material.onBeforeCompile = applyPainterlyRim;
+      return material;
     }
 
     function addShadow(mesh) {
@@ -523,7 +543,7 @@
       // Cabelo marcante
       const hair = addShadow(new THREE.Mesh(
         new THREE.SphereGeometry(0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-        mat(def.hair, { roughness: 0.7 })
+        mat(def.hair)
       ));
       hair.position.y = 2.28;
       hair.rotation.x = 0.15;
@@ -564,15 +584,15 @@
       if (classId === 'paladin') {
         const blade = addShadow(new THREE.Mesh(
           new THREE.BoxGeometry(0.08, 1.15, 0.18),
-          mat(0xdde3ef, { metalness: 0.65, roughness: 0.25 })
+          mat(0xdde3ef)
         ));
         blade.position.y = 0.55;
-        const guard = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.22), mat(0xf0c14b, { metalness: 0.6 })));
+        const guard = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.22), mat(0xf0c14b)));
         const hilt = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), mat(0x4a3020)));
         hilt.position.y = -0.2;
         const shield = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.45, 0.45, 0.08, 6),
-          mat(0x4a6fa5, { metalness: 0.4, roughness: 0.35 })
+          mat(0x4a6fa5)
         ));
         shield.rotation.z = Math.PI / 2;
         shield.position.set(-0.85, 1.35, 0.15);
@@ -597,11 +617,11 @@
       } else {
         const staff = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.05, 0.07, 1.8, 8),
-          mat(0xc9a227, { metalness: 0.45 })
+          mat(0xc9a227)
         ));
         const orb = addShadow(new THREE.Mesh(
           new THREE.SphereGeometry(0.18, 12, 12),
-          mat(0x7cf0ff, { emissive: 0x2ad4ff, emissiveIntensity: 0.55, roughness: 0.2 })
+          mat(0x7cf0ff, { emissive: 0x2ad4ff, emissiveIntensity: 0.55 })
         ));
         orb.position.y = 1.0;
         weapon.add(staff, orb);
@@ -638,7 +658,7 @@
         hp = 40; atk = 8; speed = 3.4; color = 0x55d68a; radius = 0.7;
         const body = addShadow(new THREE.Mesh(
           new THREE.SphereGeometry(0.55, 16, 12),
-          mat(color, { transparent: true, opacity: 0.88, roughness: 0.25 })
+          mat(color, { transparent: true, opacity: 0.88 })
         ));
         body.scale.set(1.1, 0.85, 1.1);
         body.position.y = 0.45;
@@ -649,7 +669,7 @@
         root.add(body, eyeL, eyeR);
       } else if (type === 'skeleton') {
         hp = 70; atk = 14; speed = 4.2; color = 0xe8e0d0; radius = 0.65;
-        const bone = mat(color, { roughness: 0.8 });
+        const bone = mat(color);
         const torso = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.3), bone));
         torso.position.y = 1.15;
         const head = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), bone));
@@ -661,7 +681,7 @@
         const leg2 = leg.clone();
         leg.position.set(-0.15, 0.4, 0);
         leg2.position.set(0.15, 0.4, 0);
-        const sword = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mat(0x8899aa, { metalness: 0.5 })));
+        const sword = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mat(0x8899aa)));
         sword.position.set(0.45, 1.2, 0);
         root.add(torso, head, eye, eye2, leg, leg2, sword);
       } else {
@@ -696,7 +716,7 @@
       );
       const barFg = new THREE.Mesh(
         new THREE.PlaneGeometry(0.86, 0.07),
-        new THREE.MeshBasicMaterial({ color: 0xff4455, depthTest: false })
+        new THREE.MeshBasicMaterial({ color: gameColors.danger, depthTest: false })
       );
       barBg.position.y = type === 'slime' ? 1.2 : 2.15;
       barFg.position.copy(barBg.position);
@@ -713,7 +733,7 @@
       const g = new THREE.Group();
       const mesh = addShadow(new THREE.Mesh(
         new THREE.OctahedronGeometry(0.35, 0),
-        mat(0x6ef0ff, { emissive: 0x22c8ff, emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.2 })
+        mat(gameColors.mana, { emissive: 0x22c8ff, emissiveIntensity: 0.7 })
       ));
       mesh.position.y = 0.7;
       const glow = new THREE.Mesh(
@@ -736,13 +756,13 @@
       // Chão gramado
       const ground = addShadow(new THREE.Mesh(
         new THREE.CircleGeometry(WORLD_SIZE * 0.55, 64),
-        mat(0x4f8f4a, { roughness: 0.92 })
+        mat(0x4f8f4a)
       ));
       ground.rotation.x = -Math.PI / 2;
       worldRoot.add(ground);
 
       // Caminhos de terra
-      const pathMat = mat(0xc2a06a, { roughness: 0.95 });
+      const pathMat = mat(0xc2a06a);
       for (let i = 0; i < 4; i++) {
         const path = addShadow(new THREE.Mesh(new THREE.PlaneGeometry(4.2, 48), pathMat));
         path.rotation.x = -Math.PI / 2;
@@ -754,7 +774,7 @@
       // Anel da Arena (estilo Jogos Vorazes / coliseu)
       const arenaFloor = addShadow(new THREE.Mesh(
         new THREE.CircleGeometry(ARENA_RADIUS, 48),
-        mat(0x8b6b45, { roughness: 0.85 })
+        mat(0x8b6b45)
       ));
       arenaFloor.rotation.x = -Math.PI / 2;
       arenaFloor.position.y = 0.04;
@@ -763,7 +783,7 @@
       const arenaRing = new THREE.Mesh(
         new THREE.RingGeometry(ARENA_RADIUS - 0.4, ARENA_RADIUS + 0.35, 64),
         new THREE.MeshStandardMaterial({
-          color: 0xf0c14b, emissive: 0xaa7700, emissiveIntensity: 0.35,
+          color: gameColors.objective, emissive: 0xaa7700, emissiveIntensity: 0.35,
           metalness: 0.4, roughness: 0.4, side: THREE.DoubleSide,
         })
       );
@@ -776,7 +796,7 @@
         const a = (i / 12) * Math.PI * 2;
         const col = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.45, 0.55, 4.5, 8),
-          mat(0xd9c7a0, { roughness: 0.7 })
+          mat(0xd9c7a0)
         ));
         col.position.set(Math.cos(a) * (ARENA_RADIUS + 1.2), 2.25, Math.sin(a) * (ARENA_RADIUS + 1.2));
         worldRoot.add(col);
@@ -787,16 +807,16 @@
 
       // Portal dourado na borda da arena (entrada visual)
       const portal = new THREE.Group();
-      const archL = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), mat(0xf0c14b, { metalness: 0.5 })));
+      const archL = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), mat(gameColors.objective)));
       const archR = archL.clone();
       archL.position.set(-2.2, 2.5, 0);
       archR.position.set(2.2, 2.5, 0);
-      const archTop = addShadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), mat(0xf0c14b, { metalness: 0.5 })));
+      const archTop = addShadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), mat(gameColors.objective)));
       archTop.position.y = 5;
       const veil = new THREE.Mesh(
         new THREE.PlaneGeometry(3.8, 4.2),
         new THREE.MeshBasicMaterial({
-          color: 0xffd266, transparent: true, opacity: 0.35, side: THREE.DoubleSide,
+          color: gameColors.objective, transparent: true, opacity: 0.35, side: THREE.DoubleSide,
         })
       );
       veil.position.y = 2.6;
@@ -843,7 +863,7 @@
         if (Math.hypot(x, z) < ARENA_RADIUS + 5) continue;
         const rock = addShadow(new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.8, 0),
-          mat(0x8a8790, { roughness: 0.9 })
+          mat(0x8a8790)
         ));
         rock.position.set(x, 0.4, z);
         rock.rotation.set(Math.random(), Math.random(), Math.random());
@@ -859,7 +879,7 @@
           const h = 1.5 + Math.random() * 2.5;
           const pillar = addShadow(new THREE.Mesh(
             new THREE.BoxGeometry(0.9, h, 0.9),
-            mat(0xcbb89a, { roughness: 0.85 })
+            mat(0xcbb89a)
           ));
           pillar.position.set(x + j * 1.8 - 1.8, h / 2, z + (Math.random() - 0.5) * 2);
           pillar.rotation.y = Math.random() * 0.4;
@@ -873,7 +893,7 @@
         const a = (i / 8) * Math.PI * 2;
         const hill = addShadow(new THREE.Mesh(
           new THREE.SphereGeometry(10 + Math.random() * 6, 16, 10),
-          mat(0x5a9a55, { roughness: 1 })
+          mat(0x5a9a55)
         ));
         hill.scale.y = 0.35;
         hill.position.set(Math.cos(a) * 55, -2, Math.sin(a) * 55);
@@ -1034,7 +1054,7 @@
       showToast(def.name + ' entra em campo!', 1600);
 
       if (isTouch) mobileControls.classList.add('show');
-      else canvas.requestPointerLock && canvas.requestPointerLock();
+      else canvas.requestPointerLock?.()?.catch(() => {});
     }
 
     function cameraTargetPos() {
@@ -1079,7 +1099,7 @@
 
     canvas.addEventListener('click', () => {
       if (state.phase === 'play' && !isTouch) {
-        canvas.requestPointerLock && canvas.requestPointerLock();
+        canvas.requestPointerLock?.()?.catch(() => {});
         doAttack();
       }
     });
@@ -1374,23 +1394,23 @@
       // Arena
       miniCtx.beginPath();
       miniCtx.arc(wx(0), wz(0), ARENA_RADIUS * scale, 0, Math.PI * 2);
-      miniCtx.fillStyle = state.arenaActive ? 'rgba(255,107,53,0.45)' : 'rgba(240,193,75,0.3)';
+      miniCtx.fillStyle = state.arenaActive ? gameColors.danger + '73' : gameColors.objective + '4d';
       miniCtx.fill();
-      miniCtx.strokeStyle = '#f0c14b';
+      miniCtx.strokeStyle = gameColors.objective;
       miniCtx.lineWidth = 1.5;
       miniCtx.stroke();
 
       // Inimigos
       state.enemies.forEach((e) => {
         if (!e.userData.alive) return;
-        miniCtx.fillStyle = '#ff5566';
+        miniCtx.fillStyle = gameColors.danger;
         miniCtx.fillRect(wx(e.position.x) - 2, wz(e.position.z) - 2, 4, 4);
       });
 
       // Cristais
       state.crystals.forEach((c) => {
         if (c.userData.taken) return;
-        miniCtx.fillStyle = '#66e0ff';
+        miniCtx.fillStyle = gameColors.mana;
         miniCtx.beginPath();
         miniCtx.arc(wx(c.position.x), wz(c.position.z), 2, 0, Math.PI * 2);
         miniCtx.fill();
@@ -1403,7 +1423,7 @@
         miniCtx.save();
         miniCtx.translate(px, pz);
         miniCtx.rotate(-state.yaw);
-        miniCtx.fillStyle = '#ffe08a';
+        miniCtx.fillStyle = gameColors.interactive;
         miniCtx.beginPath();
         miniCtx.moveTo(0, -6);
         miniCtx.lineTo(4, 5);

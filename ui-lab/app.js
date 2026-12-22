@@ -189,7 +189,7 @@ function renderEstudo() {
 
 function renderJogo() {
   return `
-    <section class="panel">
+    <section class="panel jogo">
       <div class="panel-head">
         <h1>Alvo relâmpago</h1>
         <p>UI de jogo limpa: HUD, arena escura, alvo com pulso. 10 segundos.</p>
@@ -199,10 +199,10 @@ function renderJogo() {
           <div class="hud">
             <div class="stat"><span class="muted">agora</span><b>${state.score}</b></div>
             <div class="stat"><span class="muted">recorde</span><b>${state.best}</b></div>
-            <div class="stat"><span class="muted">tempo</span><b>${state.timeLeft}s</b></div>
+            <div class="stat game-time${state.timeLeft <= 3 ? " urgent" : ""}"><span class="muted">tempo</span><b>${state.timeLeft}s</b></div>
           </div>
           <div class="row mt-18">
-            <button class="btn btn-primary" id="play">${state.running ? "Reiniciar" : "Jogar"}</button>
+            <button class="btn btn-accent" id="play">${state.running ? "Reiniciar" : "Jogar"}</button>
             <button class="btn btn-soft" data-go="veredito">Já vi o suficiente</button>
           </div>
         </div>
@@ -348,8 +348,11 @@ function startGame() {
       return;
     }
     const t = document.getElementById("target");
-    const stats = stage.querySelectorAll(".hud b");
-    if (stats[2]) stats[2].textContent = `${state.timeLeft}s`;
+    const timer = stage.querySelector(".game-time");
+    if (timer) {
+      timer.classList.toggle("urgent", state.timeLeft <= 3);
+      timer.querySelector("b").textContent = `${state.timeLeft}s`;
+    }
     if (!t) render();
   }, 1000);
 }
