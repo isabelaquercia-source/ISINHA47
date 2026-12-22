@@ -669,16 +669,17 @@ function updateHud(){
     fury.classList.toggle("active",remaining>0);
   }
   $("location").textContent=region;
-  const objective=$("objective"), won=!!player.wonTrial && p.z<30;
+  const objective=$("objective-text"), won=!!player.wonTrial && p.z<30;
   const objectiveText=trial?"Arena · "+enemies.filter(e=>e.hp>0).length+" ecos restantes":won?"✦ Vitória! Vida e mana restauradas · +15 moedas.":!awake?"I · Aprenda magia com Mestra Íria":p.z<30?"I · Treine na arena ou siga ao sul":"II · Explore Pedrafria";
   if(objective.textContent!==objectiveText) objective.textContent=objectiveText;
-  objective.classList.toggle("victory",won);
+  $("objective").classList.toggle("victory",won);
   $("prompt").textContent=npc?"E / Ação · "+npc.name:"";
   if(player.noticeUntil<now && $("notice").textContent) $("notice").textContent="";
-  for(const [selector,value,max,label] of [[".hp",player.hp,cls.hp,"Vida"],[".mp",player.mana,cls.mana,"Mana"]]){
+  for(const [selector,value,max] of [[".hp",player.hp,cls.hp],[".mp",player.mana,cls.mana]]){
     const bar=hud.querySelector(selector);
-    bar.firstElementChild.style.width=(100*value/max)+"%";
-    bar.lastElementChild.textContent=label+" "+Math.floor(value+1e-6)+"/"+max;
+    bar.querySelector("i").style.width=(100*value/max)+"%";
+    const count=Math.floor(value+1e-6)+"/"+max;
+    if(bar.lastElementChild.textContent!==count) bar.lastElementChild.textContent=count;
   }
   for(const id of ["hit","spell","trap","ult"]){
     const btn=$(id),remain=Math.ceil((player.ready[id]||0)-now);

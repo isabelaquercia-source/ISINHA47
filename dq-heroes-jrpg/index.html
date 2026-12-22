@@ -19,7 +19,7 @@
       --game-interactive: #c5dcff;
       --panel: rgba(18, 14, 28, 0.82);
       --panel-edge: rgba(240, 193, 75, 0.55);
-      --font-display: "Segoe UI", "Trebuchet MS", "Verdana", sans-serif;
+      --font-display: Georgia, "Times New Roman", serif;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -29,13 +29,13 @@
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       background: #0b1020;
-      font-family: var(--font-display);
+      font-family: system-ui, sans-serif;
       color: #f7f1e4;
       user-select: none;
       -webkit-user-select: none;
     }
     canvas#game { display: block; width: 100%; height: 100%; touch-action: pinch-zoom; }
-    button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+    button { font-family: inherit; min-width: 44px; min-height: 44px; touch-action: manipulation; }
 
     /* ===== Overlay de telas ===== */
     .screen {
@@ -52,6 +52,7 @@
 
     .title-wrap { text-align: center; max-width: 1100px; padding: 24px; width: 100%; flex: none; margin: auto 0; }
     .brand {
+      font-family: var(--font-display);
       font-size: clamp(2.4rem, 6vw, 4.2rem);
       letter-spacing: 0.04em;
       text-shadow: 0 4px 0 #3a2410, 0 0 40px rgba(240, 193, 75, 0.35);
@@ -139,6 +140,7 @@
       position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       z-index: 10; pointer-events: none;
       opacity: 0; transition: opacity 0.35s;
+      font-variant-numeric: tabular-nums;
     }
     #hud.visible { opacity: 1; }
     .hud-panel {
@@ -147,19 +149,25 @@
       backdrop-filter: blur(8px); padding: 12px 14px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
-    #vitals { top: 16px; left: 16px; min-width: 240px; }
-    #vitals .class-label { font-size: 0.85rem; color: var(--gold); margin-bottom: 8px; letter-spacing: 0.06em; }
-    .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-    .bar-row label { width: 28px; font-size: 0.75rem; color: #c9d4ef; }
+    #hudInfo {
+      position: absolute; top: 16px; left: 16px; width: 280px;
+      display: grid; gap: 8px;
+    }
+    #vitals, #hint { position: static; }
+    #vitals { background: #151122; border-color: #b8a7c4; }
+    #vitals .class-label { font-size: 0.75rem; color: #c9d4ef; margin-bottom: 8px; }
+    .bar-row { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; align-items: center; gap: 6px; margin: 6px 0; }
+    .vital-label { font-size: 0.75rem; font-weight: 700; color: #d9e7ff; }
+    .vital-value { min-width: 7ch; text-align: right; font-size: 0.875rem; font-weight: 750; }
     .bar {
-      flex: 1; height: 12px; border-radius: 999px;
+      height: 10px; border-radius: 999px;
       background: rgba(255,255,255,0.1); overflow: hidden;
       border: 1px solid rgba(255,255,255,0.15);
     }
     .bar > i { display: block; height: 100%; width: 100%; transform-origin: left center; transition: transform 0.15s; }
     #hpFill { background: linear-gradient(90deg, #a3182d, var(--game-vitals)); }
     #mpFill { background: linear-gradient(90deg, #1a5fb4, var(--game-vitals-alt)); }
-    #crystalCount { margin-top: 8px; font-size: 0.85rem; color: var(--game-vitals-alt); }
+    #crystalCount { margin-top: 8px; font-size: 0.75rem; color: #c9d4ef; }
 
     #minimapWrap {
       top: 16px; right: 16px; width: 148px; height: 148px; padding: 8px;
@@ -178,10 +186,10 @@
     }
 
     #hint {
-      bottom: 18px; left: 50%; transform: translateX(-50%);
-      text-align: center; font-size: 0.85rem; color: var(--game-interactive);
-      max-width: min(560px, 92vw); line-height: 1.4;
+      border-inline-start: 3px solid var(--game-objective);
+      font-size: 0.8rem; color: #f7f1e4; line-height: 1.4;
     }
+    .objective-label { display: block; margin-bottom: 3px; color: var(--game-objective); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
     #toast {
       position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
       width: max-content; max-width: calc(100% - 24px);
@@ -219,18 +227,13 @@
       background: rgba(20, 16, 32, 0.75); color: #fff;
       font-weight: 800; font-size: 0.78rem; pointer-events: auto; cursor: pointer;
     }
-    #btnAtk { background: rgba(231, 76, 92, 0.75); }
-    #btnSkill { background: rgba(74, 163, 255, 0.75); }
+    #btnAtk, #btnSkill { color: var(--game-interactive); }
+    .action-btn:focus-visible { outline: 2px solid var(--game-interactive); outline-offset: 3px; }
     #btnEnterArena {
       grid-column: 1 / -1; width: 100%; height: auto; border-radius: 14px;
       background: var(--game-objective); color: var(--ink);
     }
-    .touch-ui #hudInfo {
-      position: absolute; top: 12px; left: 12px; width: min(56%, 260px, calc(100% - 144px));
-      display: grid; gap: 8px;
-    }
-    .touch-ui #vitals, .touch-ui #hint { position: static; min-width: 0; }
-    .touch-ui #hint { transform: none; text-align: left; }
+    .touch-ui #hudInfo { top: 12px; left: 12px; width: min(260px, calc(100% - 130px)); }
     .touch-ui #minimapWrap { top: 12px; right: 12px; width: 94px; height: 94px; }
     .touch-ui #arenaBadge { top: 114px; right: 12px; max-width: 112px; font-size: .75rem; }
     .touch-ui #toast { top: 55%; }
@@ -249,8 +252,8 @@
       border-radius: 20px; padding: 32px 28px; text-align: center; max-width: 420px;
       flex: none; margin: auto 12px;
     }
-    #endScreen h2 { color: var(--gold); font-size: 2rem; margin-bottom: 10px; }
-    #endScreen p { color: #c9d4ef; margin-bottom: 22px; }
+    #endScreen h2 { font-family: var(--font-display); color: var(--gold); font-size: 2rem; margin-bottom: 10px; }
+    #endScreen p { color: #c9d4ef; margin-bottom: 22px; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -336,14 +339,14 @@
     <div id="hudInfo">
       <div id="vitals" class="hud-panel">
         <div class="class-label" id="classLabel">—</div>
-        <div class="bar-row"><label>HP</label><div class="bar"><i id="hpFill"></i></div></div>
-        <div class="bar-row"><label>MP</label><div class="bar"><i id="mpFill"></i></div></div>
+        <div class="bar-row"><span class="vital-label">HP</span><div class="bar" aria-hidden="true"><i id="hpFill"></i></div><span id="hpValue" class="vital-value"></span></div>
+        <div class="bar-row"><span class="vital-label">MP</span><div class="bar" aria-hidden="true"><i id="mpFill"></i></div><span id="mpValue" class="vital-value"></span></div>
         <div id="crystalCount">✦ Cristais: 0</div>
       </div>
-      <div id="hint" class="hud-panel">Explore o mapa. Cristais azuis restauram mana. O portal dourado leva à Arena.</div>
+      <div id="hint" class="hud-panel"><strong class="objective-label">Objetivo</strong><span id="hintText">Explore o mapa. Cristais azuis restauram mana. O portal dourado leva à Arena.</span></div>
     </div>
     <div id="minimapWrap" class="hud-panel">
-      <canvas id="minimap" width="132" height="132"></canvas>
+      <canvas id="minimap" width="132" height="132" aria-label="Minimapa"></canvas>
     </div>
     <div id="arenaBadge" class="hud-panel">⚔ ARENA — Onda <span id="waveNum">1</span></div>
     <div id="toast"></div>
@@ -351,11 +354,11 @@
 
   <!-- Controles touch -->
   <div id="mobileControls">
-    <div id="joyZone" class="joy-zone"><div id="joyKnob"></div></div>
+    <div id="joyZone" class="joy-zone" role="group" aria-label="Joystick de movimento"><div id="joyKnob" aria-hidden="true"></div></div>
     <div id="actionZone" class="action-zone">
       <button id="btnEnterArena" class="action-btn" type="button" hidden>Entrar na Arena</button>
-      <button id="btnSkill" class="action-btn" type="button">SKILL</button>
-      <button id="btnAtk" class="action-btn" type="button">ATK</button>
+      <button id="btnSkill" class="action-btn" type="button">Técnica</button>
+      <button id="btnAtk" class="action-btn" type="button">Ataque</button>
     </div>
   </div>
 
@@ -1000,11 +1003,13 @@
     const classCards = Array.from(document.querySelectorAll('.class-card'));
     const hpFill = document.getElementById('hpFill');
     const mpFill = document.getElementById('mpFill');
+    const hpValue = document.getElementById('hpValue');
+    const mpValue = document.getElementById('mpValue');
     const classLabel = document.getElementById('classLabel');
     const crystalCount = document.getElementById('crystalCount');
     const arenaBadge = document.getElementById('arenaBadge');
     const waveNum = document.getElementById('waveNum');
-    const hintEl = document.getElementById('hint');
+    const hintEl = document.getElementById('hintText');
     const toastEl = document.getElementById('toast');
     const minimap = document.getElementById('minimap');
     const miniCtx = minimap.getContext('2d');
@@ -1124,6 +1129,10 @@
     function updateHUD() {
       hpFill.style.transform = 'scaleX(' + Math.max(0, state.hp / state.maxHp) + ')';
       mpFill.style.transform = 'scaleX(' + Math.max(0, state.mp / state.maxMp) + ')';
+      const hpText = Math.floor(state.hp) + '/' + state.maxHp;
+      const mpText = Math.floor(state.mp) + '/' + state.maxMp;
+      if (hpValue.textContent !== hpText) hpValue.textContent = hpText;
+      if (mpValue.textContent !== mpText) mpValue.textContent = mpText;
       crystalCount.textContent = '✦ Cristais: ' + state.crystalsCollected;
       if (state.arenaActive) {
         arenaBadge.classList.add('show');
