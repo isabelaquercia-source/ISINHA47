@@ -33,7 +33,7 @@
      volta de C6–T3, faixa fina no resto, aponeurose da raiz e orla de tendão nas inserções; luz pintada na cor de
      vértice (medida: o mesmo tom dos romboides na vista ref).
    - setOpacity(a): 1 = opaco; < 1 = translúcido (sem escrever profundidade e sem projetar sombra) para ver o que
-     está embaixo. Marcadores 5, 6, 7 (com normal) sobre a face de fora do lado direito. */
+     está embaixo. Marcadores 5, 6, 7 (com normal) sobre a face de fora do lado ESQUERDO (os 1–4 e a legenda ficam à direita). */
 (() => {
 EV.register('trapezius', ({THREE, EV, quality}) => {
   const T = THREE, {clamp, lerp, smoothstep} = EV;
@@ -170,6 +170,10 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
   }
   const R = Math.max(16, Math.round(40 * q)), C = Math.max(30, Math.round(80 * q)), nc = C + 1, n1 = (R + 1) * nc;
   const U = params(R, 0.02, 0.022, true), W = params(C, 0.012, 0.01, false);
+  /* a coluna mais perto do ínion cai EXATAMENTE nele: a borda de cima da lâmina (linha nucal → ínion → linha média)
+     passa pelo ínion nas duas metades. Antes a primeira coluna no plano mediano já ficava 0,35–0,45 cm abaixo dele, no
+     ligamento nucal, e a borda das duas metades abria uma fenda em V no ínion (a faixa nucal desenhava a fenda). */
+  { let jm = 1, dm = 9; for (let j = 1; j < C; j++){ const d = Math.abs(W.t[j] - vInion); if (d < dm){ dm = d; jm = j; } } W.t[jm] = vInion; }
   const parteV = v => v < vSM ? 1 : v < vMI ? 2 : 3;
   let jSM = 0, jMI = 0; { let d1 = 9, d2 = 9; for (let j = 0; j <= C; j++){ if (Math.abs(W.t[j] - vSM) < d1){ d1 = Math.abs(W.t[j] - vSM); jSM = j; } if (Math.abs(W.t[j] - vMI) < d2){ d2 = Math.abs(W.t[j] - vMI); jMI = j; } } }
   let jOrig0 = 0; for (let j = 0; j <= C; j++) if (W.t[j] < vInion) jOrig0 = j + 1;   // daqui em diante a origem está no plano mediano
@@ -727,6 +731,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
   for (let m = 0; m < n1; m++){ const x = P0[m * 3], dz = P0[m * 3 + 2] - ZK; TH0[m] = Math.atan2(x, dz); RR0[m] = Math.sqrt(x * x + dz * dz); SA[m] = Math.sin(TH0[m]); CA[m] = Math.cos(TH0[m]); }
   for (let j = 0; j <= C; j++) RJ[j] = Math.sqrt(IJ[j].x * IJ[j].x + (IJ[j].z - ZK) * (IJ[j].z - ZK));
   let primeira = true;
+  let aposPos = null;                                                  // faixas das divisas: refeitas depois de cada atualiza
   const atualiza = st => {
     matEsc(st, MS); matClav(st, MC); DS.multiplyMatrices(MS, MS0i); DCm.multiplyMatrices(MC, MC0i);
     /* deslocamento da inserção de cada coluna, em coordenadas cilíndricas em volta de um eixo vertical do tronco
@@ -826,6 +831,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     for (let j = jOrig0; j <= C; j++){ nor[j * 3] = 0; nor[(n1 + j) * 3] = 0; }      // emenda no plano mediano
     for (let t = 0; t < nor.length; t += 3){ const il = 1 / (Math.sqrt(nor[t] * nor[t] + nor[t + 1] * nor[t + 1] + nor[t + 2] * nor[t + 2]) || 1); nor[t] *= il; nor[t + 1] *= il; nor[t + 2] *= il; }
     g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+    if (aposPos) aposPos();
   };
   atualiza(EV.REST);
 
@@ -839,63 +845,100 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
 
   /* contorno colorido (translúcido + Cor). Com a lâmina translúcida, a tinta azul dela por cima de um músculo vermelho
      dava roxo (que não está na legenda). Então, translúcida E com a Cor ligada, a lâmina vira um véu claro neutro e a
-     cor de cada parte vai para uma faixa OPACA de ~0,5 cm na borda dela: inserção, bordas livres, a linha nucal e as
-     divisas entre as partes (a linha média, que é tendão, fica sem faixa). Parte abaixo do limiar da tinta: sem faixa.
-     A faixa é um índice a mais sobre a face de fora (mesmos vértices: acompanha a lâmina) e só desenha nesse modo. */
-  const BW = 0.5, NEUTRO = [0.36, 0.35, 0.33], bandaAtiva = [false, false, false];
+     cor de cada parte vai para uma faixa de ~0,5 cm na borda dela: inserção, bordas livres, a linha nucal e as
+     divisas entre as partes (a linha média, que é tendão, fica sem faixa; as divisas também param DT cm antes dela, na
+     origem tendínea, para não virarem uma linha contínua atravessando o pescoço). A faixa é da cor da parte e a
+     opacidade dela segue a quantidade da tinta (k da tintFor; transparente com k = 0: sem linha cinza fora da legenda).
+     A da inserção é um índice a mais sobre a face de fora (mesmos vértices); as outras são tiras (tira(), abaixo) com
+     vértices próprios refeitos a cada atualiza. Todas acompanham a lâmina e só desenham nesse modo. */
+  const BW = 0.5, DT = 1.5, NEUTRO = [0.36, 0.35, 0.33], bandaAtiva = [false, false, false];
   /* distância na superfície média, só a parte no plano tangente de um vértice de referência mais para dentro (a borda
      arredondada desce para trás e, vista de frente, quase não tem largura) */
   const dd = (a, b, r) => { const x = B[a * 3] - B[b * 3], y = B[a * 3 + 1] - B[b * 3 + 1], z = B[a * 3 + 2] - B[b * 3 + 2], q = r * 3, h = x * N[q] + y * N[q + 1] + z * N[q + 2];
     return Math.hypot(x - h * N[q], y - h * N[q + 1], z - h * N[q + 2]); };
   const bandas = [[0, jSM], [jSM, jMI], [jMI, C]].map(([ja, jb]) => {
-    /* largura de cada lado. Borda livre: medida NA PERPENDICULAR à fibra da borda (na parte inferior as colunas perto
-       dela andam quase ao longo da fibra: contar colunas dava uma faixa de 1 px), por fileira, com o máximo das vizinhas.
-       Divisa entre partes: colunas largas, uma conta fixa medida no meio da fibra (por fileira ficaria em dentes).
-       Ao longo da fibra, por coluna, as fileiras da ponta até ~BW (as fileiras da ponta são finas: degrau pequeno). */
-    const nLado = (jl, dir) => {
-      const n = new Int32Array(R + 1);
-      if (jl !== 0 && jl !== C){                                       // divisa entre partes: colunas largas, conta fixa (medida no meio)
-        const im = R >> 1, r = fo(im, jl + dir * 6); let d = 0, k = 0, j = jl;
-        while (k < 8 && d < BW && (dir > 0 ? j < jb : j > ja)){ d += dd(fo(im, j), fo(im, j + dir), r); k++; j += dir; }
-        return n.fill(k);
-      }
-      for (let i = 0; i <= R; i++){
-        const a0 = fo(Math.max(0, i - 1), jl) * 3, a1 = fo(Math.min(R, i + 1), jl) * 3, q0 = fo(i, jl) * 3, rn = fo(i, jl + dir * 6) * 3;
-        let tx = B[a1] - B[a0], ty = B[a1 + 1] - B[a0 + 1], tz = B[a1 + 2] - B[a0 + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-        let j = jl, k = 0;
-        while (k < 12 && (dir > 0 ? j < jb : j > ja)){
-          j += dir; k++;
-          const q = fo(i, j) * 3; let x = B[q] - B[q0], y = B[q + 1] - B[q0 + 1], z = B[q + 2] - B[q0 + 2];
-          const ht = x * tx + y * ty + z * tz; x -= ht * tx; y -= ht * ty; z -= ht * tz;
-          const hn = x * N[rn] + y * N[rn + 1] + z * N[rn + 2]; x -= hn * N[rn]; y -= hn * N[rn + 1]; z -= hn * N[rn + 2];
-          if (Math.hypot(x, y, z) >= BW) break;
-        }
-        n[i] = k;
-      }
-      const m = new Int32Array(R + 1); for (let i = 0; i <= R; i++) m[i] = Math.max(n[i], n[Math.max(0, i - 1)], n[Math.min(R, i + 1)]);
-      return m;
-    };
-    const nA = nLado(ja, 1), nB = nLado(jb, -1), idx = [];
+    /* por índice, só a faixa da inserção: por coluna, as fileiras da ponta até ~BW (as fileiras da ponta são finas:
+       degrau pequeno). As bordas livres, a linha nucal e as divisas são tiras (tirasDe, abaixo). */
+    const idx = [];
     for (let j = ja; j < jb; j++){
-      const rI = fo(R - 6, j), rO = fo(6, j);
+      const rI = fo(R - 6, j);
       let iI = R, d = 0; while (iI > 1 && d < BW){ d += dd(fo(iI, j), fo(iI - 1, j), rI) * 0.5 + dd(fo(iI, j + 1), fo(iI - 1, j + 1), rI) * 0.5; iI--; }
-      let iO = 0; d = 0; if (j < jOrig0) while (iO < R - 1 && d < BW){ d += dd(fo(iO, j), fo(iO + 1, j), rO); iO++; }
-      for (let i = 0; i < R; i++){
-        const lado = j < ja + Math.max(nA[i], nA[i + 1]) || j >= jb - Math.max(nB[i], nB[i + 1]);
-        if (!(lado || i >= iI || i < iO)) continue;
-        idx.push(fo(i, j), fo(i + 1, j + 1), fo(i + 1, j), fo(i, j), fo(i, j + 1), fo(i + 1, j + 1));   // o lado de fora, como em indice()
-      }
+      for (let i = iI; i < R; i++) idx.push(fo(i, j), fo(i + 1, j + 1), fo(i + 1, j), fo(i, j), fo(i, j + 1), fo(i + 1, j + 1));   // o lado de fora, como em indice()
     }
     const gb = new T.BufferGeometry(); gb.setAttribute('position', g.attributes.position); gb.setAttribute('normal', g.attributes.normal);
     gb.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1)); gb.boundingSphere = new T.Sphere(V3(7, 40, 2), 32);
     return gb;
   });
-  const matBanda = bandas.map(() => new T.MeshBasicMaterial({color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4}));
+  /* tiras: a faixa ao longo de uma borda, da borda até w cm para dentro, medidos na perpendicular à borda (sem a
+     componente ao longo dela nem a da normal) na lâmina de repouso, com a borda de dentro INTERPOLADA ao longo da linha
+     da grade que entra (contar fileiras ou colunas inteiras dava dentes e degraus: a linha nucal tem fileiras de 1–3 cm,
+     as colunas perto das divisas 0,3–0,55 cm). Os vértices seguem a lâmina (refeitos em atualiza).
+     borda(t): vértice da borda; dentro(t, s): o s-ésimo vértice para dentro; larg(t): largura (0 = sem faixa);
+     ref(t): vértice com a normal de referência; inv: inverte a volta dos triângulos (face de fora). */
+  const tira = (nT, borda, dentro, sMax, larg, ref, inv, fonte, tri) => {
+    let prev = -1;
+    for (let t = 0; t < nT; t++){
+      const w = larg(t); if (w <= 0.01){ prev = -1; continue; }
+      const a0 = borda(Math.max(0, t - 1)) * 3, a1 = borda(Math.min(nT - 1, t + 1)) * 3, q0 = borda(t) * 3, rn = ref(t) * 3;
+      let tx = B[a1] - B[a0], ty = B[a1 + 1] - B[a0 + 1], tz = B[a1 + 2] - B[a0 + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      let ant = borda(t), d0 = 0, e = null;
+      for (let s = 1; s <= sMax; s++){
+        const vq = dentro(t, s), q = vq * 3; let x = B[q] - B[q0], y = B[q + 1] - B[q0 + 1], z = B[q + 2] - B[q0 + 2];
+        const ht = x * tx + y * ty + z * tz; x -= ht * tx; y -= ht * ty; z -= ht * tz;
+        const hn = x * N[rn] + y * N[rn + 1] + z * N[rn + 2]; x -= hn * N[rn]; y -= hn * N[rn + 1]; z -= hn * N[rn + 2];
+        const d1 = Math.hypot(x, y, z);
+        if (d1 >= w){ e = [ant, vq, (w - d0) / Math.max(1e-6, d1 - d0)]; break; }
+        d0 = d1; ant = vq;
+      }
+      if (!e) e = [ant, ant, 0];                                       // a parte inteira é mais estreita que w
+      const v = fonte.length; fonte.push([borda(t), e[0], e[1], e[2]]);
+      if (prev >= 0){                                                  // quadrilátero (t − 1, t), voltado para fora
+        const A0 = prev * 2, E0 = prev * 2 + 1, A1 = v * 2, E1 = v * 2 + 1;
+        if (!inv) tri.push(A0, E1, A1, A0, E0, E1); else tri.push(E0, A1, E1, E0, A0, A1);
+      }
+      prev = v;
+    }
+  };
+  /* por parte: as bordas livres (j = 0 da superior, j = C da inferior) e as divisas (uma tira de cada lado, cada uma da
+     cor da sua parte), da origem até onde começa a faixa da inserção; a linha nucal (fileira 0, colunas 0..jOrig0) na
+     superior. As divisas começam DT cm depois da origem (a origem tendínea junto da linha média), abrindo em 0,6 cm. */
+  const tirasDe = [[[0, 1], [jSM, -1]], [[jSM, 1], [jMI, -1]], [[jMI, 1], [C, -1]]].map((lista, k) => {
+    const fonte = [], tri = [];                                        // fonte: [vértice da borda, vértice antes, vértice depois, fração]
+    for (const [jl, dir] of lista){
+      const jf = k === 0 ? (dir > 0 ? jSM : 0) : k === 1 ? (dir > 0 ? jMI : jSM) : (dir > 0 ? C : jMI);   // a outra borda da parte
+      const livre = jl === 0 || jl === C;
+      let iI = R, d = 0; while (iI > 1 && d < BW){ d += dd(fo(iI, jl), fo(iI - 1, jl), fo(R - 6, jl)); iI--; }
+      const ao = new Float32Array(iI + 1); for (let i = 1; i <= iI; i++) ao[i] = ao[i - 1] + dd(fo(i, jl), fo(i - 1, jl), fo(i, jl));
+      tira(iI + 1, i => fo(i, jl), (i, s) => fo(i, jl + dir * s), Math.abs(jf - jl), i => livre ? BW : BW * smoothstep(DT, DT + 0.6, ao[i]),
+        i => fo(i, jl + dir * 4), dir < 0, fonte, tri);
+    }
+    if (k === 0 && jOrig0 > 0)                                         // linha nucal: ao longo da fibra, da fileira 0 para dentro
+      tira(jOrig0 + 1, j => fo(0, j), (j, s) => fo(s, j), R >> 1, () => BW, j => fo(4, j), true, fonte, tri);
+    const gt = new T.BufferGeometry(), pa = new Float32Array(fonte.length * 6);
+    gt.setAttribute('position', new T.BufferAttribute(pa, 3)); gt.setIndex(new T.BufferAttribute(new Uint16Array(tri), 1));
+    gt.boundingSphere = new T.Sphere(V3(7, 40, 2), 32);
+    return {gt, pa, fonte};
+  });
+  const refazTiras = () => {
+    for (const {gt, pa, fonte} of tirasDe){
+      for (let t = 0; t < fonte.length; t++){
+        const [a, b, c, f] = fonte[t], qa = a * 3, qb = b * 3, qc = c * 3, o = t * 6;
+        pa[o] = pos[qa]; pa[o + 1] = pos[qa + 1]; pa[o + 2] = pos[qa + 2];
+        pa[o + 3] = pos[qb] + (pos[qc] - pos[qb]) * f; pa[o + 4] = pos[qb + 1] + (pos[qc + 1] - pos[qb + 1]) * f; pa[o + 5] = pos[qb + 2] + (pos[qc + 2] - pos[qb + 2]) * f;
+      }
+      gt.attributes.position.needsUpdate = true;
+    }
+  };
+  refazTiras(); aposPos = refazTiras;
+  const matBanda = bandas.map(() => new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4}));
   for (const side of [1, -1]) bandas.forEach((gb, k) => {
-    const m = new T.Mesh(gb, matBanda[k]), irmao = malhas[(side > 0 ? 0 : 3) + k]; m.castShadow = m.receiveShadow = false; m.userData.contorno = k + 1;
-    m.onBeforeRender = () => { sincTinta(); gb.drawRange.count = bandaAtiva[k] && irmao.visible ? Infinity : 0; };
-    if (side < 0){ m.scale.x = -1; m.updateMatrix(); }
-    group.add(m);
+    for (const gx of [gb, tirasDe[k].gt]){
+      const m = new T.Mesh(gx, matBanda[k]), irmao = malhas[(side > 0 ? 0 : 3) + k]; m.castShadow = m.receiveShadow = false; m.userData.contorno = k + 1;
+      if (gx !== gb) m.userData.tira = true;
+      m.onBeforeRender = () => { sincTinta(); gx.drawRange.count = bandaAtiva[k] && irmao.visible ? Infinity : 0; };
+      if (side < 0){ m.scale.x = -1; m.updateMatrix(); }
+      group.add(m);
+    }
   });
 
   /* ---------------------------------------------------------------- strain (fibras fixas, cordas) */
@@ -934,30 +977,37 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
         const c = tf(agora[k + 1]);
         if (!veu){ v.set(c[0], c[1], c[2], c[3]); return; }
         v.set(NEUTRO[0], NEUTRO[1], NEUTRO[2], 1);
-        if (c[3] > 0.02){ bandaAtiva[k] = true; matBanda[k].color.setRGB(lerp(NEUTRO[0], c[0], c[3]), lerp(NEUTRO[1], c[1], c[3]), lerp(NEUTRO[2], c[2], c[3])); }
+        const a = clamp(c[3] / 0.97, 0, 1);                            // 0,97 = a quantidade cheia da tintFor
+        if (a > 0.004){ bandaAtiva[k] = true; matBanda[k].color.setRGB(c[0], c[1], c[2]); matBanda[k].opacity = a; }
       }
     });
   }
 
-  /* ---------------------------------------------------------------- marcadores (sobre a face de fora, lado direito) */
+  /* ---------------------------------------------------------------- marcadores (sobre a face de fora, lado esquerdo) */
   /* Cada número fica num ponto FIXO da lâmina, dado nos parâmetros dela (u ao longo da fibra, da origem à inserção;
-     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade. Escolhidos pela distância na tela
-     (prancha do celular, disco de 19 px em 358) aos números 1–4 e entre si, em repouso, nos atalhos, na respiração
-     alta, em elev 0,6 e 1 e no extremo (1,1,1,1), nas vistas ref e de trás (out/trapezius-r5/t_marcas.js):
-     5 alto no pescoço (ventre descendente; o elevador, 1, ocupa a rampa pescoço-ombro); 6 nas fibras médias junto
-     do acrômio, sobre a fossa supraespinal; 7 na parte inferior, na altura de T8, longe do 3. */
-  const MARCA = [null, [0.245, 0.091], [0.905, 0.382], [0.36, 0.805]];
+     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade — e na metade ESQUERDA (a malha
+     espelhada em X: mesma tinta, mesmo movimento). Os números 1–4 (elevador, romboides, serrátil) e a legenda do canto
+     ficam todos do lado direito; na metade direita não há lugar para o 6 (rodada 6, out/trapezius-r6/PROGRESSO.md):
+     a 390 e a 360, De trás, as fibras médias com u ≳ 0,36 caem sob a legenda e as mais mediais ficam a menos de
+     1,25 disco do 1, 2 e 3; na vista lateral direita o 6 junto do acrômio caía sobre o 1. Escolhidos pela distância na
+     tela aos números 1–4 e entre si (página real a 390, 360, 844×390, 1280 e 1440, vistas ref e De trás, atalhos e
+     picos da alta: ≥ 1,25 disco, fora da legenda e dos botões; prancha 876 em q1 e q0,6, vistas ref, De trás, lados,
+     de cima e 3/4 do outro lado, 14 estados com rot 0,9–1 e os extremos: ≥ 60,4 px), visíveis em todos os estados nas
+     vistas ref e De trás: 5 no ventre descendente, alto no pescoço; 6 nas fibras médias de baixo, entre T2–T4 e a
+     espinha da escápula, a 3/4 do caminho (mais medial ele fica de costas para a vista ref quando a escápula sobe ou
+     recua); 7 na parte inferior, na altura de T8–T9. */
+  const MARCA = [null, [0.20, 0.12, -1], [0.78, 0.49, -1], [0.28, 0.85, -1]];
   const celula = (t, A) => { let k = 0; while (k < A.length - 2 && A[k + 1] <= t) k++; return [k, clamp((t - A[k]) / Math.max(1e-9, A[k + 1] - A[k]), 0, 1)]; };
   const CEL = MARCA.map(mk => mk && [celula(mk[0], U.t), celula(mk[1], W.t)]);
   /* ponto e normal da face de fora: com a malha no estado pedido (o app chama update antes de pôr os números), lidos
      dela (bilinear); senão, uma aproximação (fração TC do deslocamento da inserção + movimento rígido perto dela) */
   const pontoMarca = (n, st, normal) => {
     const [[i, fi], [j, fj]] = CEL[n], ws = [(1 - fi) * (1 - fj), fi * (1 - fj), (1 - fi) * fj, fi * fj], ms4 = [i * nc + j, (i + 1) * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1];
-    const p = V3(), nn = V3();
+    const p = V3(), nn = V3(), lado = r => { if (MARCA[n][2] < 0) r.x = -r.x; return r; };   // metade esquerda: espelho em X
     if ((st.elev || 0) === ue && (st.retr || 0) === ur && (st.rot || 0) === uo && (st.breath || 0) === ub){
       for (let k = 0; k < 4; k++){ const q = ms4[k] * 3, w = ws[k]; p.x += pos[q] * w; p.y += pos[q + 1] * w; p.z += pos[q + 2] * w; nn.x += nor[q] * w; nn.y += nor[q + 1] * w; nn.z += nor[q + 2] * w; }
       nn.normalize();
-      return normal ? nn : p.addScaledVector(nn, 0.25);
+      return lado(normal ? nn : p.addScaledVector(nn, 0.25));
     }
     const ms = matEsc(st, new T.Matrix4()), mc = matClav(st, new T.Matrix4()), ds = new T.Matrix4().multiplyMatrices(ms, MS0i);
     const pt = (ii, jj) => {
@@ -974,7 +1024,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
       e += ESPV[clamp(ii, 0, R) * nc + clamp(jj, 0, C)] * w;
     }
     nn.normalize();
-    return normal ? nn : p.addScaledVector(nn, 0.25 + e * 0.3);
+    return lado(normal ? nn : p.addScaledVector(nn, 0.25 + e * 0.3));
   };
   const LABEL = [null, 'Trapézio superior', 'Trapézio médio', 'Trapézio inferior'];
   const markers = [1, 2, 3].map(n => ({n: n + 4, label: LABEL[n], pos: st => pontoMarca(n, st, false), normal: st => pontoMarca(n, st, true)}));
