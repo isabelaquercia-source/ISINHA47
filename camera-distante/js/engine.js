@@ -67,8 +67,8 @@
   );
 
   const palette = getComputedStyle(document.documentElement);
-  const objective = palette.getPropertyValue("--game-objective").trim();
-  const danger = palette.getPropertyValue("--game-danger").trim();
+  const objective = palette.getPropertyValue("--game-objective").trim() || "#ffd78e";
+  const danger = palette.getPropertyValue("--game-danger").trim() || "#ff8993";
   const noteColor = (event, chord) =>
     event.status === "perfect" ? "#16734f" : event.status === "missed" ? danger : chord?.color || "#888";
 

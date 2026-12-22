@@ -13,4 +13,4 @@ Auralis keeps lavender atmosphere and gold navigation. Crônicas da Arena uses t
 
 For the fantasy games, follow [NPR Atelier's cel bands and view-angle rim](npr-atelier/scene.mjs): three diffuse-light bands, soft ambient fill, and a restrained cool edge against warm key light. Keep additive/path markers outside the toon ramp. Each game owns its Three.js material setup so Auralis can use r180 and Crônicas can keep r149.
 
-Serve from the repository root so the games can load the shared stylesheet.
+Serve Auralis from the repository root so it can load the shared stylesheet. Câmera Distante and Queen Jogo keep local defaults so their documented standalone servers work without the stylesheet.
