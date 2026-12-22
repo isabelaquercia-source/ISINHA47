@@ -323,7 +323,7 @@ function revealSearchTarget(target) {
     }
   }
   if(node){
-    node.classList.add('search-match');node.setAttribute('tabindex','-1');
+    node.classList.add('search-match');if(node.tabIndex<0)node.setAttribute('tabindex','-1');
     node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});node.focus({preventScroll:true});
   }
 }
