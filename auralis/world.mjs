@@ -8,11 +8,27 @@ const geos = {
   flare:new T.SphereGeometry(.5,9,7),
 };
 const materials = new Map();
+const toonRamp = new T.DataTexture(new Uint8Array([
+  26,26,26,255, 26,26,26,255, 139,139,139,255, 255,255,255,255,
+]),4,1);
+toonRamp.needsUpdate=true;
+
+class PainterlyMaterial extends T.MeshToonMaterial {
+  constructor(color) { super({color,gradientMap:toonRamp}); }
+  onBeforeCompile(shader) {
+    shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`
+      #include <emissivemap_fragment>
+      float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
+      totalEmissiveRadiance += vec3(0.20, 0.13, 0.33) * rim * (0.14 + 0.46 * diffuseColor.rgb);
+    `);
+  }
+}
+
 export function material(color, glow = false) {
   const key = color + "/" + glow;
   if (!materials.has(key)) materials.set(key,glow
     ? new T.MeshBasicMaterial({color,side:T.DoubleSide})
-    : new T.MeshStandardMaterial({color,roughness:.9}));
+    : new PainterlyMaterial(color));
   return materials.get(key);
 }
 export function mesh(parent, kind, color, x,y,z, sx,sy,sz, glow=false) {
@@ -78,7 +94,7 @@ export function figure(parent, cls, x,z) {
   return {g,rig,legs,arms};
 }
 
-export function makeWorld(scene) {
+export function makeWorld(scene, objectiveColor) {
   seed=2767;
   const terrain = group(scene,0,0,0), walls=[], pins=[], solids=[], roofs=[];
   const block=(x,z,w,d,h,color=stone) => {
@@ -92,11 +108,9 @@ export function makeWorld(scene) {
     const gem=mesh(terrain,"crystal",gold,x,y+.05,z+.05,.44,.61,.08,true); gem.rotation.z=.15;
   };
   mesh(terrain,"box",grass,0,-.27,36,540,.49,540);
-  scene.add(new T.HemisphereLight(0xffdef4,0x584d7e,2.35));
-  const sun = new T.DirectionalLight(0xffddad,2.35);
+  scene.add(new T.HemisphereLight(0xe6d8fa,0x75658f,1.75));
+  const sun = new T.DirectionalLight(0xffe0ba,2.05);
   sun.position.set(-30,48,24); scene.add(sun);
-  const rim = new T.DirectionalLight(0x9caaff,1.05);
-  rim.position.set(16,10,-23); scene.add(rim);
   mesh(terrain,"flare",0xffdfb8,-37,26,-79,10,10,10,true);
   const tower=(x,z,h)=>{
     mesh(terrain,"pillar",stone,x,h/2,z,6.4,h,6.4);
@@ -246,7 +260,7 @@ export function makeWorld(scene) {
   for(const [i,npc] of locations.entries()){
     const a=figure(terrain,{id:i===0?"mago":i===1?"cavaleiro":"npc",accent:[0xc19ae4,0x9baecf,0xc99982,0xba9882,0x91c7cc][i]},npc.x,npc.z);
     a.g.rotation.y=i<2?0:Math.PI;
-    const pin=mesh(terrain,"crystal",0xffd78e,npc.x,3.11,npc.z,.36,.68,.36,true);
+    const pin=mesh(terrain,"crystal",objectiveColor,npc.x,3.11,npc.z,.36,.68,.36,true);
     pins.push(pin);
     if(npc.id==="treino"){trainer=a;trainerPin=pin;}
   }

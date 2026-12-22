@@ -321,6 +321,20 @@ body {
 }
 
 /* GAME */
+.jogo {
+  --game-vitals: var(--teal);
+  --game-danger: #a73f37;
+  --game-objective: var(--lime);
+  --game-interactive: var(--teal);
+}
+.jogo #play { background: var(--game-interactive); }
+.jogo #play:focus-visible, .jogo .target:focus-visible {
+  outline: 2px solid var(--game-interactive);
+  outline-offset: 3px;
+}
+.jogo .target:focus-visible { outline-color: var(--game-objective); }
+.game-time b { color: var(--game-vitals); }
+.game-time.urgent b { color: var(--game-danger); }
 .arena {
   position: relative;
   height: 280px;
@@ -334,14 +348,13 @@ body {
   position: absolute;
   width: 52px; height: 52px; border-radius: 50%;
   border: none; cursor: pointer;
-  background: radial-gradient(circle at 30% 30%, #f7ffe0, var(--lime) 45%, #7aa628);
-  box-shadow: 0 0 0 0 rgba(198,226,110,0.45);
+  background: radial-gradient(circle at 30% 30%, #f7ffe0, var(--game-objective) 45%, #7aa628);
   animation: pop 900ms ease-out infinite;
   transition: left 90ms ease-out, top 90ms ease-out;
 }
 @keyframes pop {
-  0% { box-shadow: 0 0 0 0 rgba(198,226,110,0.4); }
-  100% { box-shadow: 0 0 0 18px rgba(198,226,110,0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--game-objective) 40%, transparent); }
+  100% { box-shadow: 0 0 0 18px transparent; }
 }
 .hud {
   display: grid;
