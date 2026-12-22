@@ -1,6 +1,6 @@
 import * as T from "./vendor/three.module.min.js";
 import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMagic,attackDamage,strike,inTrialCourt,joystickVector,healingWard,startingCoins,shops,shopAction,furyBonus,extendWard,magicTraining,trapHint} from "./core.mjs";
-import {makeWorld,figure,mesh} from "./world.mjs";
+import {makeWorld,figure,mesh,QUALITY_TIERS} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
 const objectiveColor=getComputedStyle(document.documentElement).getPropertyValue("--game-objective").trim();
@@ -45,13 +45,24 @@ function save(){
 }
 
 const scene=new T.Scene();
-scene.background=new T.Color(0xa596b6);
-scene.fog=new T.FogExp2(0xa596b6,.014);
+scene.background=new T.Color(0x9b8bb4);
+scene.fog=new T.FogExp2(0x9b8bb4,.0135);
 const camera=new T.PerspectiveCamera(57,1,.15,200);
 let renderer;
 let softwareRenderer=false;
+const qualityKey="auralis.quality.v1";
+const isMobileTier=()=>matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth,window.innerHeight)<=500;
+let qualityTier=(()=>{
+  try {
+    const stored=localStorage.getItem(qualityKey);
+    if(stored && QUALITY_TIERS[stored]) return stored;
+  } catch {}
+  return isMobileTier()?"low":"high";
+})();
 try {
-  renderer=new T.WebGLRenderer({canvas,powerPreference:"high-performance"});
+  renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
   const gl=renderer.getContext(), info=gl.getExtension("WEBGL_debug_renderer_info");
   softwareRenderer=!!info && /swiftshader|llvmpipe|softpipe|software renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
 } catch {
@@ -60,9 +71,9 @@ try {
   message.textContent="O modo 3D precisa de WebGL 2. Ative a aceleração gráfica ou tente outro navegador.";
   $("start").replaceWith(message);
 }
-if (renderer) run();
 
-const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene,objectiveColor) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks,sun}=renderer ? makeWorld(scene,objectiveColor) : {};
+if (renderer) run();
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
@@ -74,8 +85,33 @@ let effects=[],enemies=[],ally=null,trial=null,drag=null,padId=null;
 const keys=new Set(), pad={x:0,y:0}, padEl=$("pad");
 const action={KeyE:interact,KeyF:attack,KeyQ:cast,KeyT:layTrap,KeyR:ultimate};
 
+function applyQuality(tier, persist=false){
+  const preset=QUALITY_TIERS[tier] || QUALITY_TIERS.high;
+  qualityTier=preset.id;
+  document.documentElement.dataset.quality=qualityTier;
+  if(renderer){
+    const maxDpr=softwareRenderer?Math.min(preset.maxDpr,1):preset.maxDpr;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,maxDpr));
+    if(sun){
+      sun.shadow.mapSize.set(preset.shadowSize,preset.shadowSize);
+      if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      sun.shadow.needsUpdate=true;
+    }
+    renderer.shadowMap.needsUpdate=true;
+  }
+  const btn=$("quality");
+  if(btn){
+    btn.textContent="Gráficos: "+preset.label;
+    btn.setAttribute("aria-label","Qualidade gráfica: "+preset.label+". Clique para alternar.");
+    btn.setAttribute("aria-pressed",String(qualityTier==="low"));
+  }
+  if(persist){
+    try { localStorage.setItem(qualityKey,qualityTier); } catch {}
+  }
+}
 function run(){
-  renderer.setPixelRatio(softwareRenderer?Math.min(devicePixelRatio,.75):Math.min(devicePixelRatio,1.35));
+  applyQuality(qualityTier);
+  $("quality")?.addEventListener("click",()=>applyQuality(qualityTier==="high"?"low":"high",true));
   window.addEventListener("resize",resize); resize();
   renderer.setAnimationLoop(frame);
 }
@@ -720,6 +756,11 @@ function frame(ms){
       } else if(e.obj.visible) e.tick((now-e.start)/(e.end-e.start));
     }
     cameraFollow(Math.min(1,dt*12));
+    if(sun){
+      const sx=Math.round(here().x/2)*2, sz=Math.round(here().z/2)*2;
+      sun.position.set(sx-34,44,sz+18);
+      sun.target.position.set(sx,0,sz);
+    }
     updateDamageNumbers();
     if(now-lastHud>=.07){lastHud=now;updateHud();}
     if(now-lastSave>=1.5){lastSave=now;save();}

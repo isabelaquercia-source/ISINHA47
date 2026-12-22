@@ -173,8 +173,15 @@
       top: 16px; right: 16px; width: 148px; height: 148px; padding: 8px;
     }
     #minimap { width: 100%; height: 100%; border-radius: 10px; background: #142033; display: block; }
+    #qualityBtn {
+      top: 172px; right: 16px; padding: 6px 11px; min-height: 36px;
+      pointer-events: auto; cursor: pointer; font: 700 0.72rem/1 var(--font-ui);
+      color: #d9e7ff; border-radius: 10px;
+    }
+    #qualityBtn:hover { border-color: var(--game-interactive); color: #fff; }
+    #qualityBtn:focus-visible { outline: 2px solid var(--game-interactive); outline-offset: 2px; }
     #arenaBadge {
-      top: 176px; right: 16px; display: none;
+      top: 218px; right: 16px; display: none;
       color: #fff; background: linear-gradient(135deg, #a93448, #742336);
       border: none; font-weight: 800; letter-spacing: 0.08em;
       animation: pulseArena 1.2s ease-in-out infinite;
@@ -235,7 +242,8 @@
     }
     .touch-ui #hudInfo { top: 12px; left: 12px; width: min(260px, calc(100% - 130px)); }
     .touch-ui #minimapWrap { top: 12px; right: 12px; width: 94px; height: 94px; }
-    .touch-ui #arenaBadge { top: 114px; right: 12px; max-width: 112px; font-size: .75rem; }
+    .touch-ui #qualityBtn { top: 112px; right: 12px; min-height: 38px; padding: 6px 8px; font-size: 0.68rem; }
+    .touch-ui #arenaBadge { top: 158px; right: 12px; max-width: 112px; font-size: .75rem; }
     .touch-ui #toast { top: 55%; }
 
     @media (max-height: 500px) and (orientation: landscape) {
@@ -348,6 +356,7 @@
     <div id="minimapWrap" class="hud-panel">
       <canvas id="minimap" width="132" height="132" aria-label="Minimapa"></canvas>
     </div>
+    <button id="qualityBtn" class="hud-panel" type="button" title="Alternar qualidade gráfica" aria-label="Qualidade gráfica">Gráficos: Alta</button>
     <div id="arenaBadge" class="hud-panel">⚔ ARENA — Onda <span id="waveNum">1</span></div>
     <div id="toast"></div>
   </div>
@@ -474,9 +483,21 @@
     // ---------- Three.js setup ----------
     const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     document.documentElement.classList.toggle('touch-ui', isTouch);
+    const QUALITY_TIERS = {
+      high: { id: 'high', label: 'Alta', maxDpr: 1.5, shadowSize: 2048 },
+      low: { id: 'low', label: 'Leve', maxDpr: 1.25, shadowSize: 512 },
+    };
+    const QUALITY_KEY = 'cronicas.quality.v1';
+    let qualityTier = (function () {
+      try {
+        const stored = localStorage.getItem(QUALITY_KEY);
+        if (stored && QUALITY_TIERS[stored]) return stored;
+      } catch (e) {}
+      return (isTouch || Math.min(window.innerWidth, window.innerHeight) <= 500) ? 'low' : 'high';
+    })();
+
     const canvas = document.getElementById('game');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -484,26 +505,59 @@
     else renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87b7ef);
-    scene.fog = new THREE.FogExp2(0x9ec6ef, 0.010);
+    scene.background = new THREE.Color(0x88bef0);
+    scene.fog = new THREE.FogExp2(0x9ecdf2, 0.0095);
 
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 260);
     camera.position.set(0, 8, 14);
 
-    // Luz natural — sol quente e ambiente frio
-    const hemi = new THREE.HemisphereLight(0xcbdfff, 0x71647f, 0.48);
+    // Luz natural diurna — chave solar quente, preenchimento celeste e rebote do prado
+    const hemi = new THREE.HemisphereLight(0xd6ecff, 0x5c7352, 0.58);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffe6c3, 0.78);
-    sun.position.set(40, 60, 20);
+    const sun = new THREE.DirectionalLight(0xfff0d4, 0.96);
+    sun.position.set(42, 64, 24);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.045;
     sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 160;
+    sun.shadow.camera.far = 165;
     sun.shadow.camera.left = -70;
     sun.shadow.camera.right = 70;
     sun.shadow.camera.top = 70;
     sun.shadow.camera.bottom = -70;
     scene.add(sun);
+    const skyFill = new THREE.DirectionalLight(0x8ac2ff, 0.24);
+    skyFill.position.set(-36, 26, -28);
+    scene.add(skyFill);
+
+    const qualityBtn = document.getElementById('qualityBtn');
+    function applyQuality(tier, persist) {
+      const preset = QUALITY_TIERS[tier] || QUALITY_TIERS.high;
+      qualityTier = preset.id;
+      document.documentElement.dataset.quality = qualityTier;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.maxDpr));
+      sun.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
+      if (sun.shadow.map) {
+        sun.shadow.map.dispose();
+        sun.shadow.map = null;
+      }
+      sun.shadow.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = true;
+      if (qualityBtn) {
+        qualityBtn.textContent = 'Gráficos: ' + preset.label;
+        qualityBtn.setAttribute('aria-label', 'Qualidade gráfica: ' + preset.label + '. Clique para alternar.');
+        qualityBtn.setAttribute('aria-pressed', String(qualityTier === 'low'));
+      }
+      if (persist) {
+        try { localStorage.setItem(QUALITY_KEY, qualityTier); } catch (e) {}
+      }
+    }
+    applyQuality(qualityTier, false);
+    if (qualityBtn) {
+      qualityBtn.addEventListener('click', () => {
+        applyQuality(qualityTier === 'high' ? 'low' : 'high', true);
+      });
+    }
 
     // Raio auxiliar para hit-tests
     const _v = new THREE.Vector3();
@@ -519,22 +573,117 @@
       interactive: palette.getPropertyValue('--game-interactive').trim(),
     };
     const toonRamp = new THREE.DataTexture(new Uint8Array([
-      14,14,14,255, 14,14,14,255, 110,110,110,255, 255,255,255,255,
+      16,16,16,255, 16,16,16,255, 118,118,118,255, 255,255,255,255,
     ]), 4, 1);
     toonRamp.needsUpdate = true;
 
-    function applyPainterlyRim(shader) {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-        #include <emissivemap_fragment>
-        float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
-        totalEmissiveRadiance += vec3(0.13, 0.19, 0.30) * rim * (0.06 + 0.22 * diffuseColor.rgb);
-      `);
+    const MATERIAL_FAMILIES = {
+      stone: {
+        roughness: 0.88, metalness: 0.05,
+        rimColor: [0.16, 0.24, 0.38], rimStrength: 0.09, rimPower: 2.6,
+        specStrength: 0.06, specPower: 18.0, specTint: [1.0, 0.96, 0.88],
+      },
+      foliage: {
+        roughness: 0.96, metalness: 0.0,
+        rimColor: [0.22, 0.34, 0.22], rimStrength: 0.07, rimPower: 2.8,
+        specStrength: 0.0, specPower: 8.0, specTint: [0.95, 0.98, 0.88],
+      },
+      metal: {
+        roughness: 0.24, metalness: 0.86,
+        rimColor: [0.46, 0.62, 0.86], rimStrength: 0.24, rimPower: 2.0,
+        specStrength: 0.62, specPower: 40.0, specTint: [1.0, 0.96, 0.84],
+      },
+      cloth: {
+        roughness: 0.78, metalness: 0.02,
+        rimColor: [0.20, 0.27, 0.40], rimStrength: 0.12, rimPower: 2.3,
+        specStrength: 0.10, specPower: 14.0, specTint: [1.0, 0.94, 0.86],
+      },
+      emissive: {
+        roughness: 0.20, metalness: 0.15,
+        rimColor: [0.60, 0.82, 1.0], rimStrength: 0.26, rimPower: 1.9,
+        specStrength: 0.30, specPower: 28.0, specTint: [1.0, 0.98, 0.92],
+      },
+    };
+
+    function fmtVec3(c) {
+      return `vec3(${c[0].toFixed(3)}, ${c[1].toFixed(3)}, ${c[2].toFixed(3)})`;
     }
 
+    function createPainterlyRimCompiler(family) {
+      const cfg = MATERIAL_FAMILIES[family] || MATERIAL_FAMILIES.stone;
+      const specBlock = cfg.specStrength > 0 ? `
+        vec3 keyDir = normalize((viewMatrix * vec4(0.52, 0.80, 0.30, 0.0)).xyz);
+        vec3 halfDir = normalize(keyDir + viewDir);
+        float rawSpec = pow(max(dot(normal, halfDir), 0.0), ${cfg.specPower.toFixed(1)});
+        float spec = smoothstep(0.28, 0.56, rawSpec) * step(0.05, dot(normal, keyDir));
+        vec3 specTint = mix(${fmtVec3(cfg.specTint)}, ${fmtVec3(cfg.specTint)} * diffuseColor.rgb * 1.35, ${cfg.metalness.toFixed(2)});
+        totalEmissiveRadiance += specTint * spec * ${cfg.specStrength.toFixed(3)};
+      ` : '';
+      return function applyPainterlyRim(shader) {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          vec3 viewDir = normalize(vViewPosition);
+          float rim = pow(1.0 - clamp(dot(normal, viewDir), 0.0, 1.0), ${cfg.rimPower.toFixed(2)});
+          totalEmissiveRadiance += ${fmtVec3(cfg.rimColor)} * rim * (${cfg.rimStrength.toFixed(3)} + 0.22 * diffuseColor.rgb);
+          ${specBlock}
+        `);
+      };
+    }
+
+    const rimCompilers = {};
+    Object.keys(MATERIAL_FAMILIES).forEach((k) => { rimCompilers[k] = createPainterlyRimCompiler(k); });
+
     function mat(color, opts) {
-      const material = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp, ...opts });
-      material.onBeforeCompile = applyPainterlyRim;
+      const options = opts ? Object.assign({}, opts) : {};
+      const family = options.family && MATERIAL_FAMILIES[options.family] ? options.family : 'stone';
+      delete options.family;
+      const cfg = MATERIAL_FAMILIES[family];
+      const material = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp, ...options });
+      material.userData = {
+        family,
+        roughness: cfg.roughness,
+        metalness: cfg.metalness,
+        baseEmissive: material.emissive ? material.emissive.getHex() : 0x000000,
+      };
+      material.customProgramCacheKey = () => 'cronicas-painterly-' + family;
+      material.onBeforeCompile = rimCompilers[family];
       return material;
+    }
+
+    const contactShadowGeo = new THREE.PlaneGeometry(1, 1);
+    contactShadowGeo.rotateX(-Math.PI / 2);
+    const contactShadowTex = (function () {
+      const size = 64;
+      const pixels = new Uint8Array(size * size * 4);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const off = 4 * (y * size + x);
+          const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+          pixels[off] = 18;
+          pixels[off + 1] = 30;
+          pixels[off + 2] = 24;
+          pixels[off + 3] = Math.round(145 * Math.pow(Math.max(0, 1 - d), 2.1));
+        }
+      }
+      const tex = new THREE.DataTexture(pixels, size, size);
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    })();
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+
+    function createContactShadow(diameter, y) {
+      const disc = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+      disc.scale.set(diameter, 1, diameter);
+      disc.position.y = y === undefined ? 0.045 : y;
+      return disc;
     }
 
     function addShadow(mesh) {
@@ -549,18 +698,12 @@
       const root = new THREE.Group();
       root.name = 'hero';
 
-      // Sombra no chão
-      const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.7, 24),
-        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.02;
-      root.add(shadow);
+      // Sombra de contato suave no chão
+      root.add(createContactShadow(1.65, 0.045));
 
       // Pés / pernas
       const legGeo = new THREE.CapsuleGeometry(0.18, 0.55, 4, 8);
-      const legMat = mat(0x2a2438);
+      const legMat = mat(0x2a2438, { family: 'cloth' });
       const legL = addShadow(new THREE.Mesh(legGeo, legMat));
       const legR = addShadow(new THREE.Mesh(legGeo, legMat));
       legL.position.set(-0.22, 0.55, 0);
@@ -570,7 +713,7 @@
       // Tronco (armadura / manto)
       const torso = addShadow(new THREE.Mesh(
         new THREE.CapsuleGeometry(0.42, 0.55, 6, 12),
-        mat(def.armor)
+        mat(def.armor, { family: classId === 'paladin' ? 'metal' : 'cloth' })
       ));
       torso.position.y = 1.35;
       root.add(torso);
@@ -578,7 +721,7 @@
       // Cabeça grande (proporção expressiva)
       const head = addShadow(new THREE.Mesh(
         new THREE.SphereGeometry(0.38, 18, 14),
-        mat(0xf2d2b4)
+        mat(0xf2d2b4, { family: 'cloth' })
       ));
       head.position.y = 2.15;
       head.scale.set(1, 1.05, 0.95);
@@ -587,7 +730,7 @@
       // Cabelo marcante
       const hair = addShadow(new THREE.Mesh(
         new THREE.SphereGeometry(0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-        mat(def.hair)
+        mat(def.hair, { family: 'cloth' })
       ));
       hair.position.y = 2.28;
       hair.rotation.x = 0.15;
@@ -595,7 +738,7 @@
       // Mecha / franja
       const bang = addShadow(new THREE.Mesh(
         new THREE.SphereGeometry(0.22, 10, 8),
-        mat(def.hair)
+        mat(def.hair, { family: 'cloth' })
       ));
       bang.position.set(0.05, 2.35, 0.28);
       bang.scale.set(1.3, 0.7, 0.7);
@@ -603,8 +746,8 @@
 
       // Olhos
       const eyeGeo = new THREE.SphereGeometry(0.07, 8, 8);
-      const eyeW = mat(0xffffff);
-      const iris = mat(0x2a3a6a);
+      const eyeW = mat(0xffffff, { family: 'cloth' });
+      const iris = mat(0x2a3a6a, { family: 'cloth' });
       [-0.12, 0.12].forEach((x) => {
         const e = new THREE.Mesh(eyeGeo, eyeW);
         e.position.set(x, 2.18, 0.32);
@@ -616,7 +759,7 @@
 
       // Braços
       const armGeo = new THREE.CapsuleGeometry(0.12, 0.45, 4, 8);
-      const armMat = mat(0xf2d2b4);
+      const armMat = mat(0xf2d2b4, { family: 'cloth' });
       const armL = addShadow(new THREE.Mesh(armGeo, armMat));
       const armR = addShadow(new THREE.Mesh(armGeo, armMat));
       armL.position.set(-0.58, 1.45, 0);
@@ -628,15 +771,15 @@
       if (classId === 'paladin') {
         const blade = addShadow(new THREE.Mesh(
           new THREE.BoxGeometry(0.08, 1.15, 0.18),
-          mat(0xdde3ef)
+          mat(0xdde3ef, { family: 'metal' })
         ));
         blade.position.y = 0.55;
-        const guard = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.22), mat(0xf0c14b)));
-        const hilt = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), mat(0x4a3020)));
+        const guard = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.22), mat(0xf0c14b, { family: 'metal' })));
+        const hilt = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), mat(0x4a3020, { family: 'cloth' })));
         hilt.position.y = -0.2;
         const shield = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.45, 0.45, 0.08, 6),
-          mat(0x4a6fa5)
+          mat(0x4a6fa5, { family: 'metal' })
         ));
         shield.rotation.z = Math.PI / 2;
         shield.position.set(-0.85, 1.35, 0.15);
@@ -647,13 +790,13 @@
       } else if (classId === 'archer') {
         const bow = addShadow(new THREE.Mesh(
           new THREE.TorusGeometry(0.55, 0.04, 8, 24, Math.PI),
-          mat(0x8b5a2b)
+          mat(0x8b5a2b, { family: 'cloth' })
         ));
         bow.rotation.y = Math.PI / 2;
         bow.rotation.z = Math.PI / 2;
         const string = new THREE.Mesh(
           new THREE.CylinderGeometry(0.015, 0.015, 1.05, 6),
-          mat(0xe8e0d0)
+          mat(0xe8e0d0, { family: 'cloth' })
         );
         string.position.z = 0.05;
         weapon.add(bow, string);
@@ -661,11 +804,11 @@
       } else {
         const staff = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.05, 0.07, 1.8, 8),
-          mat(0xc9a227)
+          mat(0xc9a227, { family: 'metal' })
         ));
         const orb = addShadow(new THREE.Mesh(
           new THREE.SphereGeometry(0.18, 12, 12),
-          mat(0x7cf0ff, { emissive: 0x2ad4ff, emissiveIntensity: 0.55 })
+          mat(0x7cf0ff, { family: 'emissive', emissive: 0x2ad4ff, emissiveIntensity: 0.65 })
         ));
         orb.position.y = 1.0;
         weapon.add(staff, orb);
@@ -700,45 +843,48 @@
 
       if (type === 'slime') {
         hp = 40; atk = 8; speed = 3.4; color = 0x55d68a; radius = 0.7;
+        root.add(createContactShadow(1.5, 0.045));
         const body = addShadow(new THREE.Mesh(
           new THREE.SphereGeometry(0.55, 16, 12),
-          mat(color, { transparent: true, opacity: 0.88 })
+          mat(color, { family: 'cloth', transparent: true, opacity: 0.88 })
         ));
         body.scale.set(1.1, 0.85, 1.1);
         body.position.y = 0.45;
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), mat(0x1a1a2e));
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), mat(0x1a1a2e, { family: 'cloth' }));
         const eyeR = eyeL.clone();
         eyeL.position.set(-0.18, 0.55, 0.42);
         eyeR.position.set(0.18, 0.55, 0.42);
         root.add(body, eyeL, eyeR);
       } else if (type === 'skeleton') {
         hp = 70; atk = 14; speed = 4.2; color = 0xe8e0d0; radius = 0.65;
-        const bone = mat(color);
+        root.add(createContactShadow(1.4, 0.045));
+        const bone = mat(color, { family: 'cloth' });
         const torso = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.3), bone));
         torso.position.y = 1.15;
         const head = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), bone));
         head.position.y = 1.75;
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), mat(0xff4444, { emissive: 0xff0000, emissiveIntensity: 0.6 }));
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), mat(0xff4444, { family: 'emissive', emissive: 0xff0000, emissiveIntensity: 0.6 }));
         eye.position.set(0.1, 1.78, 0.2);
         const eye2 = eye.clone(); eye2.position.x = -0.1;
         const leg = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 0.15), bone));
         const leg2 = leg.clone();
         leg.position.set(-0.15, 0.4, 0);
         leg2.position.set(0.15, 0.4, 0);
-        const sword = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mat(0x8899aa)));
+        const sword = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mat(0x8899aa, { family: 'metal' })));
         sword.position.set(0.45, 1.2, 0);
         root.add(torso, head, eye, eye2, leg, leg2, sword);
       } else {
         // espírito mágico
         hp = 55; atk = 12; speed = 5.0; color = 0xb07cff; radius = 0.6;
+        root.add(createContactShadow(1.2, 0.045));
         const core = addShadow(new THREE.Mesh(
           new THREE.OctahedronGeometry(0.45, 0),
-          mat(color, { emissive: 0x6a3dff, emissiveIntensity: 0.45, transparent: true, opacity: 0.9 })
+          mat(color, { family: 'emissive', emissive: 0x6a3dff, emissiveIntensity: 0.55, transparent: true, opacity: 0.92 })
         ));
         core.position.y = 1.0;
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(0.55, 0.04, 8, 24),
-          mat(0xe0c0ff, { emissive: 0xaa66ff, emissiveIntensity: 0.3 })
+          mat(0xe0c0ff, { family: 'emissive', emissive: 0xaa66ff, emissiveIntensity: 0.45 })
         );
         ring.position.y = 1.0;
         ring.rotation.x = Math.PI / 2;
@@ -775,9 +921,10 @@
     /** Cristal coletável (restaura mana / pontuação). */
     function createCrystal(pos) {
       const g = new THREE.Group();
+      g.add(createContactShadow(1.1, 0.045));
       const mesh = addShadow(new THREE.Mesh(
         new THREE.OctahedronGeometry(0.35, 0),
-        mat(gameColors.mana, { emissive: 0x22c8ff, emissiveIntensity: 0.7 })
+        mat(gameColors.mana, { family: 'emissive', emissive: 0x22c8ff, emissiveIntensity: 0.75 })
       ));
       mesh.position.y = 0.7;
       const glow = new THREE.Mesh(
@@ -797,18 +944,23 @@
     scene.add(worldRoot);
 
     function buildWorld() {
+      const propShadows = [];
+      const addPropShadow = (x, z, diameter) => propShadows.push([x, z, diameter]);
+
       // Chão gramado
-      const ground = addShadow(new THREE.Mesh(
+      const ground = new THREE.Mesh(
         new THREE.CircleGeometry(WORLD_SIZE * 0.55, 64),
-        mat(0x4f8f4a)
-      ));
+        mat(0x4f8f4a, { family: 'foliage' })
+      );
+      ground.receiveShadow = true;
       ground.rotation.x = -Math.PI / 2;
       worldRoot.add(ground);
 
       // Caminhos de terra
-      const pathMat = mat(0xc2a06a);
+      const pathMat = mat(0xc2a06a, { family: 'stone' });
       for (let i = 0; i < 4; i++) {
-        const path = addShadow(new THREE.Mesh(new THREE.PlaneGeometry(4.2, 48), pathMat));
+        const path = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 48), pathMat);
+        path.receiveShadow = true;
         path.rotation.x = -Math.PI / 2;
         path.position.y = 0.03;
         path.rotation.z = (i * Math.PI) / 4;
@@ -816,19 +968,19 @@
       }
 
       // Anel da Arena (estilo Jogos Vorazes / coliseu)
-      const arenaFloor = addShadow(new THREE.Mesh(
+      const arenaFloor = new THREE.Mesh(
         new THREE.CircleGeometry(ARENA_RADIUS, 48),
-        mat(0x8b6b45)
-      ));
+        mat(0x8b6b45, { family: 'stone' })
+      );
+      arenaFloor.receiveShadow = true;
       arenaFloor.rotation.x = -Math.PI / 2;
       arenaFloor.position.y = 0.04;
       worldRoot.add(arenaFloor);
 
       const arenaRing = new THREE.Mesh(
         new THREE.RingGeometry(ARENA_RADIUS - 0.4, ARENA_RADIUS + 0.35, 64),
-        new THREE.MeshStandardMaterial({
-          color: gameColors.objective, emissive: 0xaa7700, emissiveIntensity: 0.35,
-          metalness: 0.4, roughness: 0.4, side: THREE.DoubleSide,
+        mat(gameColors.objective, {
+          family: 'emissive', emissive: 0xaa7700, emissiveIntensity: 0.45, side: THREE.DoubleSide,
         })
       );
       arenaRing.rotation.x = -Math.PI / 2;
@@ -840,22 +992,24 @@
         const a = (i / 12) * Math.PI * 2;
         const col = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.45, 0.55, 4.5, 8),
-          mat(0xd9c7a0)
+          mat(0xd9c7a0, { family: 'stone' })
         ));
         col.position.set(Math.cos(a) * (ARENA_RADIUS + 1.2), 2.25, Math.sin(a) * (ARENA_RADIUS + 1.2));
         worldRoot.add(col);
-        const cap = addShadow(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 1.2), mat(0xe8d7b0)));
+        addPropShadow(col.position.x, col.position.z, 2.0);
+        const cap = addShadow(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 1.2), mat(0xe8d7b0, { family: 'stone' })));
         cap.position.copy(col.position); cap.position.y = 4.55;
         worldRoot.add(cap);
       }
 
       // Portal dourado na borda da arena (entrada visual)
       const portal = new THREE.Group();
-      const archL = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), mat(gameColors.objective)));
+      const portalMat = mat(gameColors.objective, { family: 'metal', emissive: 0x6b4b00, emissiveIntensity: 0.22 });
+      const archL = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), portalMat));
       const archR = archL.clone();
       archL.position.set(-2.2, 2.5, 0);
       archR.position.set(2.2, 2.5, 0);
-      const archTop = addShadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), mat(gameColors.objective)));
+      const archTop = addShadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), portalMat));
       archTop.position.y = 5;
       const veil = new THREE.Mesh(
         new THREE.PlaneGeometry(3.8, 4.2),
@@ -867,6 +1021,8 @@
       portal.add(archL, archR, archTop, veil);
       portal.position.set(0, 0, ARENA_RADIUS + 3.5);
       worldRoot.add(portal);
+      addPropShadow(-2.2, ARENA_RADIUS + 3.5, 1.9);
+      addPropShadow(2.2, ARENA_RADIUS + 3.5, 1.9);
       state.portal = portal;
 
       // Árvores
@@ -881,23 +1037,24 @@
         const tree = new THREE.Group();
         const trunk = addShadow(new THREE.Mesh(
           new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6),
-          mat(0x6b4423)
+          mat(0x6b4423, { family: 'cloth' })
         ));
         trunk.position.y = 1.1;
         const foliage = addShadow(new THREE.Mesh(
           new THREE.ConeGeometry(1.4 + Math.random() * 0.5, 2.8 + Math.random(), 7),
-          mat(0x2f8f4e + Math.floor(Math.random() * 0x102010))
+          mat(0x2f8f4e + Math.floor(Math.random() * 0x102010), { family: 'foliage' })
         ));
         foliage.position.y = 3.0;
         const foliage2 = addShadow(new THREE.Mesh(
           new THREE.ConeGeometry(1.0, 2.0, 7),
-          mat(0x3aa85a)
+          mat(0x3aa85a, { family: 'foliage' })
         ));
         foliage2.position.y = 4.2;
         tree.add(trunk, foliage, foliage2);
         tree.position.set(x, 0, z);
         tree.rotation.y = Math.random() * Math.PI;
         worldRoot.add(tree);
+        addPropShadow(x, z, 3.2);
       }
 
       // Pedras e ruínas
@@ -905,13 +1062,15 @@
         let x = (Math.random() - 0.5) * WORLD_SIZE * 0.85;
         let z = (Math.random() - 0.5) * WORLD_SIZE * 0.85;
         if (Math.hypot(x, z) < ARENA_RADIUS + 5) continue;
+        const rockRadius = 0.5 + Math.random() * 0.8;
         const rock = addShadow(new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.8, 0),
-          mat(0x8a8790)
+          new THREE.DodecahedronGeometry(rockRadius, 0),
+          mat(0x8a8790, { family: 'stone' })
         ));
         rock.position.set(x, 0.4, z);
         rock.rotation.set(Math.random(), Math.random(), Math.random());
         worldRoot.add(rock);
+        addPropShadow(x, z, rockRadius * 2.5);
       }
 
       // Ruínas (pilares quebrados) — pontos de interesse
@@ -923,22 +1082,44 @@
           const h = 1.5 + Math.random() * 2.5;
           const pillar = addShadow(new THREE.Mesh(
             new THREE.BoxGeometry(0.9, h, 0.9),
-            mat(0xcbb89a)
+            mat(0xcbb89a, { family: 'stone' })
           ));
-          pillar.position.set(x + j * 1.8 - 1.8, h / 2, z + (Math.random() - 0.5) * 2);
+          const px = x + j * 1.8 - 1.8;
+          const pz = z + (Math.random() - 0.5) * 2;
+          pillar.position.set(px, h / 2, pz);
           pillar.rotation.y = Math.random() * 0.4;
           pillar.rotation.z = (Math.random() - 0.5) * 0.15;
           worldRoot.add(pillar);
+          addPropShadow(px, pz, 2.0);
         }
       });
+
+      // Sombras de contato instanciadas sob pilares, árvores, pedras e ruínas
+      if (propShadows.length) {
+        const inst = new THREE.InstancedMesh(contactShadowGeo, contactShadowMat, propShadows.length);
+        const m = new THREE.Matrix4();
+        const p = new THREE.Vector3();
+        const q = new THREE.Quaternion();
+        const s = new THREE.Vector3();
+        propShadows.forEach(([x, z, d], idx) => {
+          p.set(x, 0.042, z);
+          s.set(d, 1, d);
+          m.compose(p, q, s);
+          inst.setMatrixAt(idx, m);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        inst.frustumCulled = false;
+        worldRoot.add(inst);
+      }
 
       // Colinas baixas no horizonte
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        const hill = addShadow(new THREE.Mesh(
+        const hill = new THREE.Mesh(
           new THREE.SphereGeometry(10 + Math.random() * 6, 16, 10),
-          mat(0x5a9a55)
-        ));
+          mat(0x5a9a55, { family: 'foliage' })
+        );
+        hill.receiveShadow = true;
         hill.scale.y = 0.35;
         hill.position.set(Math.cos(a) * 55, -2, Math.sin(a) * 55);
         worldRoot.add(hill);
@@ -1621,7 +1802,7 @@
           e.userData.hitFlash -= dt;
           e.traverse((ch) => {
             if (ch.isMesh && ch.material && ch.material.emissive) {
-              ch.material.emissive.setHex(e.userData.hitFlash > 0 ? 0xffffff : 0x000000);
+              ch.material.emissive.setHex(e.userData.hitFlash > 0 ? 0xffffff : (ch.material.userData?.baseEmissive || 0x000000));
             }
           });
         }
