@@ -2,7 +2,7 @@ export const normalize = value => String(value).normalize('NFD').replace(/[\u030
 export const escapeHTML = value => String(value).replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function filterRows(rows, query = '', field = '', category = '') {
   const words = normalize(query).split(/\s+/).filter(Boolean);
-  return rows.filter(row => words.every(word => normalize(Object.values(row).join(' ')).includes(word)) && (!category || String(row[field]).includes(category)));
+  return rows.filter(row => words.every(word => normalize(Object.values(row).join(' ')).includes(word)) && (!category || normalize(row[field]).split(/[–—]/).some(level=>level.trim().startsWith(normalize(category)))));
 }
 export function toggleSelection(selected, id, limit = 3) {
   if (selected.includes(id)) return selected.filter(item => item !== id);

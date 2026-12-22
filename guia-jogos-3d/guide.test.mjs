@@ -48,6 +48,11 @@ test('busca ignora caixa e acentos, combina palavras e permite limpar filtros',(
   assert.equal(filterRows(data.tables.styles,'').length,8);
   assert.equal(filterRows(data.tables.engines,'','Suporte WebGPU','Não').length,3);
   assert.equal(filterRows(data.tables.engines,'Godot','Suporte WebGPU','Sim').length,0);
+  const low=filterRows(data.tables.styles,'','Custo mobile','Baixo');
+  assert.equal(low.length,5);
+  assert.ok(low.every(row=>!row['Custo mobile'].startsWith('Muito Baixo')));
+  assert.equal(filterRows(data.tables.styles,'','Custo mobile','Muito Baixo').length,2);
+  assert.equal(filterRows(data.tables.styles,'','Custo mobile','Médio').length,4);
 });
 
 test('comparação preserva seleção, limita a três e permite trocar um item',()=>{
