@@ -33,9 +33,9 @@ export function imageMetrics(png) {
   const coverage = [...bins.values()].sort((a, b) => b - a).slice(0, 8);
   return {
     colorBins: bins.size,
-    dominantCoverage: round(coverage.reduce((a, b) => a + b, 0) / count),
-    tonalRange: round(levels[Math.floor(count * 0.95)] - levels[Math.floor(count * 0.05)]),
-    edgeDensity: round(edges / count),
+    dominantCoverage: coverage.reduce((a, b) => a + b, 0) / count,
+    tonalRange: levels[Math.floor(count * 0.95)] - levels[Math.floor(count * 0.05)],
+    edgeDensity: edges / count,
   };
 }
 

@@ -11,6 +11,21 @@ test('flat screenshots have no luminosity range or edge detail', () => {
   });
 });
 
+test('edge density stays below the lighting threshold instead of rounding up to it', () => {
+  const png = new PNG({ width: 125, height: 2 });
+  for (let y = 0; y < png.height; y++) {
+    const i = (y * png.width + 1) * 4;
+    png.data.fill(255, i, i + 4);
+  }
+  const image = imageMetrics(PNG.sync.write(png));
+  assert.equal(image.edgeDensity, 0.016);
+  const view = {
+    loaded: true, stateReady: true, image, rendering: { ok: true },
+    layout: { text: [], targets: [], framingRegions: [], viewport: {}, safeArea: { cssEdges: [] } },
+  };
+  assert.equal(scoreView(view).lighting, 10);
+});
+
 test('rubric scores a passing view out of 25 per category and penalizes framing failures', () => {
   const target = { width: 44, height: 44, inViewport: true, withinSafeArea: true, centerHit: true };
   const view = {
