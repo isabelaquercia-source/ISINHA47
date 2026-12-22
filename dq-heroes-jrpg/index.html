@@ -1137,7 +1137,7 @@
     window.addEventListener('keydown', (e) => {
       state.keys[e.code] = true;
       if (state.phase !== 'play') return;
-      if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); doAttack(); }
+      if (e.code === 'Space' && e.target !== btnEnterArena) { e.preventDefault(); doAttack(); }
       if (e.code === 'KeyQ') doSkill();
       if (e.code === 'KeyE') tryEnterArena();
     });
