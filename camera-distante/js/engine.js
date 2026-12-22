@@ -87,12 +87,12 @@
   const hint = document.querySelector(".hint");
   const footer = document.querySelector(".bottom");
   const trackProgress = document.getElementById("trackProgress");
-  let landscapeTop = 0;
-  let landscapeBottom = Infinity;
+  let overlayTop = 0;
+  let overlayBottom = Infinity;
 
   function measureOverlays() {
-    landscapeTop = lyrics.offsetTop + lyrics.offsetHeight + 28;
-    landscapeBottom = (hint.offsetHeight ? hint.offsetTop : footer.offsetTop) - 8;
+    overlayTop = lyrics.offsetTop + lyrics.offsetHeight + 28;
+    overlayBottom = (hint.offsetHeight ? hint.offsetTop : footer.offsetTop) - 8;
   }
 
   function compile() {
@@ -192,11 +192,14 @@
       canvas.height = Math.round(h * dpr);
     }
     const portrait = h > w * 1.05;
-    const bottomLimit = Math.min(h - 60, landscapeBottom);
-    const boardH = portrait
+    const bottomLimit = Math.min(h - 60, overlayBottom);
+    const preferredHeight = portrait
       ? Math.min(126, Math.max(88, h * theme.boardH))
-      : Math.max(1, Math.min(200, h * 0.34, bottomLimit - landscapeTop));
-    const boardTop = portrait ? Math.round(h * theme.boardY) : Math.max(0, bottomLimit - boardH);
+      : Math.min(200, h * 0.34);
+    const boardH = Math.max(1, Math.min(preferredHeight, bottomLimit - overlayTop));
+    const boardTop = portrait
+      ? Math.max(overlayTop, Math.min(Math.round(h * theme.boardY), bottomLimit - boardH))
+      : Math.max(0, bottomLimit - boardH);
     const boardBot = boardTop + boardH;
     const playX = w * theme.playhead;
     const px = portrait ? Math.max(40, Math.min(58, w * 0.125)) : Math.max(58, w * 0.09);
