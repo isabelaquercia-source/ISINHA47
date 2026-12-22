@@ -1,4 +1,5 @@
 .frame {
+  --highway-min-height: 88px;
   position: absolute;
   inset: 0 0 auto;
   height: 100%;
@@ -144,7 +145,7 @@ body.is-playing #btnPlay {
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
   html, body {
     height: auto;
     overflow: visible;
@@ -156,7 +157,21 @@ body.is-playing #btnPlay {
     min-height: 100vh;
     min-height: 100dvh;
   }
+}
 
+@media (orientation: portrait) {
+  .lyrics {
+    margin-bottom: calc(var(--highway-min-height) + 36px);
+  }
+}
+
+@media (orientation: portrait) and (max-height: 500px) {
+  .lyrics {
+    margin-top: 8px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
   .lyrics {
     margin-top: 0;
     margin-bottom: 100px;

@@ -81,6 +81,7 @@
   let audioCtx = null;
   const canvas = document.getElementById("highway");
   const ctx = canvas.getContext("2d");
+  const portraitHighwayMin = parseFloat(getComputedStyle(canvas).getPropertyValue("--highway-min-height"));
   const map = document.getElementById("minimap");
   const mctx = map ? map.getContext("2d") : null;
   const lyrics = document.querySelector(".lyrics");
@@ -194,9 +195,9 @@
     const portrait = h > w * 1.05;
     const bottomLimit = Math.min(h - 60, overlayBottom);
     const preferredHeight = portrait
-      ? Math.min(126, Math.max(88, h * theme.boardH))
+      ? Math.min(126, h * theme.boardH)
       : Math.min(200, h * 0.34);
-    const boardH = Math.max(1, Math.min(preferredHeight, bottomLimit - overlayTop));
+    const boardH = Math.max(portrait ? portraitHighwayMin : 1, Math.min(preferredHeight, bottomLimit - overlayTop));
     const boardTop = portrait
       ? Math.max(overlayTop, Math.min(Math.round(h * theme.boardY), bottomLimit - boardH))
       : Math.max(0, bottomLimit - boardH);
