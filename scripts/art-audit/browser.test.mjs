@@ -29,3 +29,20 @@ test('text over a canvas is unknown unless an opaque label covers it', async () 
     await page.close();
   }
 });
+
+test('an interactive canvas target uses its actual tap region', async () => {
+  const page = await browser.newPage({ viewport: { width: 300, height: 150 } });
+  try {
+    await page.setContent('<canvas id="highway" width="200" height="100" style="position:absolute;inset:0"></canvas>');
+    const { targets } = await page.evaluate(inspectLayout, {
+      width: 300, extraTargets: [], framingSelectors: [],
+      tapZones: [{ selector: '#highway', topFraction: 0.32, label: 'Strum tap zone' }],
+    });
+    assert.deepEqual(targets, [{
+      selector: '#highway', label: 'Strum tap zone', x: 0, y: 32, width: 200, height: 68,
+      inViewport: true, inScrollFlow: false, centerHit: true, withinSafeArea: true,
+    }]);
+  } finally {
+    await page.close();
+  }
+});

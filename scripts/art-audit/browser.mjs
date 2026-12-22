@@ -47,7 +47,7 @@ export function inspectRendering({ expected, expectsDom }) {
   }));
 }
 
-export function inspectLayout({ width, extraTargets, framingSelectors }) {
+export function inspectLayout({ width, extraTargets, framingSelectors, tapZones = [] }) {
   const root = document.documentElement;
   const viewportWidth = window.visualViewport.width;
   const viewportHeight = window.visualViewport.height;
@@ -87,8 +87,11 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
   }
 
   const round = value => Math.round(value * 100) / 100;
-  function measure(element) {
-    const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
+  function measure(element, { topFraction = 0, label } = {}) {
+    const rect = element.getBoundingClientRect();
+    const { x, width, right, bottom } = rect;
+    const y = rect.y + rect.height * topFraction;
+    const height = bottom - y;
     if (!width || !height || !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return null;
     const fitsX = x >= -1 && right <= viewportWidth + 1;
     const inViewport = fitsX && y >= -1 && bottom <= viewportHeight + 1;
@@ -111,7 +114,7 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
     const hit = inViewport ? document.elementFromPoint(x + width / 2, y + height / 2) : null;
     return {
       selector: element.id ? '#' + element.id : element.tagName.toLowerCase(),
-      label: (element.getAttribute('aria-label') || element.innerText || element.title || '').trim().slice(0, 80),
+      label: (label || element.getAttribute('aria-label') || element.innerText || element.title || '').trim().slice(0, 80),
       x: round(x), y: round(y), width: round(width), height: round(height),
       inViewport, inScrollFlow, centerHit: hit ? element.contains(hit) : false,
       withinSafeArea: x >= inset.left - 1 && y >= inset.top - 1 &&
@@ -122,9 +125,12 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
     'button:not(:disabled)', 'a[href]', 'input:not(:disabled):not([type=hidden])',
     'select:not(:disabled)', 'textarea:not(:disabled)', '[role=button]:not([aria-disabled=true])',
     ...extraTargets,
-  ].join(','))].map(measure).filter(Boolean);
+  ].join(','))].map(element => measure(element));
+  for (const zone of tapZones) {
+    for (const element of document.querySelectorAll(zone.selector)) targets.push(measure(element, zone));
+  }
   const framingRegions = [...document.querySelectorAll(framingSelectors.join(',') || 'audit-no-region')]
-    .map(measure).filter(Boolean);
+    .map(element => measure(element)).filter(Boolean);
   const text = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   function rgb(color) {
@@ -181,6 +187,6 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
     horizontalOverflow: Math.max(0, root.scrollWidth - root.clientWidth),
     verticalOverflow: Math.max(0, root.scrollHeight - root.clientHeight),
     safeArea: { cssEdges: [...cssEdges].sort(), inset, emulatedInsetsAreZero: Object.values(inset).every(value => value === 0) },
-    targets, framingRegions, text,
+    targets: targets.filter(Boolean), framingRegions, text,
   };
 }

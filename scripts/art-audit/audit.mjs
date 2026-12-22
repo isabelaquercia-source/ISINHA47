@@ -63,6 +63,7 @@ const games = [
       ].map(scenario => ({
         ...scenario,
         expected: [{ selector: '#highway', type: '2d' }, { selector: '#minimap', type: '2d' }],
+        tapZones: [{ selector: '#highway', topFraction: 0.32, label: 'Strum tap zone' }],
         framingSelectors: ['.lyrics', '.bottom', '.hint', '#speedPanel'],
         ready: '#btnPlay',
       }))),
@@ -150,6 +151,7 @@ async function auditView(browser, origin, output, game, scenario, viewport) {
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 2000))]));
       view.layout = await page.evaluate(inspectLayout, {
         width: viewport.width, extraTargets: scenario.extraTargets ?? [], framingSelectors: scenario.framingSelectors ?? [],
+        tapZones: viewport.mobile ? scenario.tapZones : undefined,
       });
       const expected = scenario.expected ?? [];
       view.rendering = await page.evaluate(inspectRendering, { expected, expectsDom: !expected.length });
