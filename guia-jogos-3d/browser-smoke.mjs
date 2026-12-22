@@ -85,6 +85,14 @@ try{
     for(let n=1;n<=9;n++){await go(n);assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`overflow at ${width}px on chapter ${n}`);}
   }
   console.log('PASS: nine chapters fit 360, 390, 768 and 1440px widths');
+  await call('Emulation.setDeviceMetricsOverride',{width:400,height:900,deviceScaleFactor:1,mobile:true});
+  await go(5);await click('[data-tab="styles"]');await click('[data-index="0"]');await click('[data-index="1"]');await click('#menu-button');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#compare-tray")).visibility'),'hidden');
+  assert.equal(await evaluate('document.querySelector("#search-button").getAttribute("aria-label")'),'Buscar no guia');
+  if(process.env.MOBILE_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(process.env.MOBILE_SCREENSHOT,Buffer.from(shot.data,'base64'));}
+  await click('#scrim');assert.equal(await evaluate('getComputedStyle(document.querySelector("#compare-tray")).visibility'),'visible');
+  console.log('PASS: mobile search has a name and comparison tray stays behind the drawer');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await click('#theme-button');await go(1);
   if(process.env.SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(process.env.SCREENSHOT,Buffer.from(shot.data,'base64'));}
   assert.deepEqual(errors,[]);console.log('PASS: no browser runtime exceptions');
