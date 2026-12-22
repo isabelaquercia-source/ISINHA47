@@ -99,6 +99,11 @@ document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&e
 setInterval(()=>{if(!timerEnd)return;const remaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));const label=document.querySelector('#timer-label');if(label)label.textContent=formatTime(remaining);if(!remaining){secondsLeft=0;timerEnd=0;toast('Seu tempo de foco terminou. Que tal um respiro?');if(route==='inicio')render();}},500);
 modal.addEventListener('click',event=>{if(event.target===modal){const rect=modal.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)modal.close();}});
 window.addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0);});
+window.addEventListener('storage',event=>{
+ if(event.key!==KEY||!event.newValue)return;
+ try{state=validateBackup(JSON.parse(event.newValue));storageHealthy=true;drag=null;render();toast('Seu universo foi atualizado em outra aba.');}
+ catch{toast('A atualização de outra aba não é compatível. Seus dados atuais foram mantidos.');}
+});
 render();
 document.querySelector('#count-ideas').textContent=state.notes.length;
 document.querySelector('#count-interfaces').textContent=interfaces.length;
