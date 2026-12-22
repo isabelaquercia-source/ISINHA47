@@ -9,7 +9,7 @@ const geos = {
 };
 const materials = new Map();
 const toonRamp = new T.DataTexture(new Uint8Array([
-  26,26,26,255, 26,26,26,255, 139,139,139,255, 255,255,255,255,
+  8,8,8,255, 8,8,8,255, 88,88,88,255, 255,255,255,255,
 ]),4,1);
 toonRamp.needsUpdate=true;
 
@@ -18,8 +18,10 @@ class PainterlyMaterial extends T.MeshToonMaterial {
   onBeforeCompile(shader) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`
       #include <emissivemap_fragment>
-      float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
-      totalEmissiveRadiance += vec3(0.20, 0.13, 0.33) * rim * (0.14 + 0.46 * diffuseColor.rgb);
+      vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+      float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      float rim = smoothstep(0.48, 0.94, edge) * (1.0 - smoothstep(0.5, 0.95, dot(normal, up)));
+      totalEmissiveRadiance += vec3(0.36, 0.23, 0.60) * rim * (0.30 + 0.22 * diffuseColor.rgb);
     `);
   }
 }
@@ -108,9 +110,9 @@ export function makeWorld(scene, objectiveColor) {
     const gem=mesh(terrain,"crystal",gold,x,y+.05,z+.05,.44,.61,.08,true); gem.rotation.z=.15;
   };
   mesh(terrain,"box",grass,0,-.27,36,540,.49,540);
-  scene.add(new T.HemisphereLight(0xe6d8fa,0x75658f,1.75));
-  const sun = new T.DirectionalLight(0xffe0ba,2.05);
-  sun.position.set(-30,48,24); scene.add(sun);
+  scene.add(new T.HemisphereLight(0xe9dcff,0x61507e,1.05));
+  const sun = new T.DirectionalLight(0xffdfb5,2.80);
+  sun.position.set(-34,42,18); scene.add(sun);
   mesh(terrain,"flare",0xffdfb8,-37,26,-79,10,10,10,true);
   const tower=(x,z,h)=>{
     mesh(terrain,"pillar",stone,x,h/2,z,6.4,h,6.4);

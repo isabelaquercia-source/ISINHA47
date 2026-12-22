@@ -440,16 +440,16 @@
     else renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9dbfe7);
-    scene.fog = new THREE.FogExp2(0xb4cbe4, 0.012);
+    scene.background = new THREE.Color(0x87b7ef);
+    scene.fog = new THREE.FogExp2(0x9ec6ef, 0.010);
 
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 260);
     camera.position.set(0, 8, 14);
 
     // Luz natural — sol quente e ambiente frio
-    const hemi = new THREE.HemisphereLight(0xe0eaff, 0x9583a5, 0.84);
+    const hemi = new THREE.HemisphereLight(0xcbdfff, 0x71647f, 0.48);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffe6bd, 0.98);
+    const sun = new THREE.DirectionalLight(0xffe6c3, 0.78);
     sun.position.set(40, 60, 20);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -475,7 +475,7 @@
       interactive: palette.getPropertyValue('--game-interactive').trim(),
     };
     const toonRamp = new THREE.DataTexture(new Uint8Array([
-      26,26,26,255, 26,26,26,255, 139,139,139,255, 255,255,255,255,
+      14,14,14,255, 14,14,14,255, 110,110,110,255, 255,255,255,255,
     ]), 4, 1);
     toonRamp.needsUpdate = true;
 
@@ -483,7 +483,7 @@
       shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
         float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
-        totalEmissiveRadiance += vec3(0.13, 0.19, 0.30) * rim * (0.14 + 0.46 * diffuseColor.rgb);
+        totalEmissiveRadiance += vec3(0.13, 0.19, 0.30) * rim * (0.06 + 0.22 * diffuseColor.rgb);
       `);
     }
 
