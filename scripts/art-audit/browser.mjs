@@ -137,7 +137,7 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
       return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
     }, 0);
   }
-  function contrast(element, color) {
+  function contrast(element, color, rect) {
     const fg = rgb(color);
     if (fg.length < 3 || (fg[3] ?? 1) < 1) return null;
     for (let node = element; node; node = node.parentElement) {
@@ -145,6 +145,13 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
       const bg = rgb(css.backgroundColor);
       if (css.backgroundImage !== 'none' || (bg[3] > 0 && bg[3] < 1)) return null;
       if (bg.length >= 3 && (bg[3] ?? 1) === 1) {
+        const x = (Math.max(0, rect.left) + Math.min(viewportWidth, rect.right)) / 2;
+        const y = (Math.max(0, rect.top) + Math.min(viewportHeight, rect.bottom)) / 2;
+        for (const layer of document.elementsFromPoint(x, y)) {
+          if (layer === node) break;
+          if (layer instanceof HTMLCanvasElement &&
+            layer.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return null;
+        }
         const a = luma(fg), b = luma(bg);
         return round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
       }
@@ -165,7 +172,7 @@ export function inspectLayout({ width, extraTargets, framingSelectors }) {
     text.push({
       sample: node.textContent.trim().slice(0, 80), fontSize,
       fontFamily: css.fontFamily, large: fontSize >= 24 || (fontSize >= 18.67 && Number(css.fontWeight) >= 700),
-      contrast: contrast(element, css.color),
+      contrast: contrast(element, css.color, rect),
     });
   }
   return {

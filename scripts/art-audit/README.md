@@ -19,6 +19,7 @@ npm run audit -- --root /path/to/checkout --output output/comparison --game came
 
 Omit `--game` to audit all four titles. Use `--chromium /path/to/chrome`
 if using an installed Chromium instead of Playwright's bundled browser.
+Set `ART_AUDIT_TEST_CHROMIUM` to the same executable path for `npm test`.
 The browser needs network access for the games' existing CDN assets, including
 DQ Heroes' Three.js. No app assets are rewritten or mocked.
 
