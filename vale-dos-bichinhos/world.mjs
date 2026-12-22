@@ -1,5 +1,5 @@
 import * as THREE from '../auralis/vendor/three.module.min.js';
-import { smooth, flightFov } from './core.mjs';
+import { smooth, flightFov, cameraClearance } from './core.mjs';
 
 export function createWorld(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -45,13 +45,14 @@ export function createWorld(container) {
   clearing.rotation.y = .25;
   let seed = 87;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
-  const cloud = [];
+  const cloud = [], crowns = [];
   for (let i = 0; i < 54; i++) {
     const angle = random() * Math.PI * 2, radius = 11 + random() * 65;
     const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
     const scale = .7 + random() * 1.6;
     mesh(scene, cone, 0x805865, x, .7 * scale, z, .25 * scale, .8 * scale, .25 * scale);
-    mesh(scene, rock, i % 3 ? 0x458b77 : 0xc996b2, x, 2.2 * scale, z, 1.12 * scale, 1.7 * scale, 1.12 * scale, true);
+    const crown = mesh(scene, rock, i % 3 ? 0x458b77 : 0xc996b2, x, 2.2 * scale, z, 1.12 * scale, 1.7 * scale, 1.12 * scale, true);
+    crowns.push(new THREE.Box3().setFromObject(crown));
   }
   for (let i = 0; i < 17; i++) {
     const a = i / 17 * Math.PI * 2;
@@ -131,7 +132,8 @@ export function createWorld(container) {
   rider.position.set(0, 1.16, -.28);
 
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 220);
-  camera.position.set(5, 3.2, 8.5);
+  const follow = new THREE.Vector3(5, 3.2, 8.5);
+  let clearance = 0;
   const aim = new THREE.Vector3(), target = new THREE.Vector3(), desired = new THREE.Vector3();
   const portrait = matchMedia('(max-width: 680px)');
   new ResizeObserver(() => {
@@ -185,7 +187,11 @@ export function createWorld(container) {
       desired.set(portrait.matches ? 3.8 : 5.3, portrait.matches ? 3.25 : 3.7, 8.5);
       target.set(portrait.matches ? 0 : -2.25, portrait.matches ? -.45 : 1.12, 0);
     }
-    camera.position.lerp(desired, 1 - Math.exp(-dt * (mounted ? 4.8 : 6)));
+    follow.lerp(desired, 1 - Math.exp(-dt * (mounted ? 4.8 : 6)));
+    const required = cameraClearance(follow, crowns);
+    clearance = Math.max(required, smooth(clearance, required, 5, dt));
+    camera.position.copy(follow);
+    camera.position.y += clearance;
     aim.lerp(target, 1 - Math.exp(-dt * 6));
     camera.lookAt(aim);
     camera.rotateZ(mounted ? -flight.bank * .52 : 0);

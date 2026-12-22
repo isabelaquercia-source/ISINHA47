@@ -65,3 +65,15 @@ export function fly(flight, { throttle, turn, lift }, seconds) {
 }
 
 export const flightFov = speed => 49 + Math.min(14, Math.abs(speed) * 0.74);
+
+export function cameraClearance({ x, y, z }, crowns) {
+  const margin = 0.4;
+  let height = Math.max(y, margin);
+  for (const crown of crowns) {
+    if (x >= crown.min.x - margin && x <= crown.max.x + margin &&
+        z >= crown.min.z - margin && z <= crown.max.z + margin) {
+      height = Math.max(height, crown.max.y + margin);
+    }
+  }
+  return height - y;
+}
