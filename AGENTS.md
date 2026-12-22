@@ -10,4 +10,5 @@ Quando entregar um HTML jogável ou visualizável:
    - senão `https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/<branch>/<pasta>/index.html`
 3. **Nunca** apresentar `github.com/.../blob/.../index.html` ou Raw/Download como forma de “abrir o jogo”.
 4. Não dependa de `http://127.0.0.1` como único jeito — isso não funciona no iPhone.
-5. Hub principal: `hub/` (Central ISINHA). Atalho simples de demos no celular: `hub.html` via htmlpreview.
+5. Jogos Three.js devem vendorizar a lib na pasta do jogo (`vendor/three.min.js`). htmlpreview costuma bloquear CDN externo (`THREE is not defined`).
+6. Hub principal: `hub/` (Central ISINHA). Atalho simples de demos no celular: `hub.html` via htmlpreview.

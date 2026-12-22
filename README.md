@@ -152,7 +152,8 @@ seleção de classe (Paladino, Arqueiro, Mago), mapa aberto, combate e Arena
 central com ondas de inimigos.
 
 **No celular / PC sem servidor:**  
-[JOGAR Crônicas da Arena](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/dq-heroes-jrpg/index.html)
+[JOGAR Crônicas da Arena](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/dq-heroes-jrpg/index.html)  
+O Three.js vai junto na pasta (`vendor/three.min.js`), então o preview não depende do CDN.
 
 **Depois do GitHub Pages:**  
 [github.io/dq-heroes-jrpg](https://isabelaquercia-source.github.io/ISINHA47/dq-heroes-jrpg/)
