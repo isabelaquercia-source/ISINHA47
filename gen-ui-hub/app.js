@@ -12,7 +12,16 @@ let state=createInitialState(),storageHealthy=true;
 try{const stored=localStorage.getItem(KEY);if(stored)state=validateBackup(JSON.parse(stored));}catch{storageHealthy=false;}
 let route='inicio',libraryFilter='Todos',libraryQuery='',promptFilter='Todos',selectedConcept='webapp',mapZoom=1,canvasZoom=1,analysisResult=null,timerEnd=0,secondsLeft=25*60,searchQuery='';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageHealthy=true;}catch{storageHealthy=false;toast('Não foi possível salvar. Exporte um backup para não perder suas ideias.');}document.querySelector('#save-status').textContent=storageHealthy?'Tudo salvo neste navegador':'Salvamento indisponível — exporte um backup';}
-function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>el.classList.remove('visible'),3500);}
+function toast(message){
+ const el=document.querySelector('#toast');clearTimeout(toast.timeout);
+ if(modal.open){
+  el.classList.remove('visible');
+  let status=modal.querySelector('.modal-status');
+  if(!status){status=document.createElement('p');status.className='modal-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.querySelector('#modal-content').append(status);}
+  status.textContent=message;status.scrollIntoView({block:'nearest'});return;
+ }
+ el.textContent=message;el.classList.add('visible');toast.timeout=setTimeout(()=>el.classList.remove('visible'),3500);
+}
 function roomFor(key){if(hasCapacity(state[key]))return true;toast(`Este espaço chegou a ${MAX_ITEMS} itens. Exporte um backup e remova um item antes de adicionar outro.`);return false;}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('Pedido copiado. Sua próxima ideia começa aqui!');}catch{openDialog(`<div class="modal-heading"><h2>Seu pedido está pronto</h2>${closeButton()}</div><p>Selecione o texto abaixo e copie com Ctrl+C.</p><textarea rows="10" readonly>${h(text)}</textarea>`);modal.querySelector('textarea').select();}}
 const closeButton=()=>`<button class="icon-button" data-action="close" aria-label="Fechar">${icon('close')}</button>`;
