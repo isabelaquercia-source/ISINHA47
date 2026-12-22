@@ -199,6 +199,10 @@ try{
   await click('[data-tab="engines"]');await click('[data-tab="performance"]');
   assert.equal(await evaluate('document.querySelectorAll("[data-performance]:checked").length'),2);
   await click('[data-reset-performance]');assert.equal(await evaluate('document.querySelectorAll("[data-performance]:checked").length'),0);
+  await click('#search-button');await input('#global-search','50–100 draw calls');
+  assert.equal(await evaluate('document.querySelectorAll("[data-search-result]").length'),1);
+  await click('[data-search-result][href="#5"]');
+  assert.ok(await evaluate('document.activeElement.matches(".performance-checklist")'));
   console.log('PASS: trimmed search, singular count, targeted card/variant navigation, independent comparison picks, sorting/filter reset and performance checklist');
   await call('Emulation.setDeviceMetricsOverride',{width:360,height:900,deviceScaleFactor:1,mobile:true});
   for(const [chapter,key] of [[1,'environments'],[5,'styles'],[5,'engines'],[5,'pillars']]){

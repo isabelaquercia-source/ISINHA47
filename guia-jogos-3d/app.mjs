@@ -238,9 +238,9 @@ function openSearch() {if(!data)return;openModal('Buscar no guia',`<div class="g
 $('#search-button').onclick=openSearch;
 function searchResults(query) {
   searchQuery=query;const q=normalize(query.trim());
-  const matches=data.sections.map((s,i)=>({...s,i})).filter(s=>!q||normalize(navNames[s.i]+' '+s.title+' '+s.text+(s.i===0?data.intro:'')).includes(q));
+  const matches=data.sections.map((s,i)=>({...s,i,searchText:navNames[i]+' '+s.title+' '+s.text+(i===0?data.intro:'')+(i===4?' Checklist de performance do projeto '+performanceItems.join(' '):'')})).filter(s=>!q||normalize(s.searchText).includes(q));
   $('#search-results').innerHTML=`<p class="search-summary">${q?matches.length+(matches.length===1?' seção encontrada':' seções encontradas'):'Navegue pelos capítulos'}</p>`+matches.map(s=>{
-    const text=s.text.replace(/\n/g,' '),at=normalize(text).indexOf(q),start=Math.max(0,at-55);
+    const text=s.searchText.replace(/\n/g,' '),at=normalize(text).indexOf(q),start=Math.max(0,at-55);
     return `<a href="#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
   }).join('')+(matches.length?'':'<p class="empty">Nada encontrado. Experimente “câmera”, “PBR” ou “Three.js”.</p>');
 }
@@ -257,7 +257,7 @@ function findSearchTarget(chapter,query) {
     const row=data.tables[key].findIndex(r=>normalize(Object.values(r).join(' ')).includes(q));
     if(row>=0)return {table:key,row,tab:chapter===5?key:null};
   }
-  if(chapter===5&&normalize(performanceItems.join(' ')).includes(q))return {tab:'performance',selector:'.performance-checklist'};
+  if(chapter===5&&normalize('Checklist de performance do projeto '+performanceItems.join(' ')).includes(q))return {tab:'performance',selector:'.performance-checklist'};
   if(chapter===6||chapter===9){
     const kind=chapter===6?'assets':'meta',lines=data.sections[chapter-1].text.split('\n');
     const stages=kind==='assets'?lines.filter(line=>/^(Folha de|Turnaround Multi|Reconstrução 3D|Texturização e|Materiais Contínuos|Rigging e)/.test(line)):lines.slice(1).filter(Boolean);
