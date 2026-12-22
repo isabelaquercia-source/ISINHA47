@@ -1,4 +1,6 @@
 import {interfaces,createInitialState} from './data.js';
+export const MAX_CANVAS_Y=100000;
+export function arrangeNotes(notes){notes.forEach((note,index)=>{note.x=40+(index%4)*340;note.y=40+Math.floor(index/4)*330;});}
 export const normalize = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function classify(description){
  const text=normalize(description);
@@ -9,7 +11,7 @@ export function validateBackup(raw){
  if(!raw||raw.version!==1)throw new Error('Este não é um backup compatível do Órbita.');
  const string=(v,max=20000)=>typeof v==='string'&&v.length<=max;
  const list=(v,fn)=>Array.isArray(v)&&v.length<=1000&&v.every(fn);
- if(!list(raw.tasks,t=>t&&string(t.id,100)&&string(t.text,500)&&typeof t.done==='boolean')||!list(raw.notes,n=>n&&string(n.id,100)&&string(n.title,150)&&string(n.text)&&['lavender','yellow','green','peach','pink','blue'].includes(n.color)&&Number.isFinite(n.x)&&n.x>=0&&n.x<=1400&&Number.isFinite(n.y)&&n.y>=0&&n.y<=1200)||!list(raw.prompts,p=>p&&string(p.id,100)&&string(p.title,150)&&string(p.text)&&string(p.category,50)&&string(p.tags,500))||!list(raw.favorites,f=>interfaces.some(i=>i.id===f))||!string(raw.quickNote)||!string(raw.studyText,100000)||!string(raw.studyTitle,150)||!list(raw.analyses,a=>a&&string(a.id,100)&&string(a.text)&&string(a.date,100)))throw new Error('O arquivo está incompleto ou contém dados inválidos.');
+ if(!list(raw.tasks,t=>t&&string(t.id,100)&&string(t.text,500)&&typeof t.done==='boolean')||!list(raw.notes,n=>n&&string(n.id,100)&&string(n.title,150)&&string(n.text)&&['lavender','yellow','green','peach','pink','blue'].includes(n.color)&&Number.isFinite(n.x)&&n.x>=0&&n.x<=1400&&Number.isFinite(n.y)&&n.y>=0&&n.y<=MAX_CANVAS_Y)||!list(raw.prompts,p=>p&&string(p.id,100)&&string(p.title,150)&&string(p.text)&&string(p.category,50)&&string(p.tags,500))||!list(raw.favorites,f=>interfaces.some(i=>i.id===f))||!string(raw.quickNote)||!string(raw.studyText,100000)||!string(raw.studyTitle,150)||!list(raw.analyses,a=>a&&string(a.id,100)&&string(a.text)&&string(a.date,100)))throw new Error('O arquivo está incompleto ou contém dados inválidos.');
  for(const key of ['tasks','notes','prompts','analyses'])if(new Set(raw[key].map(i=>i.id)).size!==raw[key].length)throw new Error('O backup tem identificadores repetidos.');
  return Object.fromEntries(Object.keys(createInitialState()).map(k=>[k,raw[k]]));
 }
