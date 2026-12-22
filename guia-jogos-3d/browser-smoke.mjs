@@ -62,8 +62,8 @@ try{
   ws.onmessage=event=>{const m=JSON.parse(event.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);oldMessage(event);};
   const call=(method,params={})=>send(method,params,session);
   async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
-  async function waitFor(expression){for(let i=0;i<80;i++){if(await evaluate(expression))return;await new Promise(resolve=>setTimeout(resolve,50));}throw new Error('Timed out: '+expression);}
-  async function go(n){await evaluate(`location.hash='#${n}'`);await waitFor(`document.querySelector('nav a[aria-current]')?.getAttribute('href')==='#${n}'`);}
+  async function waitFor(expression){for(let i=0;i<80;i++){if(await evaluate(expression))return;await new Promise(resolve=>setTimeout(resolve,50));}throw new Error('Timed out: '+expression+' at '+await evaluate('location.href')+'; '+JSON.stringify(errors));}
+  async function go(n){await evaluate(`document.querySelector('nav a[href$="#${n}"]').click()`);await waitFor(`document.querySelector('nav a[aria-current]')?.hash==='#${n}'`);}
   const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const input=(selector,value)=>evaluate(`(()=>{const t=document.querySelector(${JSON.stringify(selector)});t.value=${JSON.stringify(value)};t.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const change=(selector,value)=>evaluate(`(()=>{const t=document.querySelector(${JSON.stringify(selector)});t.value=${JSON.stringify(value)};t.dispatchEvent(new Event('change',{bubbles:true}));})()`);
@@ -211,13 +211,27 @@ try{
     await click('#search-button');await input('#global-search',query);
     const url=await evaluate(`document.querySelector('[data-search-result][href$="#${chapter}"]').href`);
     assert.equal(new URL(url).searchParams.get('q'),query);
+    await click(`[data-search-result][href$="#${chapter}"]`);
+    assert.equal(await evaluate('location.href'),url);
+    await call('Page.reload');await waitFor(`document.querySelector('${selector}')`);
+    await go(1);assert.equal(await evaluate('new URLSearchParams(location.search).has("q")'),false);
+    await evaluate('history.back()');await waitFor(`document.querySelector('${selector}')&&new URLSearchParams(location.search).get('q')===${JSON.stringify(query)}`);
+    await evaluate('history.forward()');await waitFor('document.querySelector("nav a[aria-current]").hash==="#1"&&!new URLSearchParams(location.search).has("q")');
     // A fresh document follows the same URL as a native new-tab activation.
     await call('Page.navigate',{url});await waitFor(`document.querySelector('${selector}')`);
     if(chapter===7)assert.equal(await evaluate('document.querySelector(".prompt-card:last-child pre").textContent'),source.prompts[5].variants[1].text);
     await call('Page.reload');await waitFor(`document.querySelector('${selector}')`);
+    await click('#search-button');await input('#global-search','');
+    const overviewURL=await evaluate('document.querySelector("[data-search-result][href$=\\"#5\\"]").href');
+    assert.equal(new URL(overviewURL).searchParams.has('q'),false);
+    await call('Page.navigate',{url:overviewURL});await waitFor('document.querySelector("#tab-styles[aria-selected=true]")');
     await go(1);assert.equal(await evaluate('new URLSearchParams(location.search).has("q")'),false);
   }
-  console.log('PASS: copied/new-tab search URLs restore checklist, engine and prompt destinations on load and reload');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href$="#5"]');
+  await click('#search-button');await input('#global-search','50–100 draw calls');await click('[data-search-result][href$="#5"]');
+  await evaluate('history.back()');await waitFor('document.querySelector("#tab-engines[aria-selected=true]")');
+  await evaluate('history.forward()');await waitFor('document.querySelector("#tab-performance[aria-selected=true]")');await go(1);
+  console.log('PASS: search URLs restore exact destinations on regular/new-tab load, reload, Back and Forward; empty search links contain no stale query');
   await call('Emulation.setDeviceMetricsOverride',{width:360,height:900,deviceScaleFactor:1,mobile:true});
   for(const [chapter,key] of [[1,'environments'],[5,'styles'],[5,'engines'],[5,'pillars']]){
     await go(chapter);if(chapter===5)await click(`[data-tab="${key}"]`);

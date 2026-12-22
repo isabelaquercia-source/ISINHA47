@@ -109,7 +109,7 @@ document.addEventListener('keydown',event=>{
   }
 });
 function navigation() {
-  $('#navigation').innerHTML=navNames.map((name,i)=>`<a href="#${i+1}" ${page===i+1?'aria-current="page"':''} class="${page===i+1?'active':''}">${icon(navIcons[i])}<span>${e(name)}</span><small>${readSections.includes(i+1)?icon('check'):String(i+1).padStart(2,'0')}</small></a>`).join('');
+  $('#navigation').innerHTML=navNames.map((name,i)=>`<a href="?#${i+1}" ${page===i+1?'aria-current="page"':''} class="${page===i+1?'active':''}">${icon(navIcons[i])}<span>${e(name)}</span><small>${readSections.includes(i+1)?icon('check'):String(i+1).padStart(2,'0')}</small></a>`).join('');
   const count=readSections.filter(n=>Number.isInteger(n)&&n>=1&&n<=9).length;
   $('#reading-count').textContent=`${count} de 9`;
   $('#reading-progress').style.width=`${count/9*100}%`;
@@ -154,18 +154,18 @@ function compareTray() {
   const tray=$('#compare-tray');tray.hidden=!selected.length;document.body.classList.toggle('comparison-active',Boolean(selected.length));
   tray.innerHTML=`${icon('compare')}<div><strong>${selected.length} ${selected.length===1?'item selecionado':'itens selecionados'} · ${tableNames[selectedTable]||''}</strong><small>${selected.length<2?'Escolha mais um para comparar.':'Compare os detalhes lado a lado.'}</small></div><button class="button primary" data-open-compare ${selected.length<2?'disabled':''}>Comparar ${icon('arrow')}</button><button class="icon-button" data-clear-compare aria-label="Limpar comparação">${icon('close')}</button>`;
 }
-function home() {return `<section class="hero"><div class="hero-copy"><p class="eyebrow">DO PRIMEIRO PROMPT AO PLAY</p><h2>Da sua ideia ao<br>próximo <em>mundo.</em></h2><p>Conecte o ecossistema Google AI, encontre seu estilo visual e transforme um conceito em um jogo web 2.5D ou 3D.</p><div class="hero-actions"><a class="button primary" href="#5">Explorar possibilidades ${icon('arrow')}</a><a href="#9" class="text-link">Ver o caminho completo ↗</a></div></div><div class="hero-art">${scene(2,true)}<span class="art-caption">2.5D · infinitas perspectivas</span></div></section>
-    <div class="stats"><a href="#1"><span class="stat-icon">${icon('grid')}</span><strong>03</strong><div>Ambientes<span>Um lugar para cada etapa</span></div>${icon('arrow')}</a><a href="#5"><span class="stat-icon purple">${icon('cube')}</span><strong>08</strong><div>Estilos visuais<span>Encontre a sua linguagem</span></div>${icon('arrow')}</a><a href="#7"><span class="stat-icon sand">${icon('copy')}</span><strong>06</strong><div>Prompts prontos<span>Copie, adapte e construa</span></div>${icon('arrow')}</a></div>
+function home() {return `<section class="hero"><div class="hero-copy"><p class="eyebrow">DO PRIMEIRO PROMPT AO PLAY</p><h2>Da sua ideia ao<br>próximo <em>mundo.</em></h2><p>Conecte o ecossistema Google AI, encontre seu estilo visual e transforme um conceito em um jogo web 2.5D ou 3D.</p><div class="hero-actions"><a class="button primary" href="?#5">Explorar possibilidades ${icon('arrow')}</a><a href="?#9" class="text-link">Ver o caminho completo ↗</a></div></div><div class="hero-art">${scene(2,true)}<span class="art-caption">2.5D · infinitas perspectivas</span></div></section>
+    <div class="stats"><a href="?#1"><span class="stat-icon">${icon('grid')}</span><strong>03</strong><div>Ambientes<span>Um lugar para cada etapa</span></div>${icon('arrow')}</a><a href="?#5"><span class="stat-icon purple">${icon('cube')}</span><strong>08</strong><div>Estilos visuais<span>Encontre a sua linguagem</span></div>${icon('arrow')}</a><a href="?#7"><span class="stat-icon sand">${icon('copy')}</span><strong>06</strong><div>Prompts prontos<span>Copie, adapte e construa</span></div>${icon('arrow')}</a></div>
     ${sectionTitle('Cada ferramenta, um papel.','01 / O ecossistema')}
     <p class="section-intro">Valide uma mecânica no Playground, prototipe no Build Mode e escale a produção em uma IDE agêntica.</p>${table('environments')}
-    <div class="insight">${icon('spark')}<div><strong>Comece pequeno. Conecte quando precisar.</strong><p>Nenhuma IA fecha o pipeline sozinha. Um vertical slice jogável vale mais que um projeto enorme sem direção.</p></div><a href="#9">Montar meu percurso ${icon('arrow')}</a></div>`;}
+    <div class="insight">${icon('spark')}<div><strong>Comece pequeno. Conecte quando precisar.</strong><p>Nenhuma IA fecha o pipeline sozinha. Um vertical slice jogável vale mais que um projeto enorme sem direção.</p></div><a href="?#9">Montar meu percurso ${icon('arrow')}</a></div>`;}
 function studio() {
   const options=[['Prompt direto','Descreva a mecânica, use voz ou acople imagens e dados com AI Chips.'],['I’m Feeling Lucky','Explore uma ideia gerada automaticamente e use-a como ponto de partida.'],['Remix da galeria','Inspecione um jogo da App Gallery e adapte o código com Copy App.'],['Importar do GitHub','Continue um repositório existente pelo menu Add files.']];
   return `<div class="split-banner"><div><p class="eyebrow">BUILD MODE</p><h2>Descreva. Jogue. Refine.</h2><p>O material descreve Web apps com React / Next.js / Angular + Node.js e Android nativo com Kotlin + Jetpack Compose.</p><a class="text-link" href="https://aistudio.google.com/apps" target="_blank" rel="noopener">Abrir Google AI Studio ↗</a></div><div class="code-window"><div><i></i><i></i><i></i><span>seu-primeiro-jogo / prompt</span></div><p><span>01</span> Ask me questions about the plan first.</p><p><span>02</span> Câmera · controles · estilo · orçamento</p><p><span>03</span> Um vertical slice. Um loop divertido.</p><button class="button quiet" data-copy-starter="studio" aria-label="Copiar prompt: Primeiro jogo no AI Studio">${icon('copy')} Copiar prompt inicial</button></div></div>${sectionTitle('Quatro jeitos de começar')}<div class="entry-grid">${options.map((o,i)=>`<button class="entry-card ${i===0?'active':''}" data-entry="${i}" aria-pressed="${i===0}"><span>0${i+1}</span><strong>${o[0]}</strong>${icon('arrow')}</button>`).join('')}</div><div class="entry-detail" id="entry-detail">${options[0][1]}</div>${sectionTitle('Do ajuste visual à publicação','Recursos descritos no material')}${table('features')}`;
 }
 function models() {
   const blocks=data.sections[2].text.split('\n').filter(line=>/^(Gemini 4 |Nano Banana 3:|Google Stitch:)/.test(line));
-  return `${sectionTitle('Um ecossistema. Especialidades diferentes.')}<div class="model-grid">${blocks.map((line,i)=>{const [name,...rest]=line.split(': ');return `<article class="model-card"><div class="model-card-top">${icon(i<3?'spark':i===3?'eye':'layers')}<span>${i<3?'RACIOCÍNIO & CÓDIGO':i===3?'GERAÇÃO VISUAL':'DESIGN DE INTERFACE'}</span></div><h2>${e(name)}</h2><p>${e(rest.join(': '))}</p></article>`;}).join('')}</div><div class="insight">${icon('layers')}<div><strong>Separe os papéis, mantenha a identidade.</strong><p>Gemini para lógica e shaders. Nano Banana para conceitos e imagens. Stitch para menus, HUD e regras de design.</p></div><a href="#6">Conectar o pipeline ${icon('arrow')}</a></div>`;
+  return `${sectionTitle('Um ecossistema. Especialidades diferentes.')}<div class="model-grid">${blocks.map((line,i)=>{const [name,...rest]=line.split(': ');return `<article class="model-card"><div class="model-card-top">${icon(i<3?'spark':i===3?'eye':'layers')}<span>${i<3?'RACIOCÍNIO & CÓDIGO':i===3?'GERAÇÃO VISUAL':'DESIGN DE INTERFACE'}</span></div><h2>${e(name)}</h2><p>${e(rest.join(': '))}</p></article>`;}).join('')}</div><div class="insight">${icon('layers')}<div><strong>Separe os papéis, mantenha a identidade.</strong><p>Gemini para lógica e shaders. Nano Banana para conceitos e imagens. Stitch para menus, HUD e regras de design.</p></div><a href="?#6">Conectar o pipeline ${icon('arrow')}</a></div>`;
 }
 function visual() {
   const items=[['Alinhe antes de codar','Trave câmera, gênero, estilo, controles e orçamento. Comece com “Ask me questions about the plan first”.'],['Crie um Alvo 2K','Capture a cena sem HUD, peça uma reinterpretação visual e compare original e alvo para orientar luzes e shaders.'],['Calibre no preview','Use sliders para testar valores. Exporte JSON e peça para fixar a configuração no código.'],['Feche o ciclo de crítica','No Antigravity, Blender MCP e testes de navegador conectam modelagem, inspeção e refinamento.']];
@@ -191,7 +191,7 @@ function walkthrough(kind) {
   const names=kind==='assets'?['Conceito & paleta','Turnaround','Malha & retopologia','Texturas PBR','Materiais seamless','Rig & exportação']:['Validar mecânica','Direção visual','Malhas & materiais','Interface & HUD','Engenharia & build'];
   const labels=kind==='assets'?['NANO BANANA','REFERÊNCIA MULTIÂNGULO','TRIPO · MESHY · RODIN','MESHY · REMOVE LIGHTING','MATERIAL MAKER · BLENDER','MIXAMO · .GLB']:['DIA 1','DIAS 2–4','DIAS 4–7','DIAS 5–6','PRODUÇÃO CONTÍNUA'];
   const current=activeStage[kind];
-  return `${kind==='assets'?`<div class="pipeline-summary"><p class="eyebrow">IDEIA 2D → ASSET PRONTO PARA A ENGINE</p><h2>Um bom asset não nasce<br>em um único clique.</h2><p>Conceito consistente, geometria limpa, materiais corretos.<br>Explore cada entrega antes de seguir para a próxima.</p></div>`:`<div class="meta-intro"><span class="eyebrow">O CAMINHO COMPLETO</span><h2>Velocidade para começar.<br>Critério para terminar.</h2><p>As datas são estimativas do guia, não um prazo fixo. As fases de arte e interface podem se sobrepor.</p></div>`}<div class="walkthrough" data-walkthrough="${kind}"><div class="stage-track" aria-label="Etapas do ${kind==='assets'?'pipeline':'meta-stack'}">${names.map((name,i)=>`<button class="stage-step ${i===current?'active':''} ${visitedStages[kind].has(i)&&i!==current?'past':''}" data-stage="${i}" data-kind="${kind}" aria-pressed="${i===current}"><span>${visitedStages[kind].has(i)&&i!==current?icon('check')+'<span class="sr-only">Etapa visitada</span>':String(i+1).padStart(2,'0')}</span><strong>${name}</strong><small>${labels[i]}</small></button>`).join('')}</div><article class="stage-detail"><div class="stage-visual">${scene((current+2)%8)}<span>${kind==='assets'?['REFERÊNCIA 2D','FRENTE · LADO · COSTAS','GEOMETRIA OTIMIZADA','ALBEDO · NORMAL · ROUGHNESS','sRGB + DADOS LINEARES','IDLE · WALK · RUN'][current]:'ETAPA '+(current+1)+' DE 5'}</span></div><div class="stage-copy"><p class="eyebrow">${labels[current]} <span>/</span> ${String(current+1).padStart(2,'0')}</p><h2>${names[current]}</h2><p>${e(stages[current]?.split(': ').slice(1).join(': ')||stages[current]||'')}</p><div class="stage-controls"><button class="button quiet" data-step="-1" data-kind="${kind}" ${current===0?'disabled':''}>Anterior</button><span>${current+1} / ${stages.length}</span><button class="button primary" data-step="1" data-kind="${kind}" ${current===stages.length-1?'disabled':''}>Próxima etapa ${icon('arrow')}</button></div></div></article></div>${kind==='assets'?`<div class="insight">${icon('eye')}<div><strong>Mapas de dados não são imagens de cor.</strong><p>Albedo em sRGB; Normal, Roughness e Height em Linear. Derive normais algoritmicamente e confira o eixo Y do canal verde.</p></div></div>`:`<div class="insight">${icon('copy')}<div><strong>Seu primeiro passo já está pronto.</strong><p>Comece pelo contrato de arquitetura e valide um vertical slice antes de ampliar o projeto.</p></div><a href="#7">Abrir prompts ${icon('arrow')}</a></div>`}`;
+  return `${kind==='assets'?`<div class="pipeline-summary"><p class="eyebrow">IDEIA 2D → ASSET PRONTO PARA A ENGINE</p><h2>Um bom asset não nasce<br>em um único clique.</h2><p>Conceito consistente, geometria limpa, materiais corretos.<br>Explore cada entrega antes de seguir para a próxima.</p></div>`:`<div class="meta-intro"><span class="eyebrow">O CAMINHO COMPLETO</span><h2>Velocidade para começar.<br>Critério para terminar.</h2><p>As datas são estimativas do guia, não um prazo fixo. As fases de arte e interface podem se sobrepor.</p></div>`}<div class="walkthrough" data-walkthrough="${kind}"><div class="stage-track" aria-label="Etapas do ${kind==='assets'?'pipeline':'meta-stack'}">${names.map((name,i)=>`<button class="stage-step ${i===current?'active':''} ${visitedStages[kind].has(i)&&i!==current?'past':''}" data-stage="${i}" data-kind="${kind}" aria-pressed="${i===current}"><span>${visitedStages[kind].has(i)&&i!==current?icon('check')+'<span class="sr-only">Etapa visitada</span>':String(i+1).padStart(2,'0')}</span><strong>${name}</strong><small>${labels[i]}</small></button>`).join('')}</div><article class="stage-detail"><div class="stage-visual">${scene((current+2)%8)}<span>${kind==='assets'?['REFERÊNCIA 2D','FRENTE · LADO · COSTAS','GEOMETRIA OTIMIZADA','ALBEDO · NORMAL · ROUGHNESS','sRGB + DADOS LINEARES','IDLE · WALK · RUN'][current]:'ETAPA '+(current+1)+' DE 5'}</span></div><div class="stage-copy"><p class="eyebrow">${labels[current]} <span>/</span> ${String(current+1).padStart(2,'0')}</p><h2>${names[current]}</h2><p>${e(stages[current]?.split(': ').slice(1).join(': ')||stages[current]||'')}</p><div class="stage-controls"><button class="button quiet" data-step="-1" data-kind="${kind}" ${current===0?'disabled':''}>Anterior</button><span>${current+1} / ${stages.length}</span><button class="button primary" data-step="1" data-kind="${kind}" ${current===stages.length-1?'disabled':''}>Próxima etapa ${icon('arrow')}</button></div></div></article></div>${kind==='assets'?`<div class="insight">${icon('eye')}<div><strong>Mapas de dados não são imagens de cor.</strong><p>Albedo em sRGB; Normal, Roughness e Height em Linear. Derive normais algoritmicamente e confira o eixo Y do canal verde.</p></div></div>`:`<div class="insight">${icon('copy')}<div><strong>Seu primeiro passo já está pronto.</strong><p>Comece pelo contrato de arquitetura e valide um vertical slice antes de ampliar o projeto.</p></div><a href="?#7">Abrir prompts ${icon('arrow')}</a></div>`}`;
 }
 function promptCopyLabel(i) {
   const p=data.prompts[i],variant=p.variants[promptVariants[i]||0];
@@ -202,7 +202,7 @@ function prompts() {
 }
 function limits() {
   const lines=data.sections[7].text.split('\n').slice(1).filter(Boolean);
-  return `<div class="limits-intro">${icon('alert')}<div><h2>Automatize o trabalho. Não o critério.</h2><p>Os limites abaixo vêm do material original. Use-os como pontos de revisão no seu projeto.</p></div></div><div class="limits-list">${lines.map((line,i)=>{const [title,...body]=line.split(': ');return `<details ${i===0?'open':''}><summary><span>0${i+1}</span><h3>${e(title)}</h3>${icon('arrow')}</summary><p>${e(body.join(': '))}</p></details>`;}).join('')}</div><a href="#7" class="button primary">Voltar aos contratos técnicos ${icon('arrow')}</a>`;
+  return `<div class="limits-intro">${icon('alert')}<div><h2>Automatize o trabalho. Não o critério.</h2><p>Os limites abaixo vêm do material original. Use-os como pontos de revisão no seu projeto.</p></div></div><div class="limits-list">${lines.map((line,i)=>{const [title,...body]=line.split(': ');return `<details ${i===0?'open':''}><summary><span>0${i+1}</span><h3>${e(title)}</h3>${icon('arrow')}</summary><p>${e(body.join(': '))}</p></details>`;}).join('')}</div><a href="?#7" class="button primary">Voltar aos contratos técnicos ${icon('arrow')}</a>`;
 }
 function keepStageVisible(previous){
   const track=$('.stage-track');if(!track)return;
@@ -222,7 +222,7 @@ function render({focus=false}={}) {
   if(tableKey){selectedTable=tableKey;selected=comparisons[tableKey]||[];}
   compareTray();navigation();closeMenu({restoreFocus:false});
   const body=[home,studio,models,visual,architecture,()=>walkthrough('assets'),prompts,limits,()=>walkthrough('meta')][page-1]();
-  $('#content').innerHTML=pageHead()+body+sourceDetails()+`<div class="chapter-nav">${page>1?`<a href="#${page-1}"><small>SEÇÃO ANTERIOR</small><strong>← ${navNames[page-2]}</strong></a>`:'<span></span>'}${page<9?`<a href="#${page+1}"><small>CONTINUE EXPLORANDO</small><strong>${navNames[page]} →</strong></a>`:`<a href="#1"><small>RECOMEÇAR O PERCURSO</small><strong>Voltar ao ecossistema →</strong></a>`}</div>`;
+  $('#content').innerHTML=pageHead()+body+sourceDetails()+`<div class="chapter-nav">${page>1?`<a href="?#${page-1}"><small>SEÇÃO ANTERIOR</small><strong>← ${navNames[page-2]}</strong></a>`:'<span></span>'}${page<9?`<a href="?#${page+1}"><small>CONTINUE EXPLORANDO</small><strong>${navNames[page]} →</strong></a>`:`<a href="?#1"><small>RECOMEÇAR O PERCURSO</small><strong>Voltar ao ecossistema →</strong></a>`}</div>`;
   $$('[data-table]').forEach(panel=>updateTable(panel.dataset.table));
   keepStageVisible();
   if(focus){window.scrollTo(0,0);$('#content').focus({preventScroll:true});}
@@ -242,7 +242,7 @@ function searchResults(query) {
   const matches=data.sections.map((s,i)=>({...s,i,searchText:navNames[i]+' '+s.title+' '+s.text+(i===0?data.intro:'')+(i===4?' Checklist de performance do projeto '+performanceItems.join(' '):'')})).filter(s=>!q||normalize(s.searchText).includes(q));
   $('#search-results').innerHTML=`<p class="search-summary">${q?matches.length+(matches.length===1?' seção encontrada':' seções encontradas'):'Navegue pelos capítulos'}</p>`+matches.map(s=>{
     const text=s.searchText.replace(/\n/g,' '),at=normalize(text).indexOf(q),start=Math.max(0,at-55);
-    return `<a href="${q?'?q='+encodeURIComponent(query.trim()):''}#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
+    return `<a href="?${q?'q='+encodeURIComponent(query.trim()):''}#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
   }).join('')+(matches.length?'':'<p class="empty">Nada encontrado. Experimente “câmera”, “PBR” ou “Three.js”.</p>');
 }
 function findSearchTarget(chapter,query) {
@@ -280,9 +280,10 @@ function prepareSearchTarget(chapter,query){
   if(target.kind){activeStage[target.kind]=target.stage;visitedStages[target.kind].add(target.stage);}
   pendingSearch=target;
 }
-function clearSearchURL(){
-  const url=new URL(location.href);if(!url.searchParams.has('q'))return;
-  url.searchParams.delete('q');history.replaceState(null,'',url);
+function renderRoute({focus=false}={}){
+  const query=new URLSearchParams(location.search).get('q');
+  if(query?.trim())prepareSearchTarget(/^[1-9]$/.test(location.hash.slice(1))?Number(location.hash.slice(1)):1,query);
+  render({focus});
 }
 function revealSearchTarget(target) {
   let node;
@@ -360,7 +361,12 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('click',event=>{
   const t=event.target.closest('button,a');if(!t)return;
-  if(t.closest('#sidebar')&&t.tagName==='A')closeMenu({restoreFocus:t.hash===location.hash});
+  if(t.tagName==='A'&&(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
+  if(t.closest('#sidebar')&&t.tagName==='A'){
+    const same=t.hash===location.hash,wasOpen=$('#sidebar').classList.contains('open');
+    closeMenu({restoreFocus:same});
+    if(wasOpen&&same){event.preventDefault();return;}
+  }
   if(t.classList.contains('skip')){event.preventDefault();$('#content').focus();$('#content').scrollIntoView({block:'start'});return;}
   if(t.hasAttribute('data-read')){readSections=readSections.includes(page)?readSections.filter(x=>x!==page):[...readSections,page];store('playbook-read',readSections);navigation();t.setAttribute('aria-pressed',String(readSections.includes(page)));t.innerHTML=icon(readSections.includes(page)?'check':'book')+(readSections.includes(page)?'Seção lida':'Marcar como lida');}
   if(t.dataset.sort){const key=t.dataset.sort;const column=Number(t.dataset.column);tableState[key]={...tableState[key],sort:column,reverse:tableState[key]?.sort===column?!tableState[key].reverse:false};updateTable(key);}
@@ -385,17 +391,21 @@ document.addEventListener('click',event=>{
   if(t.hasAttribute('data-copy-settings'))copy(JSON.stringify(settings(),null,2),t);
   if(t.hasAttribute('data-reset-settings')){$$('[data-tuning]').forEach(i=>i.value=calibrationDefaults[i.dataset.tuning]);resetCopyButton($('[data-copy-settings]'));tune();}
   if(t.hasAttribute('data-reset-performance')){performanceChecks.clear();$$('[data-performance]').forEach(input=>input.checked=false);$('#performance-count').textContent=`0 de ${performanceItems.length} verificados`;}
-  if(t.hasAttribute('data-search-result')){
-    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    event.preventDefault();clearSearchURL();prepareSearchTarget(Number(t.hash.slice(1)),t.dataset.query);modal.close();
-    if(t.hash===location.hash)render({focus:true});else location.hash=t.hash;
+  if(t.tagName==='A'){
+    const url=new URL(t.href);
+    if(url.origin!==location.origin||url.pathname!==location.pathname||!/^#[1-9]$/.test(url.hash))return;
+    event.preventDefault();
+    if(!t.hasAttribute('data-search-result'))url.searchParams.delete('q');
+    else modal.close();
+    if(url.href===location.href&&!t.hasAttribute('data-search-result'))return;
+    if(url.href!==location.href)history.pushState(null,'',url);
+    renderRoute({focus:true});
   }
 });
 document.addEventListener('keydown',event=>{const tab=event.target.closest('[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=['styles','engines','pillars','performance'];const index=tabs.indexOf(architectureTab);architectureTab=event.key==='Home'?tabs[0]:event.key==='End'?tabs[3]:tabs[(index+(event.key==='ArrowRight'?1:3))%4];render();$('#tab-'+architectureTab).focus();});
-window.addEventListener('hashchange',()=>{clearSearchURL();render({focus:true});});
+window.addEventListener('hashchange',()=>renderRoute({focus:true}));
+window.addEventListener('popstate',()=>renderRoute({focus:true}));
 try{
   const response=await fetch('./data.json');if(!response.ok)throw new Error('Dados indisponíveis');data=await response.json();
-  const query=new URLSearchParams(location.search).get('q');
-  if(query?.trim())prepareSearchTarget(/^[1-9]$/.test(location.hash.slice(1))?Number(location.hash.slice(1)):1,query);
-  render();
+  renderRoute();
 }catch{$('#content').innerHTML='<h1>Não foi possível abrir o guia.</h1><p>Recarregue a página para tentar novamente.</p>';}
