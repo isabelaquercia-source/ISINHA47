@@ -90,6 +90,9 @@ try{
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#compare-tray")).visibility'),'hidden');
   assert.equal(await evaluate('document.querySelector("#search-button").getAttribute("aria-label")'),'Buscar no guia');
   if(process.env.MOBILE_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(process.env.MOBILE_SCREENSHOT,Buffer.from(shot.data,'base64'));}
+  await call('Emulation.setDeviceMetricsOverride',{width:900,height:600,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#compare-tray")).visibility'),'visible');
+  await call('Emulation.setDeviceMetricsOverride',{width:400,height:900,deviceScaleFactor:1,mobile:true});
   await click('#scrim');assert.equal(await evaluate('getComputedStyle(document.querySelector("#compare-tray")).visibility'),'visible');
   console.log('PASS: mobile search has a name and comparison tray stays behind the drawer');
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
