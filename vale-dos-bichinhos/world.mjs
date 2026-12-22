@@ -1,20 +1,58 @@
 import * as THREE from '../auralis/vendor/three.module.min.js';
 import { smooth, flightFov, cameraClearance } from './core.mjs';
 
+function paintToon(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vPaint;')
+    .replace('#include <project_vertex>', 'vPaint = transformed;\n#include <project_vertex>');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <gradientmap_pars_fragment>', `
+      varying vec3 vPaint;
+      vec3 getGradientIrradiance(vec3 normal, vec3 lightDirection) {
+        float grain = sin(dot(vPaint, vec3(21.0, 13.0, 17.0)))
+                    * sin(dot(vPaint, vec3(9.0, 23.0, -11.0)));
+        float light = dot(normal, lightDirection) + 0.045 * grain;
+        float feather = clamp(fwidth(light), 0.025, 0.10);
+        float mid = smoothstep(-0.08 - feather, -0.08 + feather, light);
+        float high = smoothstep(0.56 - feather, 0.56 + feather, light);
+        return vec3(mix(mix(0.29, 0.62, mid), 1.0, high));
+      }
+    `)
+    .replace('#include <opaque_fragment>', `
+      float edge = pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 3.0);
+      outgoingLight += vec3(0.42, 0.55, 0.92) * edge * 0.075;
+      #include <opaque_fragment>
+    `);
+}
+
+function contactTexture() {
+  const size = 32;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x + 0.5) / size * 2 - 1, dy = (y + 0.5) / size * 2 - 1;
+      const alpha = Math.max(0, 1 - dx * dx - dy * dy) ** 3;
+      pixels.set([255, 255, 255, Math.round(255 * alpha)], 4 * (y * size + x));
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function createWorld(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const phone = matchMedia('(max-width: 700px), (pointer: coarse)');
   container.append(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xbde0d9);
-  scene.fog = new THREE.FogExp2(0xbde0d9, 0.009);
-  scene.add(new THREE.HemisphereLight(0xffefd4, 0xa79bcc, 2));
-  const sun = new THREE.DirectionalLight(0xffe7bd, 2.2);
-  sun.position.set(12, 20, -10);
+  scene.background = new THREE.Color(0xf2dbbd);
+  scene.fog = new THREE.FogExp2(scene.background, 0.012);
+  scene.add(new THREE.HemisphereLight(0xfaf1de, 0xb2a2d4, 1.25));
+  const sun = new THREE.DirectionalLight(0xffe6c3, 2.55);
+  sun.position.set(-6, 11, 9);
   scene.add(sun);
 
-  const bands = new THREE.DataTexture(new Uint8Array([85, 164, 255]), 3, 1, THREE.RedFormat);
-  bands.needsUpdate = true;
   const materials = new Map();
   const outlineMaterial = new THREE.MeshBasicMaterial({ color: 0x302637, side: THREE.BackSide });
   const sphere = new THREE.SphereGeometry(1, 16, 12);
@@ -26,7 +64,11 @@ export function createWorld(container) {
   const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.06, bevelEnabled: false, curveSegments: 7 });
 
   function mesh(parent, geometry, color, x, y, z, sx, sy, sz, outlined = false) {
-    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: bands }));
+    if (!materials.has(color)) {
+      const material = new THREE.MeshToonMaterial({ color });
+      material.onBeforeCompile = paintToon;
+      materials.set(color, material);
+    }
     const piece = new THREE.Mesh(geometry, materials.get(color));
     piece.position.set(x, y, z);
     piece.scale.set(sx, sy, sz);
@@ -43,6 +85,22 @@ export function createWorld(container) {
   field.rotation.x = -Math.PI / 2;
   const clearing = ball(scene, 0xb4ce8c, 0, -.075, 0, 8, .13, 6);
   clearing.rotation.y = .25;
+  const contactGeometry = new THREE.PlaneGeometry(1, 1);
+  contactGeometry.rotateX(-Math.PI / 2);
+  const contactMaterial = new THREE.MeshBasicMaterial({
+    color: 0x384052, map: contactTexture(), transparent: true, depthWrite: false, opacity: .38,
+  });
+  const petContact = new THREE.Mesh(contactGeometry, contactMaterial.clone());
+  scene.add(petContact);
+  const propContacts = new THREE.InstancedMesh(contactGeometry, contactMaterial, 54 + 42);
+  const contact = new THREE.Object3D();
+  let nextContact = 0;
+  function groundProp(x, y, z, width, depth) {
+    contact.position.set(x, y, z);
+    contact.scale.set(width, 1, depth);
+    contact.updateMatrix();
+    propContacts.setMatrixAt(nextContact++, contact.matrix);
+  }
   let seed = 87;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const cloud = [], crowns = [];
@@ -50,6 +108,7 @@ export function createWorld(container) {
     const angle = random() * Math.PI * 2, radius = 11 + random() * 65;
     const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
     const scale = .7 + random() * 1.6;
+    groundProp(x, -.05, z, 3.1 * scale, 2.55 * scale);
     mesh(scene, cone, 0x805865, x, .7 * scale, z, .25 * scale, .8 * scale, .25 * scale);
     const crown = mesh(scene, rock, i % 3 ? 0x458b77 : 0xc996b2, x, 2.2 * scale, z, 1.12 * scale, 1.7 * scale, 1.12 * scale, true);
     crowns.push(new THREE.Box3().setFromObject(crown));
@@ -66,9 +125,13 @@ export function createWorld(container) {
   for (let i = 0; i < 42; i++) {
     const a = random() * Math.PI * 2, r = 4.2 + random() * 4.4;
     const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    const cx = x * Math.cos(.25) - z * Math.sin(.25), cz = x * Math.sin(.25) + z * Math.cos(.25);
+    const surface = -.075 + .13 * Math.sqrt(Math.max(0, 1 - (cx / 8) ** 2 - (cz / 6) ** 2));
+    groundProp(x, Math.max(-.05, surface + .018), z, .65, .52);
     ball(scene, 0x4c946e, x, .16, z, .04, .19, .04);
     mesh(scene, rock, i % 2 ? 0xffc08a : 0xddabeb, x, .39, z, .16, .13, .16);
   }
+  scene.add(propContacts);
 
   function animal(id, color, accent) {
     const root = new THREE.Group(), body = new THREE.Group();
@@ -135,16 +198,31 @@ export function createWorld(container) {
   const follow = new THREE.Vector3(5, 3.2, 8.5);
   let clearance = 0;
   const aim = new THREE.Vector3(), target = new THREE.Vector3(), desired = new THREE.Vector3();
-  const portrait = matchMedia('(max-width: 680px)');
-  new ResizeObserver(() => {
-    const { clientWidth: width, clientHeight: height } = container;
+  let width = 0, height = 0, frameMounted, stageWidth = 1;
+  function frameScene(mounted) {
     if (!width || !height) return;
+    const style = getComputedStyle(container.parentElement);
+    const mode = mounted ? 'flight' : 'care';
+    const x = Number(style.getPropertyValue(`--${mode}-focus-x`));
+    const y = Number(style.getPropertyValue(`--${mode}-focus-y`));
+    stageWidth = Number(style.getPropertyValue(`--${mode}-stage-width`));
+    camera.setViewOffset(width, height, (.5 - x) * width, (.5 - y) * height, width, height);
+  }
+  function resize() {
+    ({ clientWidth: width, clientHeight: height } = container);
+    if (!width || !height) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, phone.matches ? 1.25 : 1.5));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-  }).observe(container);
+    frameScene(frameMounted);
+  }
+  new ResizeObserver(resize).observe(container);
+  phone.addEventListener('change', resize);
 
   return ({ selected, stage, mounted, flight, action, time, dt }) => {
+    if (mounted !== frameMounted) {
+      frameMounted = mounted;
+      frameScene(mounted);
+    }
     for (const [id, pet] of Object.entries(pets)) pet.root.visible = id === selected;
     const { root, body, head, muzzle, wings } = pets[selected];
     const size = selected === 'lilas' ? [1, 1.3, 1.65][stage] : 1;
@@ -158,6 +236,12 @@ export function createWorld(container) {
     root.rotation.set(0, mounted ? flight.yaw : chase * .35, mounted ? flight.bank : 0);
     body.position.y = mounted ? (flight.y > .15 ? .12 + Math.sin(time * 5) * .11 : 0) :
       rest ? -.11 : play ? Math.abs(arc) * Math.sin(progress * Math.PI) * .66 : eat && elapsed > .65 ? Math.abs(Math.sin(elapsed * 21)) * .11 : Math.sin(time * 2) * .04;
+    const heightAboveGround = Math.max(0, root.position.y + body.position.y * size);
+    const spread = size * (1 + Math.min(heightAboveGround, 4) * .13);
+    petContact.position.set(root.position.x, .063, root.position.z);
+    petContact.rotation.y = root.rotation.y;
+    petContact.scale.set(3.25 * spread, 1, 3.85 * spread);
+    petContact.material.opacity = .53 * Math.exp(-.45 * heightAboveGround);
     head.rotation.x = rest ? .28 : eat && elapsed > .62 ? Math.sin(elapsed * 22) * .16 : play ? -.15 : 0;
     muzzle.position.y = eat && elapsed > .62 ? -.06 + Math.sin(elapsed * 22) * .065 : -.05;
     for (const [i, wing] of wings.entries()) {
@@ -179,14 +263,18 @@ export function createWorld(container) {
     }
     rider.visible = mounted;
     for (const puff of cloud) puff.position.x += dt * .28;
+    const fov = mounted ? flightFov(flight.speed) : 43;
     if (mounted) {
       const s = Math.sin(flight.yaw), c = Math.cos(flight.yaw);
       desired.set(flight.x - s * 10, flight.y + 5.6, flight.z - c * 10);
       target.set(flight.x + s * 2.6, flight.y + 1.9, flight.z + c * 2.6);
     } else {
-      desired.set(portrait.matches ? 3.8 : 5.3, portrait.matches ? 3.25 : 3.7, 8.5);
-      target.set(portrait.matches ? 0 : -2.25, portrait.matches ? -.45 : 1.12, 0);
+      desired.set(4.4, 3.35, 8.5);
+      target.set(0, .92 * size, 0);
     }
+    const halfSpan = (selected === 'lilas' ? 2.55 : .9) * size;
+    const halfStage = desired.distanceTo(root.position) * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * camera.aspect * stageWidth;
+    desired.sub(target).multiplyScalar(Math.max(1, halfSpan / halfStage)).add(target);
     follow.lerp(desired, 1 - Math.exp(-dt * (mounted ? 4.8 : 6)));
     const required = cameraClearance(follow, crowns);
     clearance = Math.max(required, smooth(clearance, required, 5, dt));
@@ -195,7 +283,7 @@ export function createWorld(container) {
     aim.lerp(target, 1 - Math.exp(-dt * 6));
     camera.lookAt(aim);
     camera.rotateZ(mounted ? -flight.bank * .52 : 0);
-    camera.fov = smooth(camera.fov, mounted ? flightFov(flight.speed) : 43, 5, dt);
+    camera.fov = smooth(camera.fov, fov, 5, dt);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   };

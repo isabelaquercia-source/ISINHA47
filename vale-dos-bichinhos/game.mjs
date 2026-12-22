@@ -67,7 +67,7 @@ function renderCare() {
   $('grow').disabled = !dragon || adult;
   $('mount').disabled = !dragon || !adult || !draw;
   $('growth-hint').textContent = adult ? 'Lilás já pode levar você para voar!' :
-    'Cada cuidado que melhora uma barrinha ajuda Lilás a crescer. A montaria abre na fase adulta.';
+    'Melhore as barrinhas para Lilás crescer. A fase adulta libera a montaria.';
 }
 
 for (const button of careButtons) button.addEventListener('click', () => {
@@ -152,9 +152,7 @@ function renderPage() {
       return `<label class="step"><input type="checkbox" value="${key}"${state.checked.includes(key) ? ' checked' : ''}><span>${step}</span></label>`;
     }).join('')}<p class="challenge"><strong>Desafio extra:</strong> ${project.challenge}</p></div>
   </article>`;
-  $('page').classList.remove('page');
-  void $('page').offsetWidth;
-  $('page').classList.add('page');
+  $('page').scrollTop = 0;
   $('page-number').textContent = `Página ${page + 1} de ${PROJECTS.length}`;
   $('prev-page').disabled = page === 0;
   $('next-page').disabled = page === PROJECTS.length - 1;

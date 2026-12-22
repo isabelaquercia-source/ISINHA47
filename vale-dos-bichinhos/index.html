@@ -2,11 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#172d32">
   <meta name="description" content="Cuide dos seus bichinhos mágicos, voe de dragão e invente brincadeiras feitas à mão.">
   <title>Vale dos Bichinhos Mágicos</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gameplay-colors.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -23,12 +24,21 @@
       <div id="pets" class="pet-picker" role="group" aria-label="Escolher bichinho"></div>
       <div class="identity"><div><strong id="pet-name"></strong><small id="pet-kind"></small></div><span id="growth"></span></div>
       <div class="meters">
-        <label for="belly"><span>🍓 Barriguinha</span><output id="belly-value"></output></label>
-        <progress id="belly" max="100"></progress>
-        <label for="joy"><span>✨ Alegria</span><output id="joy-value"></output></label>
-        <progress id="joy" max="100"></progress>
-        <label for="energy"><span>🌙 Energia</span><output id="energy-value"></output></label>
-        <progress id="energy" max="100"></progress>
+        <div class="vital belly">
+          <label for="belly">Barriguinha</label>
+          <output id="belly-value" for="belly"></output>
+          <progress id="belly" max="100"></progress>
+        </div>
+        <div class="vital joy">
+          <label for="joy">Alegria</label>
+          <output id="joy-value" for="joy"></output>
+          <progress id="joy" max="100"></progress>
+        </div>
+        <div class="vital energy">
+          <label for="energy">Energia</label>
+          <output id="energy-value" for="energy"></output>
+          <progress id="energy" max="100"></progress>
+        </div>
       </div>
       <div class="care-actions">
         <button data-care="feed">🍓 Dar frutinha</button>
@@ -48,14 +58,14 @@
       <button id="land">Desmontar</button>
     </div>
     <div id="flight-buttons" class="flight-buttons" aria-label="Controles de voo" hidden>
-      <div><button data-flight="left" aria-label="Virar à esquerda">←</button><button data-flight="forward" aria-label="Avançar">↑</button><button data-flight="back" aria-label="Recuar">↓</button><button data-flight="right" aria-label="Virar à direita">→</button></div>
-      <div><button data-flight="up" aria-label="Subir">＋</button><button data-flight="down" aria-label="Descer">−</button></div>
+      <div><button data-flight="left" aria-label="Virar à esquerda" title="Virar à esquerda">←</button><button data-flight="forward" aria-label="Avançar" title="Avançar">↑</button><button data-flight="back" aria-label="Recuar" title="Recuar">↓</button><button data-flight="right" aria-label="Virar à direita" title="Virar à direita">→</button></div>
+      <div><button data-flight="up" aria-label="Subir" title="Subir">＋</button><button data-flight="down" aria-label="Descer" title="Descer">−</button></div>
     </div>
     <p id="status" class="status" role="status"></p>
     <p class="valley-label" aria-hidden="true">✦ &nbsp; VALE DA LUA-DE-MEL &nbsp; ✦</p>
   </main>
   <dialog id="book" aria-labelledby="book-title">
-    <header><div><p class="eyebrow">CADERNO DE INVENÇÕES</p><h2 id="book-title">Oficina do Vale</h2></div><button id="close-book" aria-label="Fechar livro">✕</button></header>
+    <header><div><p class="eyebrow">CADERNO DE INVENÇÕES</p><h2 id="book-title">Oficina do Vale</h2></div><button id="close-book" aria-label="Fechar livro" title="Fechar livro">✕</button></header>
     <div id="page" class="page"></div>
     <footer><button id="prev-page">← Anterior</button><span id="page-number" aria-live="polite"></span><button id="next-page">Próxima →</button></footer>
   </dialog>
