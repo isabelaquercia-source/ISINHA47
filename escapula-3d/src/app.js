@@ -25,6 +25,25 @@
              · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
      stats() · o pré-passo de profundidade do corpo translúcido não soma triângulos duas vezes
+   Acréscimos da rodada 4 — camadas e respiração alta (SPEC 12; sem usá-los, tudo continua igual ao de antes):
+     Camadas · peça com `inst.layer` (ex.: 'trapezius') é uma CAMADA: começa ESCONDIDA
+             · EVAPP.setLayer(nome, on) liga/desliga · EVAPP.layers (só leitura) = {trapezius: false}, uma chave por
+               camada das peças construídas (objeto congelado, trocado a cada mudança: leia de novo depois de setLayer)
+             · visível = as regras de setVisible({only, hide}) E a camada ligada (o `only` manda: only:['rhomboids']
+               não mostra o trapézio nem com a camada ligada; only:['trapezius'] mostra só ele, se a camada estiver ligada)
+             · número de peça escondida fica escondido; enquanto a camada está desligada a peça não é atualizada
+               (update) — ao ligar, ela recebe o estado da hora antes de aparecer; a tinta (setTint) chega a ela igual
+             · EVAPP.shot({…, layers: ['trapezius']}) desenha com essas camadas ligadas SÓ naquela foto; sem `layers`,
+               a foto sai com todas desligadas (como shot() já ignora o estado da tela: a foto de antes não muda)
+     Respirar· EVAPP.setBreathing(on, {modo: 'baixa' | 'alta'}) — sem modo, ligar = 'baixa' (como sempre foi)
+             · 'alta': a cada inspiração os ombros sobem — o estado DESENHADO ganha elev += 0,45 × breath (sem passar
+               de 1), somado ao que a usuária escolheu; as peças, a tinta e os números recebem esse estado
+             · trocar o modo com a respiração andando (setBreathing(true, {modo})) não reinicia o ciclo: os ombros
+               entram/saem do ritmo aos poucos (0,7 s), sem salto. Desligar volta ao repouso na hora, como na baixa.
+             · EVAPP.state continua sendo o estado ESCOLHIDO (breath incluído, como antes); EVAPP.stateEff (só leitura)
+               é o estado DESENHADO — é dele que saem as leituras durante a respiração (objeto vivo: não altere)
+             · EVAPP.breathMode (só leitura): 'baixa' | 'alta' (o último pedido; vale enquanto EVAPP.breathing)
+             · EVAPP.shot({…, breathMode: 'alta'}) desenha o state da foto com a regra da respiração alta
    Sem WebGL: EVAPP.errors recebe 'webgl: …', `ready` resolve e todos os métodos existem como no-op.
    ============================================================================ */
 (() => {
@@ -72,8 +91,9 @@ try {
 } catch (e) {
   APP.errors.push('webgl: ' + (e && e.message || e));
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
-  for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom']) APP[k] = () => {};
+  for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom', 'setLayer']) APP[k] = () => {};
   APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
+  APP.layers = Object.freeze({}); APP.breathMode = 'baixa'; Object.defineProperty(APP, 'stateEff', {get: () => APP.state, enumerable: true});
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
   APP.markers = []; APP.breathing = false; APP.three = null; APP.noWebGL = true;
@@ -320,11 +340,32 @@ function invalidate(){
 APP.invalidate = invalidate;
 const order = [];                                           // nomes das peças, na ordem de construção
 const updErr = {};
+/* estado DESENHADO (EVAPP.stateEff). Na respiração alta os ombros sobem a cada inspiração: elev += 0,45 × breath ×
+   altaK (sem passar de 1; altaK = quanto da regra vale agora, 0..1, com rampa na troca de modo). Sem a regra (respiração
+   baixa ou parada) as peças recebem o próprio EVAPP.state, como sempre; stEff é só o espelho dele. */
+const ALTA_ELEV = 0.45, stEff = {elev: 0, retr: 0, rot: 0, breath: 0};
+let altaK = 0, shotAlta = -1;                                // shotAlta ≥ 0: dentro de shot(), vale o pedido da foto
+function effState(){
+  const st = APP.state, k = shotAlta >= 0 ? shotAlta : altaK;
+  for (const c in stEff) if (!(c in st)) delete stEff[c];
+  for (const c in st) stEff[c] = st[c];
+  if (!(k > 0)) return st;
+  const e = Number(st.elev) || 0, b = Number(st.breath) || 0;
+  stEff.elev = e + Math.max(0, Math.min(ALTA_ELEV * k * b, 1 - e));    // soma, mas não passa de 1 (e nunca abaixa a escolhida)
+  return stEff;
+}
+/* camadas: peça com `inst.layer` só aparece com a camada ligada (EVAPP.setLayer). visReq guarda o que setVisible
+   pediu para cada peça (sem contar a camada); a visibilidade final é as duas coisas juntas. */
+const layerOn = {}, visReq = {}, partLayer = {};
+let layersView = Object.freeze({});
+const layerOff = n => partLayer[n] !== undefined && !layerOn[partLayer[n]];
+function refreshVisible(n){ const p = APP.parts[n]; if (p && p.group) p.group.visible = visReq[n] !== false && !layerOff(n); }
+function publishLayers(){ const o = {}; for (const n of order) if (partLayer[n] !== undefined) o[partLayer[n]] = !!layerOn[partLayer[n]]; layersView = Object.freeze(o); }
 function applyState(){
-  const st = APP.state;
+  const st = effState();
   for (const n of order){
     const p = APP.parts[n];
-    if (p && p.update){ try { p.update(st); } catch (e) { if (!updErr[n]){ updErr[n] = 1; APP.errors.push(n + ' (update): ' + (e && e.message || e)); } } }
+    if (p && p.update && !layerOff(n)){ try { p.update(st); } catch (e) { if (!updErr[n]){ updErr[n] = 1; APP.errors.push(n + ' (update): ' + (e && e.message || e)); } } }
   }
   if (tintOn) applyTint();
   placeMarkers();
@@ -332,9 +373,22 @@ function applyState(){
 APP.setState = parcial => { Object.assign(APP.state, parcial || {}); applyState(); invalidate(); };
 APP.setVisible = o => {
   o = o || {};
-  for (const n of order){ const p = APP.parts[n]; if (p && p.group) p.group.visible = (!o.only || o.only.indexOf(n) >= 0) && !(o.hide && o.hide.indexOf(n) >= 0); }
+  for (const n of order){ const p = APP.parts[n]; if (p && p.group){ visReq[n] = (!o.only || o.only.indexOf(n) >= 0) && !(o.hide && o.hide.indexOf(n) >= 0); refreshVisible(n); } }
   placeMarkers(); invalidate();
 };
+/* EVAPP.setLayer(nome, on): liga/desliga a camada. Ao ligar, a peça recebe o estado da hora (não era atualizada
+   escondida) e a tinta é reescrita nela, antes do quadro em que aparece. */
+APP.setLayer = (nome, on) => {
+  nome = String(nome); on = !!on;
+  const era = !!layerOn[nome]; layerOn[nome] = on;
+  for (const n of order) if (partLayer[n] === nome) refreshVisible(n);
+  publishLayers();
+  if (on !== era){ applyState(); if (!tintOn) applyTint(); }
+  else placeMarkers();
+  invalidate();
+};
+Object.defineProperty(APP, 'layers', {get: () => layersView, enumerable: true});
+Object.defineProperty(APP, 'stateEff', {get: () => { effState(); return stEff; }, enumerable: true});
 
 /* tinge os músculos pelo alongamento das fibras (strain): carmim = encurtado, azul = alongado.
    Materiais de EV.mats (têm userData.evTint) trocam de COR no shader conservando o claro-escuro (as fibras, as
@@ -359,9 +413,10 @@ function tintFor(s){
   return _tint;
 }
 function applyTint(){
+  const st = effState();                                              // o estado desenhado (respiração alta: com os ombros)
   for (const n of order){
     const p = APP.parts[n]; if (!p || !p.tint) continue;
-    let s = 0; if (tintOn && p.strain){ try { s = p.strain(APP.state) || 0; } catch (e) { s = 0; } }
+    let s = 0; if (tintOn && p.strain){ try { s = p.strain(st) || 0; } catch (e) { s = 0; } }
     const c = tintFor(isFinite(s) ? s : 0), k = c[3];
     for (const m of p.tint){
       if (!m) continue;
@@ -403,10 +458,18 @@ APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a
    marcar. A consulta é feita pelo ponto que fica MK_IN cm SOB a âncora, dentro do músculo: de frente dá no mesmo,
    e de perfil (o 4 visto de trás, no flanco) o número continua aceso enquanto houver músculo à vista ali. Tudo na GPU, sem ler pixels; o teste de profundidade comum
    do sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a
-   interface (as duas coisas se multiplicam). */
+   interface (as duas coisas se multiplicam).
+   CAMADA POR CIMA (rodada 4) — uma peça de camada (o trapézio) é uma lâmina fina deitada SOBRE os músculos que têm
+   número: a folga de 7 cm dos músculos não a deixaria encobrir nada. Ela entra na textura numa terceira passada,
+   com um código próprio no alfa (0,3, 0,4, …): para os números DELA vale a folga dos músculos (7 cm); para os números
+   dos OUTROS, qualquer coisa além de MK_COVER cm à frente da âncora encobre — com o trapézio opaco por cima, o 1, o 2 e
+   o 3 se apagam onde ele os cobre. Malha translúcida da camada (setOpacity < 1: "ver o que está embaixo") não entra na
+   passada: não encobre nada. Os números da própria camada só se apagam encobertos (ou de costas): para eles não vale
+   o "nada atrás até MK_FAR cm" (translúcida, ela não está na textura e atrás do alto do ombro pode não haver nada).
+   Sem camada à mostra a passada não existe e o shader faz a mesma conta de antes (tudo como antes). */
 const markers = new T.Group(); markers.visible = false; scene.add(markers);
 const markerList = [];
-const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_GAPM = 7, MK_FAR = 6, MK_IN = 0.9;
+const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_GAPM = 7, MK_FAR = 6, MK_IN = 0.9, MK_COVER = 0.1;
 let mkSize = null;                                                    // null = 1,5 cm · {frac, minPx, maxPx} = pixels na tela
 let MK_ZC = -2.1; try { MK_ZC = EV.mats.look.cage.value.z; } catch (e) { /* fica o padrão */ }   // z do eixo do tronco
 /* material da passada: profundidade LINEAR (0..1 = 0..far da câmera) nos canais RGB e, no alfa, de quem é a
@@ -419,7 +482,11 @@ const mkDepthMat = mkDepthMatOf('1.0'), mkDepthMatM = mkDepthMatOf('0.0');
 const mkRT = new T.WebGLRenderTarget(8, 8, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false});
 mkRT.texture.generateMipmaps = false;
 const mkU = {evDepth: {value: mkRT.texture}, evDP: {value: new T.Vector4(MK_GAPM, 900, MK_GAP, 0)}, evView: {value: camera.matrixWorldInverse}};   // evDP: folga à frente sobre músculo, longe, folga à frente sobre o resto (cm), folga atrás (0 = desligado)
-const mkGroups = [], mkKind = [], mkVis = [];                         // grupos das peças · 0 = translúcida (o corpo: não encobre nada), 1 = osso e o resto, 2 = músculo com número
+mkU.evCov = {value: MK_COVER};                                        // folga à frente sobre uma camada por cima (números dos outros)
+const mkGroups = [], mkKind = [], mkVis = [];                         // grupos das peças · 0 = translúcida (o corpo: não encobre nada), 1 = osso e o resto, 2 = músculo com número, 3 = camada (por cima)
+const mkCode = [], mkCoverMats = {};                                  // código de cada camada no alfa da textura (0,3, 0,4, … 0,7) e o material da passada dela
+const mkCoverMat = c => mkCoverMats[c] || (mkCoverMats[c] = mkDepthMatOf(c.toFixed(2)));
+const _hid = [];                                                      // malhas translúcidas de uma camada, escondidas durante a passada dela
 const _mv = new T.Vector3(), _mf = new T.Vector3(), _cc = new T.Color();
 function fitMarkerDepth(){
   const w = APP.quality < 1 ? 256 : 384, h = Math.max(8, Math.round(w * viewH / Math.max(1, viewW)));
@@ -439,11 +506,13 @@ function markerSprite(n){
   const map = new T.CanvasTexture(cv); map.encoding = T.sRGBEncoding; map.anisotropy = 4;
   const mat = new T.SpriteMaterial({map, depthTest: false, depthWrite: false, transparent: true, toneMapped: false});
   const fade = mat.userData.evFade = {value: 1}, pt = mat.userData.evPt = {value: new T.Vector3()};
+  const own = mat.userData.evOwn = {value: -1};                        // código da camada dona deste número (−1 = não é de camada)
   mat.onBeforeCompile = sh => {
     const V0 = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', V1 = 'vec2 alignedPosition = ( position.xy - ( center - vec2( 0.5 ) ) ) * scale;';
     const F0 = 'outgoingLight = diffuseColor.rgb;';
     if (sh.vertexShader.indexOf(V0) < 0 || sh.vertexShader.indexOf(V1) < 0 || sh.fragmentShader.indexOf(F0) < 0){ mat.userData.evPlain = true; return; }
     sh.uniforms.evDepth = mkU.evDepth; sh.uniforms.evDP = mkU.evDP; sh.uniforms.evFade = fade; sh.uniforms.evPt = pt; sh.uniforms.evView = mkU.evView;
+    sh.uniforms.evCov = mkU.evCov; sh.uniforms.evOwn = own;
     /* vEvM = (uv na tela do ponto SOB a âncora — evPt, MK_IN cm para dentro do músculo —, profundidade da âncora em
        cm); vEvR = passo das amostras (um quarto do raio do disco). As 9 amostras pesam 4 (centro), 2 (lados) e 1
        (cantos): manda o que está sob o centro. Olhar pelo ponto de dentro não muda nada de frente (ele fica atrás
@@ -453,7 +522,7 @@ function markerSprite(n){
     sh.vertexShader = 'uniform vec3 evPt;\nuniform mat4 evView;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
       .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvec4 evC2 = projectionMatrix * evView * vec4(evPt, 1.0);\n\tvEvM = vec3(evC2.xy / evC2.w * 0.5 + 0.5, -mvPosition.z);')
       .replace(V1, V1 + '\n\tvEvR = 0.06 * scale * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) / evCl.w;');
-    sh.fragmentShader = 'uniform sampler2D evDepth;\nuniform vec4 evDP;\nuniform float evFade;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform sampler2D evDepth;\nuniform vec4 evDP;\nuniform float evFade;\nuniform float evCov;\nuniform float evOwn;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.fragmentShader
       .replace(F0, [
         'float evVis = 1.0;',
         'if (evDP.w > 0.5) {',
@@ -461,7 +530,10 @@ function markerSprite(n){
         '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {',
         '    vec4 evT = texture2D(evDepth, vEvM.xy + vec2(float(i), float(j)) * vEvR);',
         '    float evD = dot(evT.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * evDP.y;',
-        '    evS += step(vEvM.z - mix(evDP.x, evDP.z, evT.a), evD) * step(evD, vEvM.z + evDP.w) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
+        '    float evG = mix(evDP.x, evDP.z, evT.a);',                                     // 0 = músculo com número, 1 = o resto
+        '    if (evT.a > 0.25 && evT.a < 0.75) evG = abs(evT.a - evOwn) < 0.04 ? evDP.x : evCov;',   // camada por cima: a dona ou os outros
+        '    float evW = evOwn > 0.0 ? 1.0e4 : evDP.w;',                                  // número de camada: só o "encoberto" vale (translúcida, ela não entra na textura e atrás pode não haver nada; de costas, apaga pela normal)
+        '    evS += step(vEvM.z - evG, evD) * step(evD, vEvM.z + evW) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
         '  }',
         '  evVis = smoothstep(0.30, 0.70, evS / 16.0);',
         '}',
@@ -479,14 +551,16 @@ function markerSprite(n){
    (28 cm de largura por 20 de fundo: as costas são quase planas, a normal dos romboides olha para trás) que vira
    círculo no pescoço (acima de y ≈ 47). */
 function placeMarkers(){
+  const st = effState();                                              // o estado desenhado
   for (const m of markerList){
     const g = APP.parts[m.part] && APP.parts[m.part].group;
     m.on = !g || g.visible;
+    if (!m.on && layerOff(m.part)){ m.sprite.visible = false; continue; }   // camada desligada: nem calcula
     try {
-      const p = m.def.pos(APP.state);
+      const p = m.def.pos(st);
       if (p){
         m.sprite.position.copy(p);
-        const nn = typeof m.def.normal === 'function' ? m.def.normal(APP.state) : null;
+        const nn = typeof m.def.normal === 'function' ? m.def.normal(st) : null;
         if (nn && nn.isVector3 && nn.lengthSq() > 1e-8) m.n.copy(nn);
         else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, p.y)); m.n.set(p.x / (a * a), 0, (p.z - MK_ZC) / 100); }
         if (m.n.lengthSq() < 1e-12) m.n.set(0, 0, 1);
@@ -530,11 +604,27 @@ function markerDepthPass(){
     scene.overrideMaterial = mkDepthMat; renderer.render(scene, camera);
     for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i] && mkKind[i] === 2;
     scene.overrideMaterial = mkDepthMatM; renderer.autoClear = false; renderer.render(scene, camera);
+    /* 3: as camadas à mostra (só existe com uma ligada), cada uma com o seu código, sem as malhas translúcidas */
+    for (let j = 0; j < mkGroups.length; j++){
+      if (mkKind[j] !== 3 || !mkVis[j]) continue;
+      for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = i === j;
+      mkGroups[j].traverse(hideSeeThrough);
+      scene.overrideMaterial = mkCoverMat(mkCode[j]); renderer.render(scene, camera);
+      for (const o of _hid) o.visible = true;
+      _hid.length = 0;
+    }
   } finally {
+    for (const o of _hid) o.visible = true;
+    _hid.length = 0;
     renderer.autoClear = ac; renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca);
     scene.overrideMaterial = null; markers.visible = true; renderer.shadowMap.autoUpdate = au;
     for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i];
   }
+}
+const seeThrough = m => !!m && m.transparent === true && m.opacity < 0.98;
+function hideSeeThrough(o){
+  if (!o.isMesh || !o.visible) return;
+  if (Array.isArray(o.material) ? o.material.some(seeThrough) : seeThrough(o.material)){ o.visible = false; _hid.push(o); }
 }
 APP.setMarkers = on => { markers.visible = !!on; invalidate(); };
 APP.setMarkerSize = o => {
@@ -562,11 +652,14 @@ function buildPart(nome){
   try {
     const inst = EV.parts[nome]({THREE: T, EV, quality: APP.quality});
     if (!inst || !inst.group) throw new Error('a fábrica não devolveu {group}');
-    mkGroups.push(inst.group); mkKind.push(prepare(inst.group) ? 0 : inst.markers && inst.markers.length ? 2 : 1);
+    const fantasma = prepare(inst.group), codigo = 0.3 + 0.1 * (mkKind.filter(k => k === 3).length % 5);   // código da camada no alfa
+    mkGroups.push(inst.group); mkKind.push(fantasma ? 0 : inst.layer ? 3 : inst.markers && inst.markers.length ? 2 : 1); mkCode.push(codigo);
     APP.parts[nome] = inst; order.push(nome); scene.add(inst.group);
-    if (inst.update) inst.update(APP.state);
+    if (inst.layer){ partLayer[nome] = String(inst.layer); refreshVisible(nome); publishLayers(); }   // camada: começa escondida
+    if (inst.update) inst.update(effState());
     for (const def of inst.markers || []){
       const sprite = markerSprite(def.n); markers.add(sprite);
+      if (inst.layer && !fantasma) sprite.material.userData.evOwn.value = codigo;   // os números da camada não são encobertos por ela
       markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade, pt: sprite.material.userData.evPt});
     }
   } catch (e) {
@@ -591,8 +684,35 @@ APP.stats = () => {
 
 /* ----------------------------------------------------------------- animação */
 let breathing = false, breathT0 = 0;
-APP.setBreathing = on => { breathing = !!on; breathT0 = now(); if (!breathing) APP.setState({breath: 0}); invalidate(); };
+/* modo da respiração: 'baixa' (costelas; a de sempre) ou 'alta' (os ombros sobem a cada inspiração: ver effState).
+   A regra entra/sai por uma rampa de ALTA_RAMP ms quando o modo troca com a respiração andando (altaK: rampA → rampB). */
+let breathMode = 'baixa', rampA = 0, rampB = 0, rampT0 = 0;
+const ALTA_RAMP = 700;
+const altaAlvo = () => (breathing && breathMode === 'alta' ? 1 : 0);
+function modoDe(o){
+  const m = typeof o === 'string' ? o : o && (o.modo !== undefined ? o.modo : o.mode);
+  if (typeof m !== 'string') return null;
+  const s = m.trim().toLowerCase();
+  return s === 'alta' ? 'alta' : s === 'baixa' ? 'baixa' : null;
+}
+function stepRamp(t){
+  if (altaK === rampB) return;
+  const k = EV.clamp((t - rampT0) / ALTA_RAMP, 0, 1);
+  altaK = k >= 1 ? rampB : rampA + (rampB - rampA) * k * k * (3 - 2 * k);
+}
+APP.setBreathing = (on, opts) => {
+  on = !!on;
+  const pedido = modoDe(opts);
+  if (on && breathing && pedido){                                    // troca de modo andando: o ciclo continua, sem salto
+    breathMode = pedido; rampA = altaK; rampB = altaAlvo(); rampT0 = now(); invalidate(); return;
+  }
+  breathing = on; breathT0 = now();
+  breathMode = pedido || (on ? 'baixa' : breathMode);                 // ligar sem dizer o modo = baixa, como sempre
+  altaK = rampA = rampB = altaAlvo();                                 // começa em breath = 0: entra direto, sem salto
+  if (!breathing) APP.setState({breath: 0}); invalidate();
+};
 Object.defineProperty(APP, 'breathing', {get: () => breathing});
+Object.defineProperty(APP, 'breathMode', {get: () => breathMode, enumerable: true});
 const BREATH_PERIOD = 4600;                                // ms por ciclo (inspira ~40%, expira ~60%)
 function breathCurve(ms){
   const u = (ms % BREATH_PERIOD) / BREATH_PERIOD;
@@ -624,7 +744,7 @@ function frame(){
   try {
     const t = now();
     if (camAnim) stepCamAnim(t);
-    if (breathing && built){ APP.state.breath = breathCurve(t - breathT0); applyState(); dirty = true; }
+    if (breathing && built){ stepRamp(t); APP.state.breath = breathCurve(t - breathT0); applyState(); dirty = true; }
     if (dirty){ dirty = false; draw(t); }
   } finally { inFrame = false; }
   if (dirty || camAnim || (breathing && built)) rafId = requestAnimationFrame(frame);
@@ -637,13 +757,18 @@ APP.shot = o => {
   o = o || {};
   const w = o.width || 876, h = o.height || 1200;
   const keep = {cam: camPose(), anim: camAnim, state: Object.assign({}, APP.state), vis: order.map(n => APP.parts[n].group.visible), mk: markers.visible,
-    size: renderer.getSize(new T.Vector2()), pr: renderer.getPixelRatio(), vw: viewW, vh: viewH};
+    size: renderer.getSize(new T.Vector2()), pr: renderer.getPixelRatio(), vw: viewW, vh: viewH,
+    req: order.map(n => visReq[n]), lay: Object.assign({}, layerOn)};
   camQuiet++;                                                        // a câmera da tela não muda: sem avisos nem transição
   let url = '';
   try {
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; setLine(h); viewW = w; viewH = h; fitMarkerDepth();
     APP.setCamera(o.cam || 'ref');
     Object.assign(APP.state, {elev: 0, retr: 0, rot: 0, breath: 0}, o.state || {});   // no lugar: EVAPP.state é sempre o mesmo objeto
+    /* camadas da foto: só as pedidas em o.layers (sem o.layers, todas desligadas); respiração alta se o.breathMode pedir */
+    for (const k in layerOn) layerOn[k] = false;
+    for (const l of o.layers == null ? [] : [].concat(o.layers)) layerOn[String(l)] = true;
+    shotAlta = modoDe(o.breathMode) === 'alta' ? 1 : 0;
     APP.setVisible({only: o.only, hide: o.hide});
     markers.visible = !!o.markers;
     applyState(); render();
@@ -655,7 +780,10 @@ APP.shot = o => {
     camRestore(keep.cam); camAnim = keep.anim; applyCam();
     for (const k in APP.state) if (!(k in keep.state)) delete APP.state[k];
     Object.assign(APP.state, keep.state);
-    order.forEach((n, i) => { APP.parts[n].group.visible = keep.vis[i]; });
+    shotAlta = -1;
+    for (const k in layerOn) if (!(k in keep.lay)) delete layerOn[k];
+    Object.assign(layerOn, keep.lay);
+    order.forEach((n, i) => { if (keep.req[i] === undefined) delete visReq[n]; else visReq[n] = keep.req[i]; APP.parts[n].group.visible = keep.vis[i]; });
     markers.visible = keep.mk; applyState(); invalidate();
     camQuiet--;
   }

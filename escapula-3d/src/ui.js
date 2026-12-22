@@ -11,6 +11,11 @@
      EVAPP.orbit(daz, del) · EVAPP.zoom(k)                         → reserva: girar() + setCamera nas teclas
      EVAPP.tintColors = {short, long}                              → reserva: --tint-red / --tint-blue do shell.html
      malha.userData.n (2 | 3) e strain(state, n) em `rhomboids`    → reserva: separação pelos marcadores e strain médio
+   Rodada 4 (SPEC 12) — trapézio e respiração alta, usados SE existirem (sem eles a página fica como antes):
+     EVAPP.setLayer('trapezius', on) · EVAPP.layers                → chave "Trapézio" (desligada de início), itens 5, 6, 7
+     parts.trapezius: strain(state, n) n = 1|2|3 · malha.userData.n · marcadores 5|6|7 · setOpacity(a)
+     EVAPP.setBreathing(on, {modo: 'baixa'|'alta'}) · EVAPP.breathMode → escolha baixa × alta
+     EVAPP.stateEff (estado DESENHADO)                             → é dele que saem as leituras e a frase
    ============================================================================ */
 (() => {
 'use strict';
@@ -285,15 +290,35 @@ canvas.addEventListener('keydown', e => {
 });
 
 /* ============================================================ peças escondidas */
-const MUSC = {1: 'levator', 2: 'rhomboids', 3: 'rhomboids', 4: 'serratus'};
-const PECAS_MUSC = ['levator', 'rhomboids', 'serratus'];
-let corpoOn = true, sel = 0;                                                            // sel: 0 = todos; 1..4 = só aquele músculo
+const MUSC = {1: 'levator', 2: 'rhomboids', 3: 'rhomboids', 4: 'serratus', 5: 'trapezius', 6: 'trapezius', 7: 'trapezius'};
+const PECAS_MUSC = ['levator', 'rhomboids', 'serratus', 'trapezius'];
+let corpoOn = true, sel = 0;                                                            // sel: 0 = todos; 1..7 = só aquele músculo
+/* a camada do trapézio (SPEC 12): começa desligada. temTrap() = o app sabe de camadas e a peça foi construída (as peças
+   ficam prontas depois deste script: pergunte de novo); `trapOn` = a chave ligada */
+const temTrap = () => typeof APP.setLayer === 'function' && !!(APP.parts && APP.parts.trapezius);
+let trapOn = false;
+const itensVisiveis = () => trapOn ? 7 : 4;
 function aplicarVisiveis(){
   const hide = [];
   if (!corpoOn) hide.push('body');
-  if (sel) for (const p of PECAS_MUSC) if (p !== MUSC[sel]) hide.push(p);
+  /* "ver só este": os outros músculos somem — o trapézio também (por cima, ele tamparia o 1, o 2 e o 3). Com a camada
+     desligada, pôr o trapézio no `hide` não muda nada: ele já está escondido. */
+  if (sel) for (const p of PECAS_MUSC) if (p !== MUSC[sel] && APP.parts[p]) hide.push(p);
   APP.setVisible({hide});
-  soUmRomboide();
+  soUmRomboide(); soUmaParte();
+}
+/* Trapézio superior × médio × inferior: a peça marca cada malha (userData.n = 1, 2, 3; a do lado esquerdo é a mesma
+   espelhada). "Ver só este" no 5, 6 ou 7 deixa à mostra só a parte dele e só o número dele. */
+let parteSep = false;
+function soUmaParte(){
+  const um = sel >= 5;
+  if (!um && !parteSep) return;                                                         // nada foi separado: nada a desfazer
+  try {
+    const g = APP.parts.trapezius && APP.parts.trapezius.group; if (!g) return;
+    g.traverse(o => { if (o.isMesh && o.userData && o.userData.n) o.visible = !um || o.userData.n === sel - 4; });
+    for (const m of APP.markers) if (m.part === 'trapezius' && m.sprite && m.sprite.material) m.sprite.material.opacity = um && m.def.n !== sel ? 0 : 1;
+    parteSep = um; APP.invalidate();
+  } catch (e) { /* fica como o app mostrou */ }
 }
 
 /* Romboide menor × maior: a peça `rhomboids` traz as duas lâminas (direita e esquerda de cada uma) no mesmo grupo.
@@ -316,7 +341,7 @@ function separarRomboides(){
     if (r[2].length && r[3].length) return (romb = r);                                  // 1) a peça disse quem é quem
     r[2].length = r[3].length = 0;
     const pt = {};
-    for (const m of APP.markers || []) if (m.part === 'rhomboids' && m.def && (m.def.n === 2 || m.def.n === 3)) pt[m.def.n] = m.def.pos(APP.state).clone();
+    for (const m of APP.markers || []) if (m.part === 'rhomboids' && m.def && (m.def.n === 2 || m.def.n === 3)) pt[m.def.n] = m.def.pos(APP.stateEff || APP.state).clone();
     if (!pt[2] || !pt[3]) return romb;
     const laminas = [];
     for (const o of malhas){
@@ -365,11 +390,19 @@ function strainPeca(peca, st, n){                       // n (2 ou 3) pede a lei
     return isFinite(s) ? s : null;
   } catch (e) { return null; }
 }
-function strainDe(n, st, cache){
-  const peca = MUSC[n], umRomboide = peca === 'rhomboids', chave = umRomboide ? peca + n : peca;
+function strainDe(n, st, cache){                       // n: número da legenda (1..7)
+  const peca = MUSC[n], parte = peca === 'rhomboids' ? n : peca === 'trapezius' ? n - 4 : 0, chave = parte ? peca + n : peca;
   if (chave in cache) return cache[chave];
-  return (cache[chave] = strainPeca(peca, st, umRomboide ? n : 0));
+  return (cache[chave] = strainPeca(peca, st, parte));
 }
+/* o estado de onde saem as leituras: o DESENHADO (na respiração alta os ombros sobem a cada inspiração), copiado para
+   as leituras, a frase e a cor do disco saírem do mesmo instante */
+function estadoVisto(){
+  const s = APP.stateEff || APP.state;
+  return {elev: Number(s.elev) || 0, retr: Number(s.retr) || 0, rot: Number(s.rot) || 0, breath: Number(s.breath) || 0};
+}
+let respOn = false, respModo = 'baixa';
+const respAlta = () => respOn && respModo === 'alta';
 function frase(s){
   const pct = Math.min(99, Math.round(Math.abs(s) * 100));
   return pct < 1 ? {pct, txt: 'em repouso', curto: 'repouso', cls: ''} :
@@ -379,16 +412,21 @@ function frase(s){
 const foraDoRepouso = st => Math.max(Math.abs(st.elev || 0), Math.abs(st.retr || 0), Math.abs(st.rot || 0)) > 0.005;
 const ultimo = {};
 const KEY = {};
-for (let n = 1; n <= 4; n++){ const b = $('ev-key-' + n); KEY[n] = {btn: b, num: b.querySelector('.num'), now: $('ev-key-now-' + n), leg: $('ev-now-' + n)}; }
-function leituras(){
-  const st = APP.state, cache = {}, movido = foraDoRepouso(st), todas = movido || tintOn;
-  for (let n = 1; n <= 4; n++){
+for (let n = 1; n <= 7; n++){ const b = $('ev-key-' + n); if (b) KEY[n] = {btn: b, num: b.querySelector('.num'), now: $('ev-key-now-' + n), leg: $('ev-now-' + n)}; }
+function leituras(st){
+  /* fora do repouso = a escápula escolhida fora do repouso, ou a respiração alta andando (os ombros sobem e descem:
+     as leituras ficam à vista o ciclo inteiro, sem piscar no fim da expiração) */
+  st = st || estadoVisto();
+  const cache = {}, movido = foraDoRepouso(APP.state) || respAlta(), todas = movido || tintOn;
+  let mudou = false;
+  for (let n = 1; n <= itensVisiveis(); n++){
+    if (!KEY[n]) continue;
     const s = strainDe(n, st, cache), f = s === null ? null : frase(s);
     const mostra = !!f && (sel ? sel === n : todas);                                     // na legenda do canto
     const pinta = mostra && tintOn && f.pct >= 3 ? f.cls : '';                           // abaixo de 3% o músculo não é pintado
     const assinatura = (f ? f.txt : '-') + '|' + (mostra ? 1 : 0) + '|' + pinta;
     if (ultimo[n] === assinatura) continue;
-    ultimo[n] = assinatura;
+    ultimo[n] = assinatura; mudou = true;
     const k = KEY[n];
     k.leg.hidden = !f; k.now.hidden = !mostra;
     k.btn.classList.toggle('has-read', mostra);
@@ -398,6 +436,7 @@ function leituras(){
     k.now.className = 'key-now ' + f.cls; k.now.textContent = f.curto;
   }
   plate.classList.toggle('is-moved', movido);
+  if (mudou) alturaLegenda();                           // a altura das linhas pode ter mudado com as leituras
 }
 let leituraPedida = false;
 function pedirLeituras(){
@@ -416,25 +455,96 @@ function selecionar(n){
   }
   keyBox.classList.toggle('has-sel', !!sel);
   aplicarVisiveis(); leituras();
+  if (sel) mostrarNaLegenda(sel, false);                 // escolhido na legenda completa: a do canto mostra o mesmo item
 }
 for (const b of itens) b.addEventListener('click', () => selecionar(Number(b.dataset.muscle)));
+
+/* Legenda do canto com 7 itens (trapézio ligado). Ela fica presa no canto de cima, por cima do desenho: com 7 linhas
+   desceria até o meio do ombro. Então a caixa não passa de onde os 4 itens de sempre terminam (medido a cada mudança
+   de tamanho ou de leitura) e rola por dentro; a borda esmaece do lado em que ainda há itens. Nos layouts em que a
+   legenda não fica por cima do desenho (janela larga, celular deitado) vale o CSS deles. */
+const KEY_LI = n => KEY[n] && KEY[n].btn.closest('li');
+let rolaveis = false;
+function alturaLegenda(){
+  try {
+    const sobre = trapOn && getComputedStyle(keyBox).position === 'absolute', li4 = KEY_LI(4);
+    if (sobre && li4){
+      const h = Math.ceil(li4.offsetTop + li4.offsetHeight);
+      if (keyBox.style.maxHeight !== h + 'px') keyBox.style.maxHeight = h + 'px';
+    } else if (keyBox.style.maxHeight) keyBox.style.maxHeight = '';
+    const rola = trapOn && keyBox.scrollHeight > keyBox.clientHeight + 2;
+    if (rola !== rolaveis){ rolaveis = rola; keyBox.classList.toggle('is-scroll', rola); }
+    if (legAlvo) mostrarNaLegenda(legAlvo.n, legAlvo.topo, true);                        // as linhas mudaram de altura: o item pedido continua à vista
+    bordasLegenda();
+  } catch (e) { /* fica a legenda como o CSS a pôs */ }
+}
+function bordasLegenda(){
+  const sobe = rolaveis && keyBox.scrollTop > 2, desce = rolaveis && keyBox.scrollTop + keyBox.clientHeight < keyBox.scrollHeight - 2;
+  keyBox.classList.toggle('fade-up', sobe); keyBox.classList.toggle('fade-down', desce);
+}
+keyBox.addEventListener('scroll', bordasLegenda, {passive: true});
+/* rola a legenda do canto (só ela, nunca a página) até o item n aparecer inteiro; `topo` = pôr o item no alto. O pedido
+   fica valendo (legAlvo) enquanto as leituras mudam a altura das linhas, até a pessoa rolar a legenda com a mão. */
+let legAlvo = null;
+for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) keyBox.addEventListener(ev, () => { legAlvo = null; }, {passive: true});
+function mostrarNaLegenda(n, topo, ja){
+  legAlvo = trapOn ? {n, topo} : null;
+  const li = KEY_LI(n); if (!li || !rolaveis) return;
+  const v = keyBox.scrollTop, h = keyBox.clientHeight, r = li.getBoundingClientRect();   // posição dentro da caixa, em qualquer layout
+  const a = r.top - keyBox.getBoundingClientRect().top - keyBox.clientTop + v, b = a + r.height;
+  const alvo = topo ? a : a < v ? a : b > v + h ? b - h : v;
+  /* sempre pede (mesmo já estando lá): um pedido novo vence o deslize que ainda estiver em curso */
+  if (ja){ if (Math.abs(keyBox.scrollTop - alvo) > 1) keyBox.scrollTop = alvo; return; }   // reajuste: sem deslize
+  try { keyBox.scrollTo({top: alvo, behavior: calmo() ? 'auto' : 'smooth'}); } catch (e) { keyBox.scrollTop = alvo; }
+}
 
 /* ==================================================================== chaves */
 function chave(id, inicial, fn){
   const b = $(id); let on = inicial;
   b.setAttribute('aria-pressed', String(on));
-  b.addEventListener('click', () => { on = !on; b.setAttribute('aria-pressed', String(on)); fn(on); });
-  return () => on;
+  const muda = v => { on = !!v; b.setAttribute('aria-pressed', String(on)); fn(on); };
+  b.addEventListener('click', () => muda(!on));
+  const ler = () => on;
+  ler.set = v => { if (!!v !== on) muda(v); };                                          // ligar/desligar pelo código (atalhos)
+  return ler;
 }
 const numerosOn = chave('ev-t-num', true, on => APP.setMarkers(on));
 chave('ev-t-body', true, on => { corpoOn = on; aplicarVisiveis(); });
+
+/* Respirar: baixa (costelas; a de sempre) ou alta (os ombros sobem a cada inspiração). A escolha aparece com a
+   respiração ligada; trocar com ela andando não reinicia o ciclo (o app faz a passagem aos poucos). Enquanto a
+   respiração anda, as leituras e a frase são refeitas juntas, do mesmo instante, a cada 250 ms — e a frase deixa de
+   ser anunciada pelo leitor de tela a cada mudança (ela muda o tempo todo). */
 let respTimer = 0;
-chave('ev-t-breath', false, on => {
-  APP.setBreathing(on);
+const boxResp = $('ev-breath'), btnModos = Array.from(document.querySelectorAll('[data-modo]'));
+function vivo(){
+  const st = estadoVisto();
+  leituras(st);
+  if (!estAnim) dizer(st, atalhoAtual());
+}
+function mostrarModo(){
+  for (const b of btnModos) b.setAttribute('aria-pressed', String(b.dataset.modo === respModo));
+  $('ev-b-txt-baixa').hidden = respModo !== 'baixa';
+  $('ev-b-txt-alta').hidden = respModo !== 'alta';
+}
+const respirar = chave('ev-t-breath', false, on => {
+  respOn = on;
+  if (typeof APP.breathMode === 'string') APP.setBreathing(on, on ? {modo: respModo} : undefined);
+  else APP.setBreathing(on);                                                           // app antigo: só a baixa
+  boxResp.hidden = !on || typeof APP.breathMode !== 'string';
   clearInterval(respTimer); respTimer = 0;
-  if (on) respTimer = setInterval(() => { leituras(); pedirDizer(); }, 250);           // a respiração mexe nas leituras (e na frase); só enquanto ligada
+  if (say) say.setAttribute('aria-live', on ? 'off' : 'polite');
+  if (on) respTimer = setInterval(vivo, 250);                                          // a respiração mexe nas leituras (e na frase); só enquanto ligada
   else { pedirLeituras(); pedirDizer(); }
 });
+for (const b of btnModos) b.addEventListener('click', () => {
+  if (respModo === b.dataset.modo) return;
+  respModo = b.dataset.modo; mostrarModo();
+  if (respOn) APP.setBreathing(true, {modo: respModo});
+  pedirLeituras(); pedirDizer();
+});
+mostrarModo();
+
 /* as amostras de cor da página seguem as cores finais da tinta, quando o app as publica (em sRGB) */
 function coresDaTinta(){
   try {
@@ -444,7 +554,36 @@ function coresDaTinta(){
     if (cor(c.long)) page.style.setProperty('--tint-blue', c.long);
   } catch (e) { /* ficam as amostras do shell.html */ }
 }
-chave('ev-t-tint', false, on => { tintOn = on; APP.setTint(on); coresDaTinta(); $('ev-tint-key').hidden = !on; leituras(); });
+const corOn = chave('ev-t-tint', false, on => { tintOn = on; APP.setTint(on); coresDaTinta(); $('ev-tint-key').hidden = !on; leituras(); });
+
+/* Trapézio: a camada de cima (SPEC 12). Ligado, aparecem o trapézio no desenho, os itens 5, 6 e 7 nas duas legendas,
+   a opção de deixá-lo transparente e a nota de que ele cobre o 1, o 2 e o 3 (o app apaga esses números onde ele os
+   cobre). Desligado, a página volta a ser a de antes. */
+const ROTULO = canvas.getAttribute('aria-label') || '';
+const btnTrap = $('ev-t-trap'), btnBaixo = $('ev-t-under');
+const trapezio = chave('ev-t-trap', false, on => {
+  trapOn = on;
+  if (!on && sel >= 5) selecionar(sel);                                                 // "ver só este" de uma parte que some: volta a todos
+  if (typeof APP.setLayer === 'function') APP.setLayer('trapezius', on);               // antes de a peça existir o app guarda o pedido
+  for (const el of document.querySelectorAll('.trap')) el.hidden = !on;
+  btnBaixo.hidden = !on; $('ev-trap-note').hidden = !on; keyBox.classList.toggle('has-trap', on);
+  if (sel && sel < 5) aplicarVisiveis();                                                // "ver só este" de 1 a 4 continua só com ele
+  canvas.setAttribute('aria-label', on ? ROTULO.replace('e o serrátil anterior.', 'e o serrátil anterior, com o trapézio por cima.') : ROTULO);
+  for (let n = 5; n <= 7; n++) delete ultimo[n];
+  leituras(); pedirDizer();
+  if (on){ alturaLegenda(); mostrarNaLegenda(4, true); }                                // ligado: a legenda mostra 4 a 7 (1 a 3 ficam encobertos)
+  else { legAlvo = null; alturaLegenda(); keyBox.scrollTop = 0; }
+  vistasCache = {};
+});
+const transparente = chave('ev-t-under', false, on => {
+  try { APP.parts.trapezius.setOpacity(on ? 0.4 : 1); } catch (e) { /* fica opaco */ }
+  if (on) mostrarNaLegenda(1, true);                                                    // transparente: 1 a 3 voltam ao desenho
+});
+/* "Ver na prancha" (respiração alta): liga o trapézio transparente e a cor, para ver quem trabalha a cada inspiração */
+$('ev-b-show').addEventListener('click', () => {
+  trapezio.set(true); transparente.set(true); corOn.set(true);
+  mostrarNaLegenda(1, true);
+});
 
 /* ========================================================== mover a escápula */
 const EIXOS = {
@@ -457,7 +596,8 @@ const PRESETS = {
   shrug: {elev: 1, retr: 0.1, rot: 0.1},
   retract: {elev: 0, retr: 1, rot: 0},
   push: {elev: 0, retr: -1, rot: 0.25},
-  raise: {elev: 0.35, retr: 0, rot: 1}
+  raise: {elev: 0.35, retr: 0, rot: 1},
+  tense: {elev: 0.6, retr: 0.15, rot: 0}                 // ombros tensos: escápula elevada e um pouco puxada para trás (liga o trapézio)
 };
 /* A frase viva embaixo dos atalhos: quem faz o movimento. Ela cita exatamente os músculos que a legenda mostra com
    3% ou mais (os mesmos que a cor pinta), cada romboide pela sua própria leitura (2 menor, 3 maior; "os romboides"
@@ -465,39 +605,60 @@ const PRESETS = {
    com a escápula); ela só aparece quando bate com as leituras mostradas: todos os da lista dela encurtam 3% ou mais
    e nenhum outro encurta 3% ou mais. Quem alonga vem sempre das leituras. Senão — e fora dos atalhos, nos controles
    deslizantes — entra a frase montada só com as leituras: a página nunca diz o contrário do que a legenda mostra,
-   qualquer que seja a cinemática. */
+   qualquer que seja a cinemática.
+   Com o trapézio ligado, as três partes dele (5, 6, 7) entram na conta como músculos à parte, e cada atalho tem a
+   sua oração para essa legenda de 7 itens (DIZ7), com a mesma regra. Na frase montada, duas ou três partes que caem
+   do mesmo lado viram "as partes superior e média do trapézio" / "as três partes do trapézio". */
 const DIZ = {
   rest: {txt: 'Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.'},
   shrug: {faz: 'O elevador e os romboides encurtam e sobem a escápula', curto: [1, 2, 3]},
   retract: {faz: 'Os romboides encurtam e puxam a escápula para a coluna', curto: [2, 3]},
   push: {faz: 'O serrátil encurta e leva a escápula para a frente', curto: [4]},
-  raise: {faz: 'O serrátil encurta e gira a escápula para cima', curto: [4]}
+  raise: {faz: 'O serrátil encurta e gira a escápula para cima', curto: [4]},
+  tense: {faz: 'O elevador e os romboides encurtam e seguram a escápula no alto e para trás', curto: [1, 2, 3]}
 };
-const QUEM = {1: 'o elevador', 2: 'o romboide menor', 3: 'o romboide maior', 4: 'o serrátil'};
+const DIZ7 = {
+  shrug: {faz: 'O elevador, os romboides e o trapézio superior encurtam e sobem a escápula', curto: [1, 2, 3, 5]},
+  retract: {faz: 'Os romboides e as três partes do trapézio encurtam e puxam a escápula para a coluna', curto: [2, 3, 5, 6, 7]},
+  push: {faz: 'O serrátil encurta e leva a escápula para a frente', curto: [4]},
+  raise: {faz: 'O serrátil e as partes superior e média do trapézio encurtam enquanto a escápula gira para cima', curto: [4, 5, 6]},
+  tense: {faz: 'O elevador, os romboides e as partes superior e média do trapézio encurtam e seguram a escápula no alto e para trás', curto: [1, 2, 3, 5, 6]}
+};
+const QUEM = {1: 'o elevador', 2: 'o romboide menor', 3: 'o romboide maior', 4: 'o serrátil', 5: 'o trapézio superior', 6: 'o trapézio médio', 7: 'o trapézio inferior'};
+const PARTE = {5: 'superior', 6: 'média', 7: 'inferior'};
+const QUASE = 'Quase em repouso: ninguém encurta nem alonga muito.';
 const CITA = 3;                                         // % mostrado a partir do qual o músculo entra na frase (e é pintado)
 const say = $('ev-move-say');
 function oracao(quem, um, varios){                      // "o elevador e os romboides encurtam" · "o romboide maior alonga"
   if (!quem.length) return '';
-  const juntos = quem.includes(2) && quem.includes(3), n = [];
-  for (const i of quem){ if (juntos && i === 3) continue; n.push(juntos && i === 2 ? 'os romboides' : QUEM[i]); }
-  const plural = n.length > 1 || juntos;
+  const juntos = quem.includes(2) && quem.includes(3), trap = quem.filter(i => i >= 5), n = [];
+  let plural = juntos;
+  for (const i of quem){
+    if (juntos && i === 3) continue;
+    if (i >= 5 && trap.length > 1){                     // duas ou três partes do trapézio do mesmo lado: um só sujeito, no plural
+      if (i === trap[0]) n.push(trap.length === 3 ? 'as três partes do trapézio' : 'as partes ' + PARTE[trap[0]] + ' e ' + PARTE[trap[1]] + ' do trapézio');
+      plural = true; continue;
+    }
+    n.push(juntos && i === 2 ? 'os romboides' : QUEM[i]);
+  }
+  plural = plural || n.length > 1;
   return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (plural ? varios : um);
 }
 function dizer(st, nome){
   if (!say) return;
   const cache = {}, curtos = [], longos = [];
-  for (let i = 1; i <= 4; i++){                         // a mesma leitura e o mesmo arredondamento da legenda
+  for (let i = 1; i <= itensVisiveis(); i++){           // a mesma leitura e o mesmo arredondamento da legenda
     const s = strainDe(i, st, cache); if (s === null) continue;
     const f = frase(s); if (f.pct < CITA) continue;
     (s < 0 ? curtos : longos).push(i);
   }
-  const alongam = oracao(longos, 'alonga', 'alongam'), d = DIZ[nome];
+  const alongam = oracao(longos, 'alonga', 'alongam'), d = (trapOn ? DIZ7 : DIZ)[nome];
   let txt;
-  if (nome === 'rest' && !curtos.length && !longos.length) txt = DIZ.rest.txt;
+  if (nome === 'rest' && !curtos.length && !longos.length) txt = respAlta() ? QUASE : DIZ.rest.txt;   // respirando alto, "em repouso" não cabe
   else if (d && d.curto && d.curto.length === curtos.length && d.curto.every(i => curtos.includes(i))) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
   else {
     const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
-    txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : 'Quase em repouso: ninguém encurta nem alonga muito.';
+    txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : QUASE;
   }
   if (say.textContent !== txt) say.textContent = txt;
 }
@@ -522,21 +683,26 @@ function pararEstado(){ if (estAnim){ anims.delete(estAnim); estAnim = null; } }
 function moverPara(alvo, nome){
   pararEstado();
   const de = {elev: APP.state.elev, retr: APP.state.retr, rot: APP.state.rot}, dur = calmo() ? 0 : 700, t0 = now();
-  dizer(alvo, nome);                                                                    // a frase já fala do movimento que começa
+  const v = estadoVisto(), sobe = Math.max(0, v.elev - (Number(APP.state.elev) || 0));   // o que a respiração alta soma agora
+  dizer({elev: alvo.elev + Math.min(sobe, Math.max(0, 1 - alvo.elev)), retr: alvo.retr, rot: alvo.rot, breath: v.breath}, nome);   // a frase já fala do movimento que começa
   estAnim = animar(t => {
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
     APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)});
     sincControles(); leituras();
-    if (k >= 1){ estAnim = null; dizer(APP.state, nome); return false; }                   // e no fim confere com as leituras que ficaram
+    if (k >= 1){ estAnim = null; dizer(estadoVisto(), nome); return false; }                // e no fim confere com as leituras que ficaram
   });
 }
-for (const b of btnPresets) b.addEventListener('click', () => moverPara(Object.assign({}, PRESETS[b.dataset.preset]), b.dataset.preset));
+for (const b of btnPresets) b.addEventListener('click', () => {
+  const nome = b.dataset.preset;
+  if (nome === 'tense') trapezio.set(true);                                             // "Ombros tensos" mostra o trapézio superior encurtado
+  moverPara(Object.assign({}, PRESETS[nome]), nome);
+});
 /* no teclado cada seta anda 5% (o passo fino de 1% é para o arraste) e Page Up / Page Down andam 25% */
 const PASSOS = new Map([['ArrowRight', 0.05], ['ArrowUp', 0.05], ['ArrowLeft', -0.05], ['ArrowDown', -0.05], ['PageUp', 0.25], ['PageDown', -0.25]]);
 let dizerPedido = false;
 function pedirDizer(){
   if (dizerPedido) return; dizerPedido = true;
-  animar(() => { dizerPedido = false; if (!estAnim) dizer(APP.state, atalhoAtual()); return false; });
+  animar(() => { dizerPedido = false; if (!estAnim) dizer(estadoVisto(), atalhoAtual()); return false; });
 }
 for (const k in EIXOS){
   const el = EIXOS[k].el, min = EIXOS[k].min;
@@ -566,8 +732,10 @@ APP.ready.then(() => {
   setTimeout(() => { faixa.hidden = true; }, calmo() ? 0 : 380);
   boxViews.hidden = false;
   gesto(); coresDaTinta();
+  if (!temTrap()){ trapezio.set(false); btnTrap.hidden = true; }                       // sem a peça (ou app antigo): a página de antes
+  else if (transparente()) APP.parts.trapezius.setOpacity(0.4);
   APP.setMarkers(numerosOn()); aplicarVisiveis(); sincControles(); leituras(); sincVista();
-  const mudouTamanho = () => { vistasCache = {}; gesto(); ajustarMarcadores(); sincVista(); };
+  const mudouTamanho = () => { vistasCache = {}; gesto(); ajustarMarcadores(); sincVista(); alturaLegenda(); };
   if (window.ResizeObserver) new ResizeObserver(mudouTamanho).observe(canvas); else window.addEventListener('resize', mudouTamanho);
   canvas.addEventListener('webglcontextrestored', () => { try { APP.setState({}); APP.invalidate(); } catch (e) { /* o app redesenha no próximo quadro */ } });
 });

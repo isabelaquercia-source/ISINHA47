@@ -1,4 +1,5 @@
 <title>Escápula Viva 3D</title>
+<meta name="claude:search" content="Prancha de atlas de anatomia em 3D, interativa, das costas: escápula, elevador da escápula, romboides, serrátil anterior e, numa camada que se liga, o trapézio. Gira-se o modelo, move-se a escápula com atalhos e controles e vê-se quem encurta e quem alonga; dá para ligar a respiração baixa ou alta. Esqueleto marfim e músculos sobre papel branco, com legenda numerada como num atlas.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: uma prancha de atlas viva. No celular, uma coluna: cabeçalho curto e a prancha branca (a estrela, com a
@@ -121,8 +122,17 @@ h1{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .key button{position:relative;grid-template-columns:22px minmax(0,1fr);column-gap:5px;min-height:40px;padding:2px}
   .key button::after{content:"";position:absolute;inset:-2px 0}
   .key .num{width:22px;height:22px}
+  .key.has-trap{width:min(53%,196px)}                                                     /* "Trapézio superior" numa linha (só com o trapézio ligado) */
 }
 @media (hover:hover){ .key button:hover .key-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px} }
+/* com o trapézio ligado a legenda tem 7 itens: a caixa NÃO cresce além de onde os 4 de sempre terminam (o ui.js mede o
+   fim do item 4 e põe a altura máxima) e rola por dentro. As bordas esmaecem do lado em que ainda há itens — a pista
+   de que a lista continua. Ao ligar, ela desliza até mostrar 4 a 7 (com o trapézio opaco, 1 a 3 estão encobertos). */
+.key.is-scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.key.is-scroll::-webkit-scrollbar{display:none}
+.key.fade-down{-webkit-mask-image:linear-gradient(#000 calc(100% - 12px),transparent);mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}
+.key.fade-up{-webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px)}
+.key.fade-up.fade-down{-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 
 /* botões de vista, discretos, embaixo */
 .pill{position:relative;min-height:38px;padding:7px 13px;border:1px solid var(--plate-line);border-radius:99px;background:var(--plate-veil);color:var(--plate-ink);
@@ -192,6 +202,21 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 .tint-key i{width:16px;height:9px;border-radius:2px}
 .tint-key .r{background:var(--tint-red)} .tint-key .b{background:var(--tint-blue)}
 .note{margin:0;font-size:15px;line-height:1.4;color:var(--muted);max-width:56ch;text-wrap:pretty}
+/* respiração: baixa × alta (só com "Respirar" ligado), com a explicação de cada uma */
+.breath{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:2px}
+.breath > .note,.b-alta > .note{color:var(--ink)}
+/* as duas metades de um mesmo controle: o nome e, embaixo, o que acontece no corpo */
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:420px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:6px 10px;border:0;background:none;color:var(--ink);
+  font-size:15px;line-height:1.2;text-align:center;cursor:pointer}
+.seg button + button{border-left:1px solid var(--line)}
+.seg b{font-weight:600} .seg span{color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.seg button[aria-pressed="true"] span{color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-4px}
+@media (hover:hover){ .seg button[aria-pressed="false"]:hover b{text-decoration:underline;text-underline-offset:3px} }
+.b-alta{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.b-demo{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 /* a frase viva do movimento: quem faz o quê. Reserva duas linhas para os controles não pularem quando ela muda. */
 .say{margin:0;min-height:2.8em;font-size:16px;line-height:1.4;color:var(--ink);max-width:56ch;text-wrap:pretty}
@@ -284,6 +309,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .plate{display:grid;grid-template-columns:var(--pw) var(--kw);align-items:start}
   .plate.is-fail{display:block}
   .key{position:static;width:auto;padding:4px 4px 0 0}
+  .key.has-trap{max-height:calc(var(--pw) * 1200 / 876 - 58px)}                          /* 7 itens: param acima dos botões de vista e rolam */
 }
 @media (max-width:599px) and (min-aspect-ratio:3/2) and (max-height:400px){ .page{column-gap:22px} }   /* celular pequeno deitado */
 /* janela larga: a prancha vira a página do atlas — o desenho e, AO LADO dele no mesmo cartão branco, a legenda
@@ -362,6 +388,18 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
           <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Costelas 1&nbsp;a&nbsp;9.</dd></div>
             <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Face da frente da escápula, junto à borda medial.</dd></div>
             <div><dt><abbr title="Ação">A:</abbr></dt><dd>Leva a escápula para a frente sobre as costelas, segura a escápula ao empurrar e gira a escápula para o braço subir.</dd></div></dl></li>
+        <li class="trap" hidden><button type="button" id="ev-key-5" data-muscle="5" aria-pressed="false"><span class="num" aria-hidden="true">5</span><span class="key-name">Trapézio superior</span><span class="key-now" id="ev-key-now-5" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Protuberância occipital externa, linha nucal superior e ligamento nucal.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Terço lateral da clavícula e acrômio.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Eleva a escápula e ajuda a girá-la para cima (e, com a escápula parada, inclina e estende a cabeça).</dd></div></dl></li>
+        <li class="trap" hidden><button type="button" id="ev-key-6" data-muscle="6" aria-pressed="false"><span class="num" aria-hidden="true">6</span><span class="key-name">Trapézio médio</span><span class="key-now" id="ev-key-now-6" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Processos espinhosos de C7&nbsp;a&nbsp;T3.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Acrômio e espinha da escápula.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Aproxima a escápula da coluna (retração).</dd></div></dl></li>
+        <li class="trap" hidden><button type="button" id="ev-key-7" data-muscle="7" aria-pressed="false"><span class="num" aria-hidden="true">7</span><span class="key-name">Trapézio inferior</span><span class="key-now" id="ev-key-now-7" hidden></span></button>
+          <dl class="key-oia"><div><dt><abbr title="Origem">O:</abbr></dt><dd>Processos espinhosos de T4&nbsp;a&nbsp;T12.</dd></div>
+            <div><dt><abbr title="Inserção">I:</abbr></dt><dd>Raiz da espinha da escápula.</dd></div>
+            <div><dt><abbr title="Ação">A:</abbr></dt><dd>Abaixa a escápula e ajuda a girá-la para cima.</dd></div></dl></li>
       </ol>
 
       <button type="button" class="pill back-ref" id="ev-view-ref" hidden>Vista original</button>
@@ -387,8 +425,23 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip tog" id="ev-t-body" aria-pressed="true">Corpo</button>
         <button type="button" class="chip tog" id="ev-t-breath" aria-pressed="false">Respirar</button>
         <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false">Cor: encurta e alonga</button>
+        <button type="button" class="chip tog" id="ev-t-trap" aria-pressed="false">Trapézio</button>
+        <button type="button" class="chip tog" id="ev-t-under" aria-pressed="false" hidden>Ver o que está embaixo</button>
       </div>
       <p class="tint-key" id="ev-tint-key" hidden><span><i class="r"></i>vermelho: encurta</span><span><i class="b"></i>azul: alonga</span></p>
+      <p class="note" id="ev-trap-note" hidden>O trapézio é o músculo mais de fora das costas: ele cobre o elevador e os romboides (1&nbsp;a&nbsp;3). “Ver o que está embaixo” deixa o trapézio transparente.</p>
+      <div class="breath" id="ev-breath" hidden>
+        <div class="seg" role="group" aria-label="Como respirar">
+          <button type="button" id="ev-b-baixa" data-modo="baixa" aria-pressed="true"><b>Baixa</b> <span>(costelas)</span></button>
+          <button type="button" id="ev-b-alta" data-modo="alta" aria-pressed="false"><b>Alta</b> <span>(ombros sobem)</span></button>
+        </div>
+        <p class="note" id="ev-b-txt-baixa">Respiração baixa: ao inspirar, as costelas se abrem para os lados e para trás. Os ombros ficam onde estão, e o pescoço descansa.</p>
+        <div class="b-alta" id="ev-b-txt-alta" hidden>
+          <p class="note">Respiração alta: a cada inspiração os ombros sobem. Quem os levanta são o trapézio superior e o elevador da escápula, que assim trabalham o tempo todo. É por isso que respirar assim costuma deixar o pescoço e o alto dos ombros cansados. Respirar abrindo as costelas (a respiração baixa) poupa esses músculos.</p>
+          <div class="b-demo"><p class="note" id="ev-b-show-txt">Para ver isso na prancha, o botão abaixo liga o trapézio transparente e a cor: a cada inspiração, o elevador (1) e o trapézio superior (5) ficam vermelhos.</p>
+            <button type="button" class="chip" id="ev-b-show" aria-describedby="ev-b-show-txt">Ver na prancha</button></div>
+        </div>
+      </div>
       <p class="note" id="ev-tint-note">Em geral, quem encurta está puxando a escápula; quem alonga está sendo esticado.</p>
     </section>
 
@@ -400,6 +453,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip" id="ev-p-retract" data-preset="retract" aria-pressed="false">Escápulas juntas</button>
         <button type="button" class="chip" id="ev-p-push" data-preset="push" aria-pressed="false">Empurrar à frente</button>
         <button type="button" class="chip" id="ev-p-raise" data-preset="raise" aria-pressed="false">Braço para cima</button>
+        <button type="button" class="chip" id="ev-p-tense" data-preset="tense" aria-pressed="false">Ombros tensos</button>
       </div>
       <p class="say" id="ev-move-say" role="status">Em repouso. Escolha um movimento e veja na prancha quem encurta e quem alonga.</p>
       <div class="sliders">
@@ -434,6 +488,9 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <div><dt>Borda medial</dt><dd>A beirada da escápula voltada para a coluna.</dd></div>
         <div><dt>Retração</dt><dd>As escápulas se aproximam da coluna, uma da outra.</dd></div>
         <div><dt>Girar para baixo</dt><dd>O encaixe do ombro aponta para baixo, o contrário de erguer o braço.</dd></div>
+        <div class="trap" hidden><dt>Protuberância occipital externa e linha nucal superior</dt><dd>O calombo de osso no meio da parte de trás da cabeça e a borda de osso que sai dele para os lados, onde a nuca encontra o crânio.</dd></div>
+        <div class="trap" hidden><dt>Clavícula e acrômio</dt><dd>A clavícula é o osso comprido no alto do peito, que vai até o ombro; o terço lateral é a parte mais perto do ombro. O acrômio é a ponta de osso no alto do ombro, parte da escápula.</dd></div>
+        <div class="trap" hidden><dt>Espinha da escápula e raiz da espinha</dt><dd>A crista de osso que atravessa a escápula; a raiz é onde ela começa, na borda perto da coluna.</dd></div>
       </dl>
       <ol class="leg" id="ev-leg">
         <li class="leg-item">
@@ -463,6 +520,27 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
           <dl><dt>Origem</dt><dd>Costelas 1&nbsp;a&nbsp;9.</dd>
             <dt>Inserção</dt><dd>Face da frente da escápula, junto à borda medial.</dd>
             <dt>Ação</dt><dd>Leva a escápula para a frente sobre as costelas, segura a escápula colada ao tórax ao empurrar (flexão de braço) e gira a escápula para o braço subir.</dd></dl>
+        </li>
+        <li class="leg-item trap" hidden>
+          <button type="button" class="leg-head" id="ev-leg-5" data-muscle="5" aria-pressed="false"><span class="num" aria-hidden="true">5</span><span class="leg-name">Trapézio superior</span><span class="leg-act">ver só este</span></button>
+          <p class="leg-now" id="ev-now-5">agora: <b>em repouso</b></p>
+          <dl><dt>Origem</dt><dd>Protuberância occipital externa <span class="gl">(o calombo de osso no meio da parte de trás da cabeça)</span>, linha nucal superior <span class="gl">(a borda de osso onde a nuca encontra o crânio)</span> e ligamento nucal.</dd>
+            <dt>Inserção</dt><dd>Terço lateral da clavícula <span class="gl">(a parte da clavícula mais perto do ombro)</span> e acrômio <span class="gl">(a ponta de osso no alto do ombro)</span>.</dd>
+            <dt>Ação</dt><dd>Eleva a escápula e ajuda a girá-la para cima. Com a escápula parada, inclina e estende a cabeça.</dd></dl>
+        </li>
+        <li class="leg-item trap" hidden>
+          <button type="button" class="leg-head" id="ev-leg-6" data-muscle="6" aria-pressed="false"><span class="num" aria-hidden="true">6</span><span class="leg-name">Trapézio médio</span><span class="leg-act">ver só este</span></button>
+          <p class="leg-now" id="ev-now-6">agora: <b>em repouso</b></p>
+          <dl><dt>Origem</dt><dd>Processos espinhosos de C7&nbsp;a&nbsp;T3.</dd>
+            <dt>Inserção</dt><dd>Acrômio e espinha da escápula <span class="gl">(a crista de osso que atravessa a escápula)</span>.</dd>
+            <dt>Ação</dt><dd>Aproxima a escápula da coluna (retração).</dd></dl>
+        </li>
+        <li class="leg-item trap" hidden>
+          <button type="button" class="leg-head" id="ev-leg-7" data-muscle="7" aria-pressed="false"><span class="num" aria-hidden="true">7</span><span class="leg-name">Trapézio inferior</span><span class="leg-act">ver só este</span></button>
+          <p class="leg-now" id="ev-now-7">agora: <b>em repouso</b></p>
+          <dl><dt>Origem</dt><dd>Processos espinhosos de T4&nbsp;a&nbsp;T12.</dd>
+            <dt>Inserção</dt><dd>Raiz da espinha da escápula <span class="gl">(onde a crista começa, na borda perto da coluna)</span>.</dd>
+            <dt>Ação</dt><dd>Abaixa a escápula e ajuda a girá-la para cima.</dd></dl>
         </li>
       </ol>
     </section>
