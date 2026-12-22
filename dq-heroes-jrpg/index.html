@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Crônicas da Arena — JRPG 3D</title>
   <link rel="icon" href="data:,">
   <style>
@@ -20,6 +20,10 @@
       --panel: rgba(18, 14, 28, 0.82);
       --panel-edge: rgba(240, 193, 75, 0.55);
       --font-display: "Segoe UI", "Trebuchet MS", "Verdana", sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -29,14 +33,15 @@
       color: #f7f1e4;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: none;
     }
-    canvas#game { display: block; width: 100%; height: 100%; }
+    canvas#game { display: block; width: 100%; height: 100%; touch-action: pinch-zoom; }
+    button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
 
     /* ===== Overlay de telas ===== */
     .screen {
       position: absolute; inset: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: center;
+      display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       background:
         radial-gradient(ellipse at 50% 20%, rgba(110, 181, 255, 0.25), transparent 55%),
         radial-gradient(ellipse at 20% 80%, rgba(240, 193, 75, 0.12), transparent 45%),
@@ -45,7 +50,7 @@
     }
     .screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
-    .title-wrap { text-align: center; max-width: 1100px; padding: 24px; width: 100%; }
+    .title-wrap { text-align: center; max-width: 1100px; padding: 24px; width: 100%; flex: none; margin: auto 0; }
     .brand {
       font-size: clamp(2.4rem, 6vw, 4.2rem);
       letter-spacing: 0.04em;
@@ -63,7 +68,7 @@
       gap: 16px;
       margin: 0 auto 22px;
     }
-    @media (max-width: 820px) {
+    @media (max-width: 600px), (max-width: 820px) and (orientation: portrait) {
       .class-grid { grid-template-columns: 1fr; max-width: 360px; }
     }
     .class-card {
@@ -125,10 +130,14 @@
     .btn:hover { filter: brightness(1.05); }
     .btn:active { transform: translateY(4px); box-shadow: 0 4px 0 #8a5a10; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); transform: none; }
+    .menu-help { margin-top: 16px; font-size: .82rem; color: #9eb0d8; }
+    #touchHelp, .touch-ui #keyboardHelp { display: none; }
+    .touch-ui #touchHelp { display: block; }
 
     /* ===== HUD ===== */
     #hud {
-      position: absolute; inset: 0; z-index: 10; pointer-events: none;
+      position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 10; pointer-events: none;
       opacity: 0; transition: opacity 0.35s;
     }
     #hud.visible { opacity: 1; }
@@ -174,7 +183,8 @@
       max-width: min(560px, 92vw); line-height: 1.4;
     }
     #toast {
-      top: 40%; left: 50%; transform: translate(-50%, -50%);
+      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+      width: max-content; max-width: calc(100% - 24px);
       opacity: 0; transition: opacity 0.3s; pointer-events: none;
       font-size: 1.4rem; font-weight: 800; color: var(--gold);
       text-shadow: 0 2px 12px rgba(0,0,0,0.8); text-align: center;
@@ -183,13 +193,15 @@
 
     /* Controles mobile */
     #mobileControls {
-      position: absolute; inset: 0; z-index: 12; pointer-events: none;
+      position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 12; pointer-events: none;
       display: none;
     }
     #mobileControls.show { display: block; }
-    .joy-zone, .action-zone { pointer-events: auto; position: absolute; }
+    .joy-zone, .action-zone { position: absolute; }
     #joyZone {
-      left: 18px; bottom: 18px; width: 140px; height: 140px;
+      left: 12px; bottom: 12px; width: 140px; height: 140px;
+      pointer-events: auto; touch-action: none;
       border-radius: 50%; background: rgba(255,255,255,0.08);
       border: 2px solid rgba(255,255,255,0.18);
     }
@@ -199,20 +211,43 @@
       border: 2px solid rgba(255,255,255,0.5);
     }
     #actionZone {
-      right: 18px; bottom: 28px; display: flex; flex-direction: column; gap: 12px;
+      right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(2, 56px); gap: 8px;
     }
     .action-btn {
-      width: 72px; height: 72px; border-radius: 50%;
+      width: 56px; height: 56px; border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.35);
       background: rgba(20, 16, 32, 0.75); color: #fff;
       font-weight: 800; font-size: 0.78rem; pointer-events: auto; cursor: pointer;
     }
     #btnAtk { background: rgba(231, 76, 92, 0.75); }
     #btnSkill { background: rgba(74, 163, 255, 0.75); }
+    #btnEnterArena {
+      grid-column: 1 / -1; width: 100%; height: auto; border-radius: 14px;
+      background: var(--game-objective); color: var(--ink);
+    }
+    .touch-ui #hudInfo {
+      position: absolute; top: 12px; left: 12px; width: min(56%, 260px, calc(100% - 144px));
+      display: grid; gap: 8px;
+    }
+    .touch-ui #vitals, .touch-ui #hint { position: static; min-width: 0; }
+    .touch-ui #hint { transform: none; text-align: left; }
+    .touch-ui #minimapWrap { top: 12px; right: 12px; width: 94px; height: 94px; }
+    .touch-ui #arenaBadge { top: 114px; right: 12px; max-width: 112px; font-size: .75rem; }
+    .touch-ui #toast { top: 55%; }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .title-wrap { padding: 16px; }
+      .tagline { margin: 8px auto 16px; }
+      .class-grid { gap: 10px; margin-bottom: 16px; }
+      .class-preview { height: 76px; }
+      .class-preview .silhouette { height: 60px; }
+      .touch-ui #vitals, .touch-ui #hint { padding: 8px 10px; }
+    }
 
     #endScreen .panel {
       background: var(--panel); border: 1px solid var(--panel-edge);
       border-radius: 20px; padding: 32px 28px; text-align: center; max-width: 420px;
+      flex: none; margin: auto 12px;
     }
     #endScreen h2 { color: var(--gold); font-size: 2rem; margin-bottom: 10px; }
     #endScreen p { color: #c9d4ef; margin-bottom: 22px; }
@@ -291,23 +326,26 @@
         </button>
       </div>
       <button id="startBtn" class="btn" type="button" disabled>Escolha uma classe</button>
-      <p style="margin-top:16px;font-size:0.82rem;color:#9eb0d8">WASD / setas para mover · Mouse para olhar · Clique / Espaço ataca · Q habilidade · E entra na Arena</p>
+      <p id="keyboardHelp" class="menu-help">WASD / setas para mover · Mouse para olhar · Clique / Espaço ataca · Q habilidade · E entra na Arena</p>
+      <p id="touchHelp" class="menu-help">Use o joystick para mover · Arraste à direita para olhar · Toque em Entrar na Arena perto do portal</p>
     </div>
   </div>
 
   <!-- ===== HUD de jogo ===== -->
   <div id="hud">
-    <div id="vitals" class="hud-panel">
-      <div class="class-label" id="classLabel">—</div>
-      <div class="bar-row"><label>HP</label><div class="bar"><i id="hpFill"></i></div></div>
-      <div class="bar-row"><label>MP</label><div class="bar"><i id="mpFill"></i></div></div>
-      <div id="crystalCount">✦ Cristais: 0</div>
+    <div id="hudInfo">
+      <div id="vitals" class="hud-panel">
+        <div class="class-label" id="classLabel">—</div>
+        <div class="bar-row"><label>HP</label><div class="bar"><i id="hpFill"></i></div></div>
+        <div class="bar-row"><label>MP</label><div class="bar"><i id="mpFill"></i></div></div>
+        <div id="crystalCount">✦ Cristais: 0</div>
+      </div>
+      <div id="hint" class="hud-panel">Explore o mapa. Cristais azuis restauram mana. O portal dourado leva à Arena.</div>
     </div>
     <div id="minimapWrap" class="hud-panel">
       <canvas id="minimap" width="132" height="132"></canvas>
     </div>
     <div id="arenaBadge" class="hud-panel">⚔ ARENA — Onda <span id="waveNum">1</span></div>
-    <div id="hint" class="hud-panel">Explore o mapa. Cristais azuis restauram mana. O portal dourado leva à Arena.</div>
     <div id="toast"></div>
   </div>
 
@@ -315,6 +353,7 @@
   <div id="mobileControls">
     <div id="joyZone" class="joy-zone"><div id="joyKnob"></div></div>
     <div id="actionZone" class="action-zone">
+      <button id="btnEnterArena" class="action-btn" type="button" hidden>Entrar na Arena</button>
       <button id="btnSkill" class="action-btn" type="button">SKILL</button>
       <button id="btnAtk" class="action-btn" type="button">ATK</button>
     </div>
@@ -430,9 +469,11 @@
     };
 
     // ---------- Three.js setup ----------
+    const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    document.documentElement.classList.toggle('touch-ui', isTouch);
     const canvas = document.getElementById('game');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -968,7 +1009,10 @@
     const minimap = document.getElementById('minimap');
     const miniCtx = minimap.getContext('2d');
     const mobileControls = document.getElementById('mobileControls');
-    const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    const btnEnterArena = document.getElementById('btnEnterArena');
+    const portalHint = isTouch
+      ? 'Explore o mapa. Vá ao portal dourado para entrar na Arena.'
+      : 'Explore o mapa. Vá ao portal dourado e pressione E para entrar na Arena.';
 
     // ---------- Menu / seleção de classe ----------
     classCards.forEach((card) => {
@@ -1050,11 +1094,13 @@
       hudEl.classList.add('visible');
       classLabel.textContent = def.name.toUpperCase() + '  ·  ' + def.skillName;
       updateHUD();
-      setHint('Explore o mapa. Vá ao portal dourado e pressione E para entrar na Arena.');
+      setHint(portalHint);
       showToast(def.name + ' entra em campo!', 1600);
 
-      if (isTouch) mobileControls.classList.add('show');
-      else canvas.requestPointerLock?.()?.catch(() => {});
+      if (isTouch) {
+        btnEnterArena.hidden = true;
+        mobileControls.classList.add('show');
+      } else canvas.requestPointerLock?.()?.catch(() => {});
     }
 
     function cameraTargetPos() {
@@ -1148,11 +1194,12 @@
 
     document.getElementById('btnAtk').addEventListener('pointerdown', (e) => { e.preventDefault(); doAttack(); });
     document.getElementById('btnSkill').addEventListener('pointerdown', (e) => { e.preventDefault(); doSkill(); });
+    btnEnterArena.addEventListener('click', tryEnterArena);
 
     // Look no mobile: arrastar na metade direita da tela
     let lookId = null, lastLX = 0, lastLY = 0;
     canvas.addEventListener('pointerdown', (e) => {
-      if (!isTouch || state.phase !== 'play') return;
+      if (!isTouch || lookId !== null || state.phase !== 'play') return;
       if (e.clientX > window.innerWidth * 0.45) {
         lookId = e.pointerId; lastLX = e.clientX; lastLY = e.clientY;
       }
@@ -1163,7 +1210,9 @@
       state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - lastLY) * 0.004, 0.05, 1.2);
       lastLX = e.clientX; lastLY = e.clientY;
     });
-    canvas.addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
+    function resetLook(e) { if (e.pointerId === lookId) lookId = null; }
+    canvas.addEventListener('pointerup', resetLook);
+    canvas.addEventListener('pointercancel', resetLook);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1301,10 +1350,13 @@
     }
 
     // ---------- Arena (ondas) ----------
+    function nearArena() {
+      return state.player.position.distanceTo(ARENA_CENTER) <= ARENA_RADIUS + 6;
+    }
+
     function tryEnterArena() {
       if (state.phase !== 'play' || state.arenaActive) return;
-      const dist = state.player.position.distanceTo(ARENA_CENTER);
-      if (dist > ARENA_RADIUS + 6) {
+      if (!nearArena()) {
         showToast('Aproxime-se do portal da Arena', 1200);
         return;
       }
@@ -1312,6 +1364,7 @@
     }
 
     function enterArena() {
+      btnEnterArena.hidden = true;
       state.arenaActive = true;
       state.inArena = true;
       state.arenaWave = 1;
@@ -1500,7 +1553,14 @@
       // Auto-entrar na zona da arena (indicador)
       const dArena = Math.hypot(state.player.position.x, state.player.position.z);
       state.inArena = dArena < ARENA_RADIUS;
-      if (!state.arenaActive && state.inArena && state.hintTimer <= 0) {
+      if (isTouch) {
+        const showArenaButton = !state.arenaActive && nearArena();
+        const hideArenaButton = !showArenaButton;
+        if (btnEnterArena.hidden !== hideArenaButton) {
+          btnEnterArena.hidden = hideArenaButton;
+          setHint(showArenaButton ? 'Toque em Entrar na Arena para iniciar as ondas de combate!' : portalHint);
+        }
+      } else if (!state.arenaActive && state.inArena && state.hintTimer <= 0) {
         setHint('Você está na Arena. Pressione E para iniciar as ondas de combate!');
       }
     }

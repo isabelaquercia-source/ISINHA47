@@ -23,19 +23,22 @@ dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background
 #menu{min-width:44px;min-height:44px}
 .actions button{box-sizing:border-box;width:64px;padding-inline:.3rem}
 @media(pointer:coarse){
-  #hud{--hud-top:calc(var(--g) + env(safe-area-inset-top));--hud-left:calc(var(--g) + env(safe-area-inset-left));--hud-right:calc(var(--g) + env(safe-area-inset-right));--hud-bottom:calc(var(--g) + env(safe-area-inset-bottom));--map-size:clamp(85px,16vw,155px)}
-  .profile,.map{top:var(--hud-top)}.profile,#objective,#pad{left:var(--hud-left)}
-  #objective{top:calc(var(--hud-top) + 115px)}.map,.actions,#menu{right:var(--hud-right)}
-  .map{width:var(--map-size)}#menu{top:calc(var(--hud-top) + var(--map-size) + 27px)}
+  #hud{--hud-top:calc(var(--g) + env(safe-area-inset-top));--hud-left:calc(var(--g) + env(safe-area-inset-left));--hud-right:calc(var(--g) + env(safe-area-inset-right));--hud-bottom:calc(var(--g) + env(safe-area-inset-bottom));--map-size:clamp(85px,16vw,155px);--pad-size:94px}
+  #player-panel{right:calc(var(--hud-right) + var(--map-size) + var(--g))}
+  #pad{left:var(--hud-left);width:var(--pad-size);height:var(--pad-size)}
+  .map-tools{position:absolute;top:var(--hud-top);right:var(--hud-right);display:grid;justify-items:end;gap:.35rem}
+  .map-tools .map,.map-tools #menu{position:static}
+  .map{width:var(--map-size)}.actions{right:var(--hud-right)}
   #pad,.actions{bottom:var(--hud-bottom)}
   #hud{--action-row:44px;--action-gap:.35rem;--action-height:calc(2 * var(--action-row) + var(--action-gap))}
   #hud:has(#trap:not([hidden])){--action-height:calc(3 * var(--action-row) + 2 * var(--action-gap))}
   .actions{grid-auto-rows:var(--action-row);gap:var(--action-gap)}
   .actions button{width:66px}
-  #prompt{bottom:calc(var(--hud-bottom) + max(94px,var(--action-height)) + .55rem);max-width:calc(100% - var(--hud-left) - var(--hud-right));white-space:normal;text-align:center}
+  .hud-messages{position:absolute;left:var(--hud-left);right:var(--hud-right);bottom:calc(var(--hud-bottom) + max(var(--pad-size),var(--action-height)) + .55rem);display:grid;justify-items:center;gap:.35rem}
+  .hud-messages #notice,.hud-messages #prompt{position:static;transform:none;max-width:min(100%,24rem);white-space:normal;text-align:center}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
-  #hud{--map-size:85px}
+  #hud{--g:.6rem;--map-size:85px}
   .actions{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(58px,1fr)}
   #hud:has(#trap:not([hidden])),#hud{--action-height:var(--action-row)}
 }
