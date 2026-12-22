@@ -72,6 +72,12 @@ try{
   await send('Browser.grantPermissions',{origin:base,permissions:['clipboardReadWrite','clipboardSanitizedWrite'],browserContextId});
   await call('Page.navigate',{url:base});await waitFor('document.querySelectorAll("nav a").length===9');
   await call('Page.bringToFront');
+  await waitFor('document.querySelector(".hero-reference img")?.naturalWidth>100');
+  for(const width of [390,741,768,900,1000,1001,1280,1440]){
+    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<=740});
+    assert.ok(await evaluate('(()=>{const r=document.querySelector(".hero-reference").getBoundingClientRect(),h=document.querySelector(".hero").getBoundingClientRect();return r.height>=200&&r.width>100&&r.top>=h.top&&r.bottom<=h.bottom&&(innerWidth<=1000||r.width>h.width*.3)})()'),'hero stays visible and contained at '+width+'px');
+  }
+  console.log('PASS: real-image hero stays visible and contained across phone, tablet and desktop breakpoints');
   for(let n=1;n<=9;n++){await go(n);assert.ok(await evaluate('document.querySelector("h1").textContent.length>5'));}
   console.log('PASS: all nine chapters render');
   await click('.skip');assert.equal(await evaluate('location.hash'),'#9');assert.equal(await evaluate('document.activeElement.id'),'content');
