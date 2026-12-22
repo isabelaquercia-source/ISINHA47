@@ -482,11 +482,29 @@
 
   function bind() {
     document.getElementById("btnPlay")?.addEventListener("click", () => (state.playing ? pause() : start()));
+    let tapOrigin = null;
+    const cancelTap = (e) => {
+      if (tapOrigin?.id === e.pointerId) tapOrigin = null;
+    };
+    const movedTooFar = (e) => Math.hypot(e.clientX - tapOrigin.x, e.clientY - tapOrigin.y) > 8;
     canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       if ((e.clientY - rect.top) / rect.height < 0.32) return;
-      tap();
+      if (state.playing) tap();
+      else if (e.isPrimary) tapOrigin = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
+    canvas.addEventListener("pointermove", (e) => {
+      if (tapOrigin?.id === e.pointerId && movedTooFar(e)) cancelTap(e);
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      if (tapOrigin?.id !== e.pointerId) return;
+      const shouldStart = !state.playing && !movedTooFar(e);
+      cancelTap(e);
+      if (shouldStart) start();
+    });
+    canvas.addEventListener("pointercancel", cancelTap);
+    canvas.addEventListener("pointerleave", cancelTap);
     document.getElementById("btnSpeed")?.addEventListener("click", (e) => {
       const open = document.getElementById("speedPanel").classList.toggle("open");
       e.currentTarget.setAttribute("aria-expanded", String(open));
