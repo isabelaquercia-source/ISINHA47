@@ -369,6 +369,7 @@ document.addEventListener('click',event=>{
   if(t.hasAttribute('data-reset-settings')){$$('[data-tuning]').forEach(i=>i.value=calibrationDefaults[i.dataset.tuning]);resetCopyButton($('[data-copy-settings]'));tune();}
   if(t.hasAttribute('data-reset-performance')){performanceChecks.clear();$$('[data-performance]').forEach(input=>input.checked=false);$('#performance-count').textContent=`0 de ${performanceItems.length} verificados`;}
   if(t.hasAttribute('data-search-result')){
+    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();const chapter=Number(t.hash.slice(1)),target=findSearchTarget(chapter,t.dataset.query);
     if(target.tab)architectureTab=target.tab;
     if(target.table){

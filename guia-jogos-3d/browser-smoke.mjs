@@ -203,6 +203,9 @@ try{
   assert.equal(await evaluate('document.querySelectorAll("[data-search-result]").length'),1);
   await click('[data-search-result][href="#5"]');
   assert.ok(await evaluate('document.activeElement.matches(".performance-checklist")'));
+  await click('#search-button');await input('#global-search','Godot');
+  assert.ok(await evaluate(`(()=>{const link=document.querySelector('[data-search-result]'),hash=location.hash;return [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}].every(modifier=>{let intercepted;document.addEventListener('click',event=>{intercepted=event.defaultPrevented;event.preventDefault();},{once:true});link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,...modifier}));return !intercepted&&location.hash===hash&&document.querySelector('#modal').open;});})()`));
+  await click('#close-modal');
   console.log('PASS: trimmed search, singular count, targeted card/variant navigation, independent comparison picks, sorting/filter reset and performance checklist');
   await call('Emulation.setDeviceMetricsOverride',{width:360,height:900,deviceScaleFactor:1,mobile:true});
   for(const [chapter,key] of [[1,'environments'],[5,'styles'],[5,'engines'],[5,'pillars']]){
