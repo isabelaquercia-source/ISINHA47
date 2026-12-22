@@ -1,5 +1,16 @@
 # ISINHA47
 
+## Central ISINHA — Hub
+
+Casa web do repositório: painel do dia, widgets (anotar, marcar, lembretes,
+atividades) e portais para cada interface. Sirva a raiz para os links abrirem.
+
+```bash
+python3 -m http.server 8790 --bind 127.0.0.1 --directory .
+```
+
+Abra http://127.0.0.1:8790/hub/. Testes: `node --test hub/core.test.js`.
+
 ## CORPO · Ombro
 
 Protótipo interativo da escápula direita (vista posterior): Atlas editorial,
