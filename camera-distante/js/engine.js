@@ -494,10 +494,9 @@
       location.href = "../index.html";
     });
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" && !e.target.closest?.("button, input")) {
-        e.preventDefault();
-        tap();
-      }
+      if (e.code !== "Space" || (!state.playing && e.target.closest?.("button, input"))) return;
+      e.preventDefault();
+      tap();
     });
     window.addEventListener("resize", drawHighway);
   }
