@@ -245,15 +245,14 @@ function addNote(data){
  pendingNote={...data,id:uid(),...nextCanvasSlot(state.notes)};
  state.notes.push(pendingNote);
 }
-function cardMovementBounds(card){
- const board=card.closest('.canvas-board');
- return {maxY:Math.min(MAX_CANVAS_Y,board.getBoundingClientRect().height/canvasZoom-card.offsetHeight),maxX:Math.min(1400,board.getBoundingClientRect().width/canvasZoom-card.offsetWidth)};
-}
-function moveCard(note,card,x,y,bounds){
- note.x=Math.max(0,Math.min(bounds.maxX,x));
- note.y=Math.max(0,Math.min(bounds.maxY,y));
+function moveCard(note,card,x,y){
+ note.x=Math.max(0,Math.min(1400,x));
+ note.y=Math.max(0,Math.min(MAX_CANVAS_Y,y));
  card.style.left=note.x+'px';
  card.style.top=note.y+'px';
+ const board=card.closest('.canvas-board'),bounds=canvasBounds(state.notes);
+ board.style.width=bounds.width*canvasZoom+'px';
+ board.style.height=bounds.height*canvasZoom+'px';
 }
 document.addEventListener('pointerdown',event=>{
  if(event.button!==0||drag)return;
@@ -261,7 +260,7 @@ document.addEventListener('pointerdown',event=>{
  if(handle&&!event.target.closest('button')){
   const note=state.notes.find(n=>n.id===handle.dataset.drag);
   const card=handle.closest('.canvas-note');
-  drag={note,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:card,bounds:cardMovementBounds(card),pointer:event.pointerId};
+   drag={note,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:card,pointer:event.pointerId};
   handle.setPointerCapture(event.pointerId);
  }else if(event.pointerType==='mouse'&&!event.target.closest('.canvas-note')){
   const viewport=event.target.closest('.canvas-board')?.parentElement;
@@ -274,7 +273,7 @@ document.addEventListener('pointerdown',event=>{
 document.addEventListener('pointermove',event=>{
  if(!drag||drag.pointer!==event.pointerId)return;
  const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
- if(drag.note)moveCard(drag.note,drag.el,drag.x+dx/canvasZoom,drag.y+dy/canvasZoom,drag.bounds);
+ if(drag.note)moveCard(drag.note,drag.el,drag.x+dx/canvasZoom,drag.y+dy/canvasZoom);
  else drag.el.scrollTo(drag.x-dx,drag.y-dy);
 });
 function finishDrag(event){
@@ -308,7 +307,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();
   const note=state.notes.find(n=>n.id===handle.dataset.drag),delta=event.shiftKey?50:10;
   const card=handle.closest('.canvas-note');
-  moveCard(note,card,note.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0),note.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0),cardMovementBounds(card));
+   moveCard(note,card,note.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0),note.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0));
   handle.scrollIntoView({block:'nearest',inline:'nearest'});
   save();
  }
