@@ -210,9 +210,13 @@ function addNote(data){
  pendingNote={...data,id:uid(),...nextCanvasSlot(state.notes)};
  state.notes.push(pendingNote);
 }
+function cardMovementBounds(card){
+ const board=card.closest('.canvas-board');
+ return {maxY:Math.min(MAX_CANVAS_Y,board.getBoundingClientRect().height/canvasZoom-card.offsetHeight),maxX:Math.min(1400,board.getBoundingClientRect().width/canvasZoom-card.offsetWidth)};
+}
 function moveCard(note,card,x,y,bounds){
- note.x=Math.max(0,Math.min(1400,bounds.width-330,x));
- note.y=Math.max(0,Math.min(MAX_CANVAS_Y,bounds.height-480,y));
+ note.x=Math.max(0,Math.min(bounds.maxX,x));
+ note.y=Math.max(0,Math.min(bounds.maxY,y));
  card.style.left=note.x+'px';
  card.style.top=note.y+'px';
 }
@@ -221,7 +225,8 @@ document.addEventListener('pointerdown',event=>{
  const handle=event.target.closest('[data-drag]');
  if(handle&&!event.target.closest('button')){
   const note=state.notes.find(n=>n.id===handle.dataset.drag);
-  drag={note,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:handle.closest('.canvas-note'),bounds:canvasBounds(state.notes),pointer:event.pointerId};
+  const card=handle.closest('.canvas-note');
+  drag={note,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:card,bounds:cardMovementBounds(card),pointer:event.pointerId};
   handle.setPointerCapture(event.pointerId);
  }else if(event.pointerType==='mouse'&&!event.target.closest('.canvas-note')){
   const viewport=event.target.closest('.canvas-board')?.parentElement;
@@ -268,7 +273,8 @@ document.addEventListener('keydown',event=>{
  if(event.target===handle&&handle&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){
   event.preventDefault();
   const note=state.notes.find(n=>n.id===handle.dataset.drag),delta=event.shiftKey?50:10;
-  moveCard(note,handle.closest('.canvas-note'),note.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0),note.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0),canvasBounds(state.notes));
+  const card=handle.closest('.canvas-note');
+  moveCard(note,card,note.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0),note.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0),cardMovementBounds(card));
   handle.scrollIntoView({block:'nearest',inline:'nearest'});
   save();
  }
