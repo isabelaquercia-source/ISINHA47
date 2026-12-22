@@ -114,7 +114,7 @@ try{
   await input('#prompt-search','');await change('#prompt-category','Arte');assert.equal(await evaluate('document.querySelectorAll(".prompt-card:not([hidden])").length'),2);
   console.log('PASS: native clipboard matches all seven original prompt texts');
   await click('#search-button');await input('#global-search','topologia');assert.ok(await evaluate('document.querySelectorAll("[data-search-result]").length>0'));
-  await input('#global-search','Pipeline de assets');assert.equal(await evaluate('document.querySelector("[data-search-result]").getAttribute("href")'),'#6');await click('#close-modal');
+  await input('#global-search','Pipeline de assets');assert.equal(await evaluate('document.querySelector("[data-search-result]").hash'),'#6');await click('#close-modal');
   await go(4);await input('[data-tuning="fov"]','30');await click('[data-copy-settings]');
   await waitFor('document.querySelector("[data-copy-settings]").textContent.includes("Copiado")');
   assert.equal(JSON.parse(await evaluate('navigator.clipboard.readText()')).fov,30);
@@ -171,19 +171,19 @@ try{
   await click('#search-button');await input('#global-search','  Pipeline de assets  ');
   assert.equal(await evaluate('document.querySelector(".search-summary").textContent'),'1 seção encontrada');
   await click('[data-search-result]');await waitFor('location.hash==="#6"');
-  await click('#search-button');await input('#global-search',' Elemental Pets ');await click('[data-search-result][href="#7"]');await waitFor('location.hash==="#7"');
+  await click('#search-button');await input('#global-search',' Elemental Pets ');await click('[data-search-result][href$="#7"]');await waitFor('location.hash==="#7"');
   assert.equal(await evaluate('document.activeElement.dataset.promptCard'),'5');
   assert.equal(await evaluate('document.querySelector("[data-prompt-card=\\"5\\"] pre").textContent'),source.prompts[5].variants[1].text);
-  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');await waitFor('location.hash==="#5"');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href$="#5"]');await waitFor('location.hash==="#5"');
   assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]").dataset.tab'),'engines');
   assert.ok(await evaluate('document.activeElement.textContent.includes("Godot")'));
   await input('[data-filter="engines"]','Godot');await change('[data-category="engines"]','Não');
   await click('[data-sort="engines"][data-column="0"]');await click('[data-sort="engines"][data-column="0"]');
-  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href$="#5"]');
   assert.equal(await evaluate('document.querySelector("[data-filter=engines]").value'),'Godot');
   assert.equal(await evaluate('document.querySelector("th[aria-sort]").getAttribute("aria-sort")'),'descending');
   await input('[data-filter="engines"]','zzzxnotfound');
-  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href$="#5"]');
   assert.equal(await evaluate('document.querySelector("[data-filter=engines]").value'),'');
   assert.equal(await evaluate('document.querySelector("[data-category=engines]").value'),'Não');
   assert.equal(await evaluate('document.querySelector("th[aria-sort]").getAttribute("aria-sort")'),'descending');
@@ -201,12 +201,23 @@ try{
   await click('[data-reset-performance]');assert.equal(await evaluate('document.querySelectorAll("[data-performance]:checked").length'),0);
   await click('#search-button');await input('#global-search','50–100 draw calls');
   assert.equal(await evaluate('document.querySelectorAll("[data-search-result]").length'),1);
-  await click('[data-search-result][href="#5"]');
+  await click('[data-search-result][href$="#5"]');
   assert.ok(await evaluate('document.activeElement.matches(".performance-checklist")'));
   await click('#search-button');await input('#global-search','Godot');
   assert.ok(await evaluate(`(()=>{const link=document.querySelector('[data-search-result]'),hash=location.hash;return [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}].every(modifier=>{let intercepted;document.addEventListener('click',event=>{intercepted=event.defaultPrevented;event.preventDefault();},{once:true});link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,...modifier}));return !intercepted&&location.hash===hash&&document.querySelector('#modal').open;});})()`));
   await click('#close-modal');
   console.log('PASS: trimmed search, singular count, targeted card/variant navigation, independent comparison picks, sorting/filter reset and performance checklist');
+  for(const [query,chapter,selector] of [['50–100 draw calls',5,'.performance-checklist'],['Godot',5,'[data-table="engines"] .search-match'],['Elemental Pets',7,'[data-prompt-card="5"].search-match']]){
+    await click('#search-button');await input('#global-search',query);
+    const url=await evaluate(`document.querySelector('[data-search-result][href$="#${chapter}"]').href`);
+    assert.equal(new URL(url).searchParams.get('q'),query);
+    // A fresh document follows the same URL as a native new-tab activation.
+    await call('Page.navigate',{url});await waitFor(`document.querySelector('${selector}')`);
+    if(chapter===7)assert.equal(await evaluate('document.querySelector(".prompt-card:last-child pre").textContent'),source.prompts[5].variants[1].text);
+    await call('Page.reload');await waitFor(`document.querySelector('${selector}')`);
+    await go(1);assert.equal(await evaluate('new URLSearchParams(location.search).has("q")'),false);
+  }
+  console.log('PASS: copied/new-tab search URLs restore checklist, engine and prompt destinations on load and reload');
   await call('Emulation.setDeviceMetricsOverride',{width:360,height:900,deviceScaleFactor:1,mobile:true});
   for(const [chapter,key] of [[1,'environments'],[5,'styles'],[5,'engines'],[5,'pillars']]){
     await go(chapter);if(chapter===5)await click(`[data-tab="${key}"]`);

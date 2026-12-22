@@ -242,7 +242,7 @@ function searchResults(query) {
   const matches=data.sections.map((s,i)=>({...s,i,searchText:navNames[i]+' '+s.title+' '+s.text+(i===0?data.intro:'')+(i===4?' Checklist de performance do projeto '+performanceItems.join(' '):'')})).filter(s=>!q||normalize(s.searchText).includes(q));
   $('#search-results').innerHTML=`<p class="search-summary">${q?matches.length+(matches.length===1?' seção encontrada':' seções encontradas'):'Navegue pelos capítulos'}</p>`+matches.map(s=>{
     const text=s.searchText.replace(/\n/g,' '),at=normalize(text).indexOf(q),start=Math.max(0,at-55);
-    return `<a href="#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
+    return `<a href="${q?'?q='+encodeURIComponent(query.trim()):''}#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
   }).join('')+(matches.length?'':'<p class="empty">Nada encontrado. Experimente “câmera”, “PBR” ou “Three.js”.</p>');
 }
 function findSearchTarget(chapter,query) {
@@ -266,6 +266,23 @@ function findSearchTarget(chapter,query) {
     if(stage>=0)return {kind,stage,selector:'.stage-detail'};
   }
   return {query:q};
+}
+function prepareSearchTarget(chapter,query){
+  const target=findSearchTarget(chapter,query);searchQuery=query.trim();
+  if(target.tab)architectureTab=target.tab;
+  if(target.table){
+    const key=target.table,state=tableState[key]||{},row=data.tables[key][target.row];
+    tableState[key]={...state,
+      query:filterRows([row],state.query).length?state.query:'',
+      category:filterRows([row],'',state.field,state.category).length?state.category:''};
+  }
+  if(target.prompt!==undefined)promptVariants[target.prompt]=target.variant;
+  if(target.kind){activeStage[target.kind]=target.stage;visitedStages[target.kind].add(target.stage);}
+  pendingSearch=target;
+}
+function clearSearchURL(){
+  const url=new URL(location.href);if(!url.searchParams.has('q'))return;
+  url.searchParams.delete('q');history.replaceState(null,'',url);
 }
 function revealSearchTarget(target) {
   let node;
@@ -370,20 +387,15 @@ document.addEventListener('click',event=>{
   if(t.hasAttribute('data-reset-performance')){performanceChecks.clear();$$('[data-performance]').forEach(input=>input.checked=false);$('#performance-count').textContent=`0 de ${performanceItems.length} verificados`;}
   if(t.hasAttribute('data-search-result')){
     if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    event.preventDefault();const chapter=Number(t.hash.slice(1)),target=findSearchTarget(chapter,t.dataset.query);
-    if(target.tab)architectureTab=target.tab;
-    if(target.table){
-      const key=target.table,state=tableState[key]||{},row=data.tables[key][target.row];
-      tableState[key]={...state,
-        query:filterRows([row],state.query).length?state.query:'',
-        category:filterRows([row],'',state.field,state.category).length?state.category:''};
-    }
-    if(target.prompt!==undefined)promptVariants[target.prompt]=target.variant;
-    if(target.kind){activeStage[target.kind]=target.stage;visitedStages[target.kind].add(target.stage);}
-    pendingSearch=target;modal.close();
+    event.preventDefault();clearSearchURL();prepareSearchTarget(Number(t.hash.slice(1)),t.dataset.query);modal.close();
     if(t.hash===location.hash)render({focus:true});else location.hash=t.hash;
   }
 });
 document.addEventListener('keydown',event=>{const tab=event.target.closest('[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=['styles','engines','pillars','performance'];const index=tabs.indexOf(architectureTab);architectureTab=event.key==='Home'?tabs[0]:event.key==='End'?tabs[3]:tabs[(index+(event.key==='ArrowRight'?1:3))%4];render();$('#tab-'+architectureTab).focus();});
-window.addEventListener('hashchange',()=>render({focus:true}));
-try{const response=await fetch('./data.json');if(!response.ok)throw new Error('Dados indisponíveis');data=await response.json();render();}catch{$('#content').innerHTML='<h1>Não foi possível abrir o guia.</h1><p>Recarregue a página para tentar novamente.</p>';}
+window.addEventListener('hashchange',()=>{clearSearchURL();render({focus:true});});
+try{
+  const response=await fetch('./data.json');if(!response.ok)throw new Error('Dados indisponíveis');data=await response.json();
+  const query=new URLSearchParams(location.search).get('q');
+  if(query?.trim())prepareSearchTarget(/^[1-9]$/.test(location.hash.slice(1))?Number(location.hash.slice(1)):1,query);
+  render();
+}catch{$('#content').innerHTML='<h1>Não foi possível abrir o guia.</h1><p>Recarregue a página para tentar novamente.</p>';}
