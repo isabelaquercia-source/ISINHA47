@@ -37,6 +37,7 @@ thead th span{opacity:1}
 .starter-copy{margin-top:16px}
 .code-window .button{margin:15px 0 0}
 .code-window p{white-space:normal;overflow-wrap:anywhere;padding:4px 14px}
+.drawer-close{display:none}
 .search-match{outline:3px solid var(--accent-text);outline-offset:5px;scroll-margin:30px}
 .eyebrow span{opacity:1}
 .palette-rule span:nth-child(2){background:#36563a;color:#edf1e7}
@@ -44,6 +45,7 @@ thead th span{opacity:1}
 @media(max-width:740px){
   body.menu-open{position:fixed;width:100%;overflow:hidden;overscroll-behavior:none}
   .sidebar.open{overscroll-behavior:contain}
+  .drawer-close{display:inline-flex;flex-shrink:0;min-height:44px;border:1px solid var(--sidebar-line);color:var(--sidebar-text);margin:14px 3px -12px}
   button,select,summary,a.button,.text-link,.chapter-nav a{min-height:44px}
   .icon-button,.mobile-menu,.search-button,.read-button{min-width:44px;min-height:44px}
   .sidebar nav a{min-height:44px}

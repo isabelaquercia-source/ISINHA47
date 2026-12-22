@@ -233,6 +233,9 @@ try{
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   assert.equal(await evaluate('document.activeElement.id'),'menu-button');
   assert.equal(await evaluate('document.querySelector(".app-shell").inert'),false);
+  await click('#menu-button');await click('#close-menu');
+  assert.equal(await evaluate('document.querySelector("#sidebar").classList.contains("open")'),false);
+  assert.equal(await evaluate('document.activeElement.id'),'menu-button');
   await click('#menu-button');await click('#navigation [aria-current]');
   assert.equal(await evaluate('document.querySelector("#sidebar").classList.contains("open")'),false);
   await go(9);await call('Page.reload');await waitFor('document.querySelector(".stage-track")');

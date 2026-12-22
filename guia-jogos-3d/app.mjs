@@ -95,6 +95,7 @@ $('#menu-button').onclick=()=>{
   requestAnimationFrame(()=>{if(!$('#sidebar').contains(document.activeElement))focusCurrent();});
 };
 $('#scrim').onclick=()=>closeMenu();
+$('#close-menu').onclick=()=>closeMenu();
 matchMedia('(max-width:740px)').addEventListener('change',event=>{if(!event.matches)closeMenu({restoreFocus:false});});
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape')closeMenu();
