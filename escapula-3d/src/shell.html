@@ -310,6 +310,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .plate.is-fail{display:block}
   .key{position:static;width:auto;padding:4px 4px 0 0}
   .key.has-trap{max-height:calc(var(--pw) * 1200 / 876 - 58px)}                          /* 7 itens: param acima dos botões de vista e rolam */
+  .key.has-trap button{column-gap:5px;padding-inline:4px 2px}                            /* "Trapézio superior" numa linha (só com o trapézio ligado) */
 }
 @media (max-width:599px) and (min-aspect-ratio:3/2) and (max-height:400px){ .page{column-gap:22px} }   /* celular pequeno deitado */
 /* janela larga: a prancha vira a página do atlas — o desenho e, AO LADO dele no mesmo cartão branco, a legenda
@@ -345,6 +346,10 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
   .key-oia div{display:grid;grid-template-columns:2.3ch minmax(0,1fr)}                 /* recuo pendurado, como no atlas */
   .key-oia dt{color:var(--plate-ink);font-weight:600}
   .key-oia dd{margin:0;text-wrap:pretty}
+  /* com o trapézio ligado (7 itens, a coluna rola) as linhas ficam um pouco mais juntas: na respiração alta a explicação
+     manda olhar o 1 e o 5, e os dois cabem juntos na coluna a partir de 1280 × 780 */
+  .key.has-trap{gap:2px;padding-top:4px}
+  .key.has-trap .key-oia{gap:0;line-height:1.22}
   .leg,.lt-narrow,.leg-intro{display:none}
   .lt-wide{display:inline} .gloss{display:grid}
   /* sem 3D a prancha só traz o aviso: a legenda completa volta para a coluna */
@@ -426,10 +431,10 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip tog" id="ev-t-breath" aria-pressed="false">Respirar</button>
         <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false">Cor: encurta e alonga</button>
         <button type="button" class="chip tog" id="ev-t-trap" aria-pressed="false">Trapézio</button>
-        <button type="button" class="chip tog" id="ev-t-under" aria-pressed="false" hidden>Ver o que está embaixo</button>
+        <button type="button" class="chip tog" id="ev-t-under" aria-pressed="false" hidden>Ver embaixo</button>
       </div>
       <p class="tint-key" id="ev-tint-key" hidden><span><i class="r"></i>vermelho: encurta</span><span><i class="b"></i>azul: alonga</span></p>
-      <p class="note" id="ev-trap-note" hidden>O trapézio é o músculo mais de fora das costas: ele cobre o elevador e os romboides (1&nbsp;a&nbsp;3). “Ver o que está embaixo” deixa o trapézio transparente.</p>
+      <p class="note" id="ev-trap-note" hidden>O trapézio é o músculo mais de fora das costas: ele cobre o elevador e os romboides (1&nbsp;a&nbsp;3). “Ver embaixo” deixa o trapézio transparente.</p>
       <div class="breath" id="ev-breath" hidden>
         <div class="seg" role="group" aria-label="Como respirar">
           <button type="button" id="ev-b-baixa" data-modo="baixa" aria-pressed="true"><b>Baixa</b> <span>(costelas)</span></button>
@@ -437,8 +442,8 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         </div>
         <p class="note" id="ev-b-txt-baixa">Respiração baixa: ao inspirar, as costelas se abrem para os lados e para trás. Os ombros ficam onde estão, e o pescoço descansa.</p>
         <div class="b-alta" id="ev-b-txt-alta" hidden>
-          <p class="note">Respiração alta: a cada inspiração os ombros sobem. Quem os levanta são o trapézio superior e o elevador da escápula, que assim trabalham o tempo todo. É por isso que respirar assim costuma deixar o pescoço e o alto dos ombros cansados. Respirar abrindo as costelas (a respiração baixa) poupa esses músculos.</p>
-          <div class="b-demo"><p class="note" id="ev-b-show-txt">Para ver isso na prancha, o botão abaixo liga o trapézio transparente e a cor: a cada inspiração, o elevador (1) e o trapézio superior (5) ficam vermelhos.</p>
+          <p class="note">Respiração alta: a cada inspiração os ombros sobem. Quem os levanta são o trapézio superior e o elevador da escápula; os romboides, entre a escápula e a coluna, também encurtam e ajudam a subir a escápula. Repetido a cada respiração, esse trabalho costuma deixar o pescoço e o alto dos ombros cansados. Respirar abrindo as costelas (a respiração baixa) poupa esses músculos.</p>
+          <div class="b-demo"><p class="note" id="ev-b-show-txt">O trapézio fica por cima desses músculos<span id="ev-b-trap-off"> e está desligado</span>. O botão abaixo põe a escápula em repouso e liga o trapézio transparente e a cor. A cada inspiração, o elevador (1) e os romboides (2 e 3) ficam vermelhos por baixo do trapézio; nele, só a borda ganha cor: vermelha na parte superior (5), que encurta, e azul na parte inferior, que é esticada.</p>
             <button type="button" class="chip" id="ev-b-show" aria-describedby="ev-b-show-txt">Ver na prancha</button></div>
         </div>
       </div>

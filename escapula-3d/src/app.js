@@ -21,6 +21,8 @@
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
              · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
+               (rodada 5) k = 0 enquanto Math.round(|strain|·100) < 3 — o MESMO limiar do disco cinza da legenda
+               (|strain| < 2,5%) —, depois rampa suave (smoothstep) de 2,5% a 3,5%; antes era 1,5% → 3%
              · EVAPP.tintOn (bool, só leitura) — a chave Cor como está agora (o último setTint; false de início)
              · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
@@ -39,7 +41,17 @@
              · 'alta': a cada inspiração os ombros sobem — o estado DESENHADO ganha elev += 0,45 × breath (sem passar
                de 1), somado ao que a usuária escolheu; as peças, a tinta e os números recebem esse estado
              · trocar o modo com a respiração andando (setBreathing(true, {modo})) não reinicia o ciclo: os ombros
-               entram/saem do ritmo aos poucos (0,7 s), sem salto. Desligar volta ao repouso na hora, como na baixa.
+               entram/saem do ritmo aos poucos (0,7 s), sem salto.
+             · (rodada 5) desligar com a respiração andando NÃO zera na hora: o breath desce até 0 numa rampa de 0,7 s
+               (smoothstep, a família da troca de modo) — na alta os ombros descem junto, na baixa as costelas assentam.
+               EVAPP.breathing já é false durante a rampa; EVAPP.state.breath e EVAPP.stateEff descem quadro a quadro; no
+               fim o laço sob demanda para. Religar no meio segue do breath de agora (sem salto); setState({breath}) no
+               meio cancela a rampa (o pedido vence). Desligar com a respiração já parada zera na hora, como antes.
+             · EVAPP.onState(fn) → fn(stateEff, origem) depois de cada quadro em que o PRÓPRIO app muda o estado
+               desenhado: 'respirar' (respiração andando), 'parando' (rampa de parada), 'parou' (último quadro da rampa,
+               já no repouso). Devolve a função que cancela. Não avisa setState() nem shot() (quem chama já sabe).
+               Quem mostra leituras tiradas do stateEff precisa reler em 'parando'/'parou': depois de desligar a
+               respiração não há outro aviso de que o estado desenhado ainda está mudando.
              · EVAPP.state continua sendo o estado ESCOLHIDO (breath incluído, como antes); EVAPP.stateEff (só leitura)
                é o estado DESENHADO — é dele que saem as leituras durante a respiração (objeto vivo: não altere)
              · EVAPP.breathMode (só leitura): 'baixa' | 'alta' (o último pedido; vale enquanto EVAPP.breathing)
@@ -92,7 +104,7 @@ try {
   APP.errors.push('webgl: ' + (e && e.message || e));
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
   for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom', 'setLayer']) APP[k] = () => {};
-  APP.onCamera = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
+  APP.onCamera = () => () => {}; APP.onState = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
   APP.layers = Object.freeze({}); APP.breathMode = 'baixa'; Object.defineProperty(APP, 'stateEff', {get: () => APP.state, enumerable: true});
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
@@ -345,6 +357,15 @@ const updErr = {};
    baixa ou parada) as peças recebem o próprio EVAPP.state, como sempre; stEff é só o espelho dele. */
 const ALTA_ELEV = 0.45, stEff = {elev: 0, retr: 0, rot: 0, breath: 0};
 let altaK = 0, shotAlta = -1;                                // shotAlta ≥ 0: dentro de shot(), vale o pedido da foto
+/* rampa de parada (ver setBreathing): desligar com a respiração andando leva o breath até 0 em PARA_RAMP ms */
+let parando = false, paraB0 = 0, paraT0 = 0;
+/* EVAPP.onState(fn): avisa quem lê o estado desenhado quando o PRÓPRIO app o muda (respiração andando, rampa de parada) */
+const stateFns = new Set();
+function avisaEstado(origem){
+  if (!stateFns.size) return;
+  const st = effState();
+  for (const f of Array.from(stateFns)){ try { f(st, origem); } catch (e) { /* quem ouve não derruba o quadro */ } }
+}
 function effState(){
   const st = APP.state, k = shotAlta >= 0 ? shotAlta : altaK;
   for (const c in stEff) if (!(c in st)) delete stEff[c];
@@ -370,7 +391,11 @@ function applyState(){
   if (tintOn) applyTint();
   placeMarkers();
 }
-APP.setState = parcial => { Object.assign(APP.state, parcial || {}); applyState(); invalidate(); };
+APP.setState = parcial => {
+  if (parando && parcial && 'breath' in parcial){ parando = false; altaK = 0; }   // breath pedido à mão vence a rampa de parada
+  Object.assign(APP.state, parcial || {}); applyState(); invalidate();
+};
+APP.onState = fn => { if (typeof fn !== 'function') return () => {}; stateFns.add(fn); return () => { stateFns.delete(fn); }; };
 APP.setVisible = o => {
   o = o || {};
   for (const n of order){ const p = APP.parts[n]; if (p && p.group){ visReq[n] = (!o.only || o.only.indexOf(n) >= 0) && !(o.hide && o.hide.indexOf(n) >= 0); refreshVisible(n); } }
@@ -394,22 +419,29 @@ Object.defineProperty(APP, 'stateEff', {get: () => { effState(); return stEff; }
    Materiais de EV.mats (têm userData.evTint) trocam de COR no shader conservando o claro-escuro (as fibras, as
    sombras e o contorno continuam por baixo; a faixa de tendão, creme, fica sem tinta). Outros materiais: emissive
    na cor da tinta + cor de base esmaecida.
-   A rampa nunca passa pelo roxo. Há duas coisas separadas: a QUANTIDADE de tinta, que entra depressa (nada até
-   1,5% — a respiração sozinha não tinge —, toda a 3%), e o TOM, que vai de um matiz claro (3%) ao profundo (20%
-   ou mais). Encurtando: laranja → vermelho-tomate → carmim. Alongando: o laranja primeiro perde a cor (cinza frio)
-   e só então entra o azul, de azul-acinzentado a azul forte; laranja e azul nunca se misturam direto (daria vinho). */
+   A rampa nunca passa pelo roxo. Há duas coisas separadas: a QUANTIDADE de tinta e o TOM, que vai de um matiz claro
+   (3%) ao profundo (20% ou mais). Encurtando: laranja → vermelho-tomate → carmim. Alongando: o laranja primeiro perde
+   a cor (cinza frio) e só então entra o azul, de azul-acinzentado a azul forte; laranja e azul nunca se misturam direto
+   (daria vinho).
+   A QUANTIDADE segue a legenda da página (rodada 5): o disco do número só ganha cor quando a leitura arredondada chega
+   a 3% (Math.round(|s|·100) ≥ 3, isto é, |s| ≥ 2,5%) — e o músculo também não recebe NADA de tinta abaixo disso
+   (a respiração sozinha não tinge). A partir de 2,5% ela entra numa rampa suave (smoothstep) e fica toda a 3,5%;
+   o cinza frio do alongamento vem logo atrás (de 2,7% a ~3,64%). Acima de 3,5% (encurtando) / ~3,64% (alongando)
+   a cor é a mesma de antes. */
 let tintOn = false;
 const _lin = h => { const c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
 const TINT_R0 = _lin(TINT_HEX.shortSoft), TINT_R1 = _lin(TINT_HEX.short), TINT_B0 = _lin(TINT_HEX.longSoft), TINT_B1 = _lin(TINT_HEX.long);
 const TINT_N = _lin('#86a3a6');                                                            // cinza frio da passagem laranja → azul
-const TINT_MAX = 0.97, TINT_S0 = 0.015, TINT_S1 = 0.03, TINT_S2 = 0.20;
+const TINT_MAX = 0.97, TINT_S1 = 0.03, TINT_S2 = 0.20;                                    // tom: claro (3%) → profundo (20%)
+const TINT_Q0 = 0.025, TINT_Q1 = 0.027;                    // quantidade: 0 até o limiar da legenda (2,5% = "3%" arredondado), quase toda já a 2,6%: o que a legenda chama de "3%" aparece pintado
+const TINT_N0 = TINT_Q0 + 0.2 * (TINT_Q1 - TINT_Q0), TINT_N1 = TINT_Q1 + 0.14 * (TINT_Q1 - TINT_Q0);   // cinza frio: logo atrás da quantidade
 const _tint = [0, 0, 0, 0], _c0 = new T.Color();
 /* strain s (−1..1) → [r, g, b lineares, quantidade 0..1]. Devolve sempre o MESMO array (sem alocar). */
 function tintFor(s){
   const a = Math.abs(s), deep = EV.smoothstep(TINT_S1, TINT_S2, a), lo = s < 0 ? TINT_R0 : TINT_B0, hi = s < 0 ? TINT_R1 : TINT_B1;
-  const n = s < 0 ? 0 : 1 - EV.smoothstep(TINT_S0 * 1.2, TINT_S1 * 1.07, a);              // quanto de cinza frio (só no alongamento)
+  const n = s < 0 ? 0 : 1 - EV.smoothstep(TINT_N0, TINT_N1, a);                           // quanto de cinza frio (só no alongamento)
   for (let i = 0; i < 3; i++){ const c = lo[i] + (hi[i] - lo[i]) * deep; _tint[i] = c + (TINT_N[i] - c) * n; }
-  _tint[3] = TINT_MAX * EV.smoothstep(TINT_S0, TINT_S1, a);
+  _tint[3] = Math.round(a * 100) < 3 ? 0 : TINT_MAX * EV.smoothstep(TINT_Q0, TINT_Q1, a);   // a MESMA conta do disco da legenda
   return _tint;
 }
 function applyTint(){
@@ -700,11 +732,32 @@ function stepRamp(t){
   const k = EV.clamp((t - rampT0) / ALTA_RAMP, 0, 1);
   altaK = k >= 1 ? rampB : rampA + (rampB - rampA) * k * k * (3 - 2 * k);
 }
+/* parada: desligar com a respiração andando (ou ainda parando) NÃO zera o breath na hora — ele desce até 0 em
+   PARA_RAMP ms (smoothstep, a mesma família da rampa de modo). Na alta os ombros descem junto (a regra vale até o breath
+   chegar a 0; altaK só zera no fim); na baixa as costelas assentam sem o salto de antes. EVAPP.breathing já é false
+   durante a rampa; EVAPP.state.breath e EVAPP.stateEff descem quadro a quadro; no fim, o laço sob demanda para. */
+const PARA_RAMP = 700;                                     // a mesma duração da troca de modo (ALTA_RAMP)
+function stepPara(t){
+  const k = EV.clamp((t - paraT0) / PARA_RAMP, 0, 1);
+  if (k >= 1){ parando = false; APP.state.breath = 0; altaK = rampA = rampB = 0; return; }
+  APP.state.breath = paraB0 * (1 - k * k * (3 - 2 * k));
+}
 APP.setBreathing = (on, opts) => {
   on = !!on;
   const pedido = modoDe(opts);
   if (on && breathing && pedido){                                    // troca de modo andando: o ciclo continua, sem salto
     breathMode = pedido; rampA = altaK; rampB = altaAlvo(); rampT0 = now(); invalidate(); return;
+  }
+  if (!on && (breathing || parando)){                                // desligou andando: rampa de parada (stepPara)
+    if (pedido) breathMode = pedido;
+    if (breathing){ breathing = false; parando = true; paraB0 = EV.clamp(Number(APP.state.breath) || 0, 0, 1); paraT0 = now(); }
+    invalidate(); return;
+  }
+  if (on && parando){                                                // religou no meio da parada: segue do breath de agora
+    const b = EV.clamp(Number(APP.state.breath) || 0, 0, 1);
+    parando = false; breathing = true; breathMode = pedido || 'baixa';
+    breathT0 = now() - BREATH_PERIOD * 0.4 * Math.acos(1 - 2 * b) / Math.PI;   // a inspiração que passa por b (breathCurve)
+    rampA = altaK; rampB = altaAlvo(); rampT0 = now(); invalidate(); return;
   }
   breathing = on; breathT0 = now();
   breathMode = pedido || (on ? 'baixa' : breathMode);                 // ligar sem dizer o modo = baixa, como sempre
@@ -724,7 +777,7 @@ let wantFull = false;
 function draw(t){
   /* em movimento: dedo ou botão arrastando, transição de câmera, respiração, ou um quadro logo depois do outro
      (transições de estado que a interface anima chamando setState a cada quadro) */
-  const emRajada = !wantFull && prMove < prFull && (camAnim !== null || breathing || lastAskT - lastDrawT < 250);
+  const emRajada = !wantFull && prMove < prFull && (camAnim !== null || breathing || parando || lastAskT - lastDrawT < 250);
   wantFull = false;
   setDensity(emRajada ? prMove : prFull);
   if (emRajada && !settleId) settleId = setTimeout(settle, 170);
@@ -735,7 +788,7 @@ function settle(){
   settleId = 0;
   if (pixelRatio >= prFull) return;
   const t = now();
-  if (dirty || t - lastAskT < 150 || t - lastDrawT < 150 || camAnim !== null || breathing){ settleId = setTimeout(settle, 170); return; }   // ainda em movimento
+  if (dirty || t - lastAskT < 150 || t - lastDrawT < 150 || camAnim !== null || breathing || parando){ settleId = setTimeout(settle, 170); return; }   // ainda em movimento
   wantFull = true; invalidate();                                     // parou: um quadro na densidade cheia
 }
 /* laço sob demanda: roda um quadro quando alguém chama invalidate() e continua só enquanto há animação */
@@ -744,10 +797,15 @@ function frame(){
   try {
     const t = now();
     if (camAnim) stepCamAnim(t);
-    if (breathing && built){ stepRamp(t); APP.state.breath = breathCurve(t - breathT0); applyState(); dirty = true; }
+    if ((breathing || parando) && built){
+      stepRamp(t);
+      if (breathing) APP.state.breath = breathCurve(t - breathT0); else stepPara(t);
+      applyState(); dirty = true;
+      avisaEstado(breathing ? 'respirar' : parando ? 'parando' : 'parou');
+    }
     if (dirty){ dirty = false; draw(t); }
   } finally { inFrame = false; }
-  if (dirty || camAnim || (breathing && built)) rafId = requestAnimationFrame(frame);
+  if (dirty || camAnim || ((breathing || parando) && built)) rafId = requestAnimationFrame(frame);
 }
 
 /* ---------------------------------------------------------------------- shot

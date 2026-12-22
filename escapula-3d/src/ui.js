@@ -16,6 +16,9 @@
      parts.trapezius: strain(state, n) n = 1|2|3 · malha.userData.n · marcadores 5|6|7 · setOpacity(a)
      EVAPP.setBreathing(on, {modo: 'baixa'|'alta'}) · EVAPP.breathMode → escolha baixa × alta
      EVAPP.stateEff (estado DESENHADO)                             → é dele que saem as leituras e a frase
+   Rodada 5: EVAPP.onState(fn) (o app avisa os quadros em que ele mesmo muda o estado desenhado; ao desligar a
+     respiração o breath desce numa rampa de 0,7 s) → as leituras e a frase acompanham a rampa até 'parou'. Sem ele
+     (app antigo), a parada é na hora, como antes.
    ============================================================================ */
 (() => {
 'use strict';
@@ -401,8 +404,10 @@ function estadoVisto(){
   const s = APP.stateEff || APP.state;
   return {elev: Number(s.elev) || 0, retr: Number(s.retr) || 0, rot: Number(s.rot) || 0, breath: Number(s.breath) || 0};
 }
-let respOn = false, respModo = 'baixa';
+let respOn = false, respModo = 'baixa', respParando = false;
 const respAlta = () => respOn && respModo === 'alta';
+/* desligada a respiração alta, os ombros ainda descem por 0,7 s (a rampa do app): até lá a prancha não está em repouso */
+const altaDescendo = () => respParando && respModo === 'alta';
 function frase(s){
   const pct = Math.min(99, Math.round(Math.abs(s) * 100));
   return pct < 1 ? {pct, txt: 'em repouso', curto: 'repouso', cls: ''} :
@@ -417,7 +422,7 @@ function leituras(st){
   /* fora do repouso = a escápula escolhida fora do repouso, ou a respiração alta andando (os ombros sobem e descem:
      as leituras ficam à vista o ciclo inteiro, sem piscar no fim da expiração) */
   st = st || estadoVisto();
-  const cache = {}, movido = foraDoRepouso(APP.state) || respAlta(), todas = movido || tintOn;
+  const cache = {}, movido = foraDoRepouso(APP.state) || respAlta() || altaDescendo(), todas = movido || tintOn;
   let mudou = false;
   for (let n = 1; n <= itensVisiveis(); n++){
     if (!KEY[n]) continue;
@@ -464,12 +469,16 @@ for (const b of itens) b.addEventListener('click', () => selecionar(Number(b.dat
    de tamanho ou de leitura) e rola por dentro; a borda esmaece do lado em que ainda há itens. Nos layouts em que a
    legenda não fica por cima do desenho (janela larga, celular deitado) vale o CSS deles. */
 const KEY_LI = n => KEY[n] && KEY[n].btn.closest('li');
-let rolaveis = false;
+/* Na respiração alta com o trapézio ligado, a janela ganha UMA linha (vai até o fim do item 5): a explicação da alta
+   cita o elevador (1), os romboides (2 e 3) e o trapézio superior (5), e a legenda mostra os quatro juntos, com as
+   leituras (C4-03). Fora disso, os 4 itens de sempre. */
+const linhasJanela = () => trapOn && respAlta() ? 5 : 4;
+let rolaveis = false, janela5 = false;
 function alturaLegenda(){
   try {
-    const sobre = trapOn && getComputedStyle(keyBox).position === 'absolute', li4 = KEY_LI(4);
-    if (sobre && li4){
-      const h = Math.ceil(li4.offsetTop + li4.offsetHeight);
+    const sobre = trapOn && getComputedStyle(keyBox).position === 'absolute', liN = KEY_LI(linhasJanela());
+    if (sobre && liN){
+      const h = Math.ceil(liN.offsetTop + liN.offsetHeight);
       if (keyBox.style.maxHeight !== h + 'px') keyBox.style.maxHeight = h + 'px';
     } else if (keyBox.style.maxHeight) keyBox.style.maxHeight = '';
     const rola = trapOn && keyBox.scrollHeight > keyBox.clientHeight + 2;
@@ -485,17 +494,43 @@ function bordasLegenda(){
 keyBox.addEventListener('scroll', bordasLegenda, {passive: true});
 /* rola a legenda do canto (só ela, nunca a página) até o item n aparecer inteiro; `topo` = pôr o item no alto. O pedido
    fica valendo (legAlvo) enquanto as leituras mudam a altura das linhas, até a pessoa rolar a legenda com a mão. */
-let legAlvo = null;
+let legAlvo = null, sobra = 0;
 for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) keyBox.addEventListener(ev, () => { legAlvo = null; }, {passive: true});
+/* `sobra`: espaço em branco posto embaixo da lista (padding) para a janela poder começar no início de um item */
+function porSobra(px){
+  if (px === sobra) return;
+  keyBox.style.paddingBottom = '';
+  if (px > 0){ const base = parseFloat(getComputedStyle(keyBox).paddingBottom) || 0; keyBox.style.paddingBottom = (base + px) + 'px'; }
+  sobra = px;
+}
 function mostrarNaLegenda(n, topo, ja){
   legAlvo = trapOn ? {n, topo} : null;
   const li = KEY_LI(n); if (!li || !rolaveis) return;
-  const v = keyBox.scrollTop, h = keyBox.clientHeight, r = li.getBoundingClientRect();   // posição dentro da caixa, em qualquer layout
-  const a = r.top - keyBox.getBoundingClientRect().top - keyBox.clientTop + v, b = a + r.height;
-  const alvo = topo ? a : a < v ? a : b > v + h ? b - h : v;
+  const v = keyBox.scrollTop, h = keyBox.clientHeight, k0 = keyBox.getBoundingClientRect().top + keyBox.clientTop;
+  const ini = el => el.getBoundingClientRect().top - k0 + v;                             // posição dentro da caixa, em qualquer layout
+  const a = ini(li), b = a + li.getBoundingClientRect().height, max = keyBox.scrollHeight - h - sobra;   // fim da rolagem sem a sobra
+  let alvo = topo ? a : a < v ? a : b > v + h ? b - h : v, px = 0;
+  if (alvo <= ini(KEY_LI(1)) + 1) alvo = 0;                                              // o 1º item no alto: a rolagem volta ao começo (sem esmaecer o nome dele)
+  /* O item pedido no alto não chega lá (está entre os últimos): a rolagem pararia no meio de um item acima dele, com o
+     título cortado sob o esmaecido (C4-20). Então a janela começa no início de um item — o primeiro, de n para cima, que
+     fica no fim da rolagem ou abaixo dele — e a lista ganha embaixo a sobra exata para chegar lá: do item escolhido
+     ao último, tudo inteiro. */
+  if (topo && a > max + 1){
+    for (let k = n; k >= 1; k--){ const l = KEY_LI(k); if (!l || l.hidden) continue; const x = ini(l); if (x >= max - 1) alvo = x; else break; }
+    px = Math.max(0, Math.ceil(alvo - max));
+  }
+  porSobra(px);
   /* sempre pede (mesmo já estando lá): um pedido novo vence o deslize que ainda estiver em curso */
   if (ja){ if (Math.abs(keyBox.scrollTop - alvo) > 1) keyBox.scrollTop = alvo; return; }   // reajuste: sem deslize
   try { keyBox.scrollTo({top: alvo, behavior: calmo() ? 'auto' : 'smooth'}); } catch (e) { keyBox.scrollTop = alvo; }
+}
+/* a janela de 4 ou 5 linhas acompanha a respiração alta com o trapézio: ao abrir a quinta linha, a legenda mostra 1 a 5
+   (ou o item escolhido em "ver só este"); ao fechar, volta a valer o último pedido (legAlvo) */
+function sincJanela(){
+  const cinco = linhasJanela() === 5;
+  if (cinco === janela5) return;
+  janela5 = cinco; alturaLegenda();
+  if (cinco) mostrarNaLegenda(sel || 1, !sel);
 }
 
 /* ==================================================================== chaves */
@@ -515,9 +550,10 @@ chave('ev-t-body', true, on => { corpoOn = on; aplicarVisiveis(); });
    respiração ligada; trocar com ela andando não reinicia o ciclo (o app faz a passagem aos poucos). Enquanto a
    respiração anda, as leituras e a frase são refeitas juntas, do mesmo instante, a cada 250 ms — e a frase deixa de
    ser anunciada pelo leitor de tela a cada mudança (ela muda o tempo todo). */
-let respTimer = 0;
+let respTimer = 0, paradaTimer = 0, ultVivo = 0;
 const boxResp = $('ev-breath'), btnModos = Array.from(document.querySelectorAll('[data-modo]'));
 function vivo(){
+  ultVivo = now();
   const st = estadoVisto();
   leituras(st);
   if (!estAnim) dizer(st, atalhoAtual());
@@ -527,21 +563,50 @@ function mostrarModo(){
   $('ev-b-txt-baixa').hidden = respModo !== 'baixa';
   $('ev-b-txt-alta').hidden = respModo !== 'alta';
 }
+/* Desligar a respiração: o app desce o breath até 0 numa rampa de 0,7 s e avisa cada quadro (onState). As leituras e a
+   frase seguem a rampa no mesmo passo de 250 ms e, no último quadro ('parou'), ficam com o repouso de verdade — sem
+   isso elas congelariam no primeiro quadro da rampa ("encurta 3%" com o modelo já parado). App sem onState: na hora. */
+const avisaEstado = typeof APP.onState === 'function';
+function fimParada(){
+  clearTimeout(paradaTimer); paradaTimer = 0;
+  if (respOn || !respParando) return;                                                 // religou no meio, ou já acabou
+  respParando = false;
+  if (say) say.setAttribute('aria-live', 'polite');
+  soltarFrase(); vivo();
+}
+if (avisaEstado){
+  try {
+    APP.onState((st, origem) => {
+      if (origem === 'respirar' || respOn || !respParando) return;                      // respirando: o relógio de 250 ms cuida
+      if (origem === 'parou') fimParada();
+      else if (now() - ultVivo >= 240) vivo();
+    });
+  } catch (e) { /* fica a parada na hora */ }
+}
 const respirar = chave('ev-t-breath', false, on => {
   respOn = on;
   if (typeof APP.breathMode === 'string') APP.setBreathing(on, on ? {modo: respModo} : undefined);
   else APP.setBreathing(on);                                                           // app antigo: só a baixa
   boxResp.hidden = !on || typeof APP.breathMode !== 'string';
   clearInterval(respTimer); respTimer = 0;
-  if (say) say.setAttribute('aria-live', on ? 'off' : 'polite');
-  if (on) respTimer = setInterval(vivo, 250);                                          // a respiração mexe nas leituras (e na frase); só enquanto ligada
-  else { pedirLeituras(); pedirDizer(); }
+  if (on){
+    respParando = false; clearTimeout(paradaTimer); paradaTimer = 0;
+    if (say) say.setAttribute('aria-live', 'off');
+    respTimer = setInterval(vivo, 250);                                                // a respiração mexe nas leituras (e na frase); só enquanto ligada
+    reservarFrase();
+  } else {
+    respParando = true;                                                                 // a frase guarda a altura até a rampa acabar
+    if (avisaEstado) paradaTimer = setTimeout(fimParada, 1500);                         // se o 'parou' não vier, fecha assim mesmo
+    else fimParada();
+    pedirLeituras();
+  }
+  sincJanela();
 });
 for (const b of btnModos) b.addEventListener('click', () => {
   if (respModo === b.dataset.modo) return;
   respModo = b.dataset.modo; mostrarModo();
   if (respOn) APP.setBreathing(true, {modo: respModo});
-  pedirLeituras(); pedirDizer();
+  pedirLeituras(); pedirDizer(); reservarFrase(); sincJanela();
 });
 mostrarModo();
 
@@ -570,19 +635,30 @@ const trapezio = chave('ev-t-trap', false, on => {
   if (sel && sel < 5) aplicarVisiveis();                                                // "ver só este" de 1 a 4 continua só com ele
   canvas.setAttribute('aria-label', on ? ROTULO.replace('e o serrátil anterior.', 'e o serrátil anterior, com o trapézio por cima.') : ROTULO);
   for (let n = 5; n <= 7; n++) delete ultimo[n];
-  leituras(); pedirDizer();
-  if (on){ alturaLegenda(); mostrarNaLegenda(4, true); }                                // ligado: a legenda mostra 4 a 7 (1 a 3 ficam encobertos)
-  else { legAlvo = null; alturaLegenda(); keyBox.scrollTop = 0; }
+  const off = $('ev-b-trap-off'); if (off) off.hidden = on;                             // a explicação da alta diz se o trapézio está desligado
+  leituras(); pedirDizer(); reservarFrase();
+  janela5 = linhasJanela() === 5;
+  /* ligado: a legenda mostra 4 a 7 (1 a 3 ficam encobertos); com um item escolhido em "ver só este", esse item continua
+     à vista (C4-05); na respiração alta, 1 a 5 (os que a explicação cita) */
+  if (on){ alturaLegenda(); if (sel) mostrarNaLegenda(sel, false); else if (janela5) mostrarNaLegenda(1, true); else mostrarNaLegenda(4, true); }
+  else { legAlvo = null; porSobra(0); alturaLegenda(); keyBox.scrollTop = 0; }
   vistasCache = {};
 });
 const transparente = chave('ev-t-under', false, on => {
   try { APP.parts.trapezius.setOpacity(on ? 0.4 : 1); } catch (e) { /* fica opaco */ }
-  if (on) mostrarNaLegenda(1, true);                                                    // transparente: 1 a 3 voltam ao desenho
+  if (on){ if (sel) mostrarNaLegenda(sel, false); else mostrarNaLegenda(1, true); }     // transparente: 1 a 3 voltam ao desenho
 });
-/* "Ver na prancha" (respiração alta): liga o trapézio transparente e a cor, para ver quem trabalha a cada inspiração */
+/* "Ver na prancha" (respiração alta): prepara a prancha para o que a explicação descreve — todos os músculos e os
+   números à mostra, a escápula em repouso (só a respiração a move), a vista original, o trapézio transparente e a cor —
+   e a legenda mostra 1 a 5: a cada inspiração o elevador e os romboides ficam vermelhos por baixo do véu do trapézio, e
+   o trapézio superior ganha um contorno vermelho (com a lâmina translúcida, a cor dela fica só na borda). */
 $('ev-b-show').addEventListener('click', () => {
+  if (sel) selecionar(sel);
+  numerosOn.set(true);
   trapezio.set(true); transparente.set(true); corOn.set(true);
-  mostrarNaLegenda(1, true);
+  if (atalhoAtual() !== 'rest') moverPara(Object.assign({}, PRESETS.rest), 'rest');
+  if (!perto(APP.getCamera(), CAMS.ref)) irPara('ref');
+  alturaLegenda(); mostrarNaLegenda(1, true);
 });
 
 /* ========================================================== mover a escápula */
@@ -644,8 +720,7 @@ function oracao(quem, um, varios){                      // "o elevador e os romb
   plural = plural || n.length > 1;
   return (n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]) + ' ' + (plural ? varios : um);
 }
-function dizer(st, nome){
-  if (!say) return;
+function textoDe(st, nome){                            // a frase para o estado desenhado `st` (sem mexer na página)
   const cache = {}, curtos = [], longos = [];
   for (let i = 1; i <= itensVisiveis(); i++){           // a mesma leitura e o mesmo arredondamento da legenda
     const s = strainDe(i, st, cache); if (s === null) continue;
@@ -653,14 +728,66 @@ function dizer(st, nome){
     (s < 0 ? curtos : longos).push(i);
   }
   const alongam = oracao(longos, 'alonga', 'alongam'), d = (trapOn ? DIZ7 : DIZ)[nome];
-  let txt;
-  if (nome === 'rest' && !curtos.length && !longos.length) txt = respAlta() ? QUASE : DIZ.rest.txt;   // respirando alto, "em repouso" não cabe
-  else if (d && d.curto && d.curto.length === curtos.length && d.curto.every(i => curtos.includes(i))) txt = d.faz + (alongam ? '; ' + alongam : '') + '.';
-  else {
-    const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
-    txt = t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : QUASE;
-  }
+  if (nome === 'rest' && !curtos.length && !longos.length) return respAlta() || altaDescendo() ? QUASE : DIZ.rest.txt;   // respirando alto, "em repouso" não cabe
+  if (d && d.curto && d.curto.length === curtos.length && d.curto.every(i => curtos.includes(i))) return d.faz + (alongam ? '; ' + alongam : '') + '.';
+  const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : QUASE;
+}
+function dizer(st, nome){
+  if (!say) return;
+  const txt = textoDe(st, nome);
   if (say.textContent !== txt) say.textContent = txt;
+  if (reservaH && say.offsetHeight > reservaH + 0.5) fixarReserva(say.offsetHeight);   // catraca: uma frase não prevista, mais alta
+}
+/* A frase não pula durante a respiração (C4-06). A cada ciclo ela troca de texto (quem passa de 3% entra e sai) e,
+   mudando de altura, empurraria os controles e a legenda logo abaixo (até ~22 px a cada 2 s). Enquanto a respiração
+   anda — e até a rampa de parada terminar —, a frase guarda a altura da MAIS LONGA daquele ciclo: as frases possíveis
+   são montadas antes (o estado escolhido com a respiração de 0 a 1, pela mesma regra da respiração alta do app:
+   elev + 0,45 × breath, sem passar de 1) e medidas num molde invisível da mesma largura. Se ainda assim sair uma mais
+   alta (na passagem entre baixa e alta, por exemplo), a reserva sobe até ela e fica. A reserva só muda quando a pessoa
+   muda alguma coisa (atalho, controle, modo, camada, largura). */
+let reservaH = 0, molde = null, minCss = 0, reservaPedida = 0;
+function fixarReserva(h){
+  reservaH = Math.ceil(h);
+  const v = reservaH > minCss + 0.5 ? reservaH + 'px' : '';
+  if (say.style.minHeight !== v) say.style.minHeight = v;
+}
+function soltarFrase(){
+  clearTimeout(reservaPedida); reservaPedida = 0;
+  reservaH = 0; if (say && say.style.minHeight) say.style.minHeight = '';
+}
+function frasesDoCiclo(base, nome){
+  const alta = respModo === 'alta' && typeof APP.breathMode === 'string', e0 = Number(base.elev) || 0, out = new Set();
+  for (let i = 0; i <= 20; i++){
+    const b = i / 20;
+    out.add(textoDe({elev: alta ? e0 + Math.max(0, Math.min(0.45 * b, 1 - e0)) : e0, retr: Number(base.retr) || 0, rot: Number(base.rot) || 0, breath: b}, nome));
+  }
+  return out;
+}
+function reservarFrase(base, nome){
+  clearTimeout(reservaPedida); reservaPedida = 0;
+  if (!say) return;
+  if (!respOn && !respParando){ soltarFrase(); return; }
+  try {
+    if (!molde){
+      say.style.minHeight = ''; minCss = parseFloat(getComputedStyle(say).minHeight) || 0;
+      molde = say.cloneNode(false);
+      for (const a of ['id', 'role', 'aria-live']) molde.removeAttribute(a);
+      molde.setAttribute('aria-hidden', 'true');
+      say.parentNode.appendChild(molde);
+    }
+    const w = say.getBoundingClientRect().width;
+    if (!(w > 0)){ soltarFrase(); return; }                                              // frase fora da tela (sem 3D): nada a reservar
+    molde.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;min-height:0;width:' + w + 'px';
+    let h = 0;
+    for (const t of frasesDoCiclo(base || APP.state, nome === undefined ? atalhoAtual() : nome)){ molde.textContent = t; h = Math.max(h, molde.getBoundingClientRect().height); }
+    molde.textContent = ''; molde.style.cssText = 'display:none';
+    fixarReserva(h);
+  } catch (e) { soltarFrase(); }
+}
+function pedirReserva(){                               // nos controles deslizantes: uma vez, quando o arraste para
+  if (!respOn && !respParando) return;
+  clearTimeout(reservaPedida); reservaPedida = setTimeout(() => reservarFrase(), 140);
 }
 const btnPresets = Array.from(document.querySelectorAll('[data-preset]'));
 for (const k in EIXOS){ EIXOS[k].el = $('ev-' + k); EIXOS[k].out = $('ev-' + k + '-out'); }
@@ -684,6 +811,7 @@ function moverPara(alvo, nome){
   pararEstado();
   const de = {elev: APP.state.elev, retr: APP.state.retr, rot: APP.state.rot}, dur = calmo() ? 0 : 700, t0 = now();
   const v = estadoVisto(), sobe = Math.max(0, v.elev - (Number(APP.state.elev) || 0));   // o que a respiração alta soma agora
+  if (respOn || respParando) reservarFrase(alvo, nome);                                 // respirando: a altura reservada já é a do ciclo que vem
   dizer({elev: alvo.elev + Math.min(sobe, Math.max(0, 1 - alvo.elev)), retr: alvo.retr, rot: alvo.rot, breath: v.breath}, nome);   // a frase já fala do movimento que começa
   estAnim = animar(t => {
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
@@ -706,7 +834,7 @@ function pedirDizer(){
 }
 for (const k in EIXOS){
   const el = EIXOS[k].el, min = EIXOS[k].min;
-  const mexer = v => { pararEstado(); const o = {}; o[k] = clamp(v, min, 1); APP.setState(o); sincControles(); pedirLeituras(); pedirDizer(); };
+  const mexer = v => { pararEstado(); const o = {}; o[k] = clamp(v, min, 1); APP.setState(o); sincControles(); pedirLeituras(); pedirDizer(); pedirReserva(); };
   el.addEventListener('input', () => mexer(Number(el.value) || 0));
   el.addEventListener('keydown', e => {
     const passo = PASSOS.get(e.key);
@@ -735,7 +863,7 @@ APP.ready.then(() => {
   if (!temTrap()){ trapezio.set(false); btnTrap.hidden = true; }                       // sem a peça (ou app antigo): a página de antes
   else if (transparente()) APP.parts.trapezius.setOpacity(0.4);
   APP.setMarkers(numerosOn()); aplicarVisiveis(); sincControles(); leituras(); sincVista();
-  const mudouTamanho = () => { vistasCache = {}; gesto(); ajustarMarcadores(); sincVista(); alturaLegenda(); };
+  const mudouTamanho = () => { vistasCache = {}; gesto(); ajustarMarcadores(); sincVista(); alturaLegenda(); pedirReserva(); };
   if (window.ResizeObserver) new ResizeObserver(mudouTamanho).observe(canvas); else window.addEventListener('resize', mudouTamanho);
   canvas.addEventListener('webglcontextrestored', () => { try { APP.setState({}); APP.invalidate(); } catch (e) { /* o app redesenha no próximo quadro */ } });
 });

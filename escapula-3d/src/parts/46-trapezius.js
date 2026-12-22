@@ -361,7 +361,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     NS.set(N0); const tmp = new Float64Array(n1 * 3);
     for (let it = 0; it < 3; it++){
       tmp.set(NS);
-      for (let i = 1; i < R; i++) for (let j = 1; j < C; j++){ const n = (i * nc + j) * 3; for (let c = 0; c < 3; c++) NS[n + c] = (tmp[n + c] * 2 + tmp[n - 3 + c] + tmp[n + 3 + c] + tmp[n - nc * 3 + c] + tmp[n + nc * 3 + c]) / 6; }
+      for (let i = 1; i < R; i++) for (let j = 0; j <= C; j++){ const n = (i * nc + j) * 3, l = j > 0 ? n - 3 : n, r = j < C ? n + 3 : n; for (let c = 0; c < 3; c++) NS[n + c] = (tmp[n + c] * 2 + tmp[l + c] + tmp[r + c] + tmp[n - nc * 3 + c] + tmp[n + nc * 3 + c]) / 6; }   // (as bordas livres também: o afastamento sai na mesma direção das vizinhas)
     }
     for (let m = 0; m < n1; m++){ const n = m * 3, l = Math.sqrt(NS[n] * NS[n] + NS[n + 1] * NS[n + 1] + NS[n + 2] * NS[n + 2]) || 1; NS[n] /= l; NS[n + 1] /= l; NS[n + 2] /= l; }
   }
@@ -665,12 +665,62 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     for (let it = 0; it < 8; it++){
       const dil = it < 2;
       for (let i = i0; i <= i1; i++){ const b = i * nc; for (let j = j0; j <= j1; j++){ const p = F[b + (j > 0 ? j - 1 : j)], c = F[b + j], d = F[b + (j < C ? j + 1 : j)]; tmp[b + j] = dil ? (p > c ? (p > d ? p : d) : (c > d ? c : d)) : (p + c + d) / 3; } }
-      for (let i = i0; i <= i1; i++){ const b = i * nc, up = (i > 1 ? i - 1 : i) * nc, dn = (i < R - 1 ? i + 1 : i) * nc; for (let j = j0; j <= j1; j++){ const p = tmp[up + j], c = tmp[b + j], d = tmp[dn + j]; F[b + j] = dil ? (p > c ? (p > d ? p : d) : (c > d ? c : d)) : (p + c + d) / 3; } }
+      /* (as vizinhas de cima/baixo só dentro da caixa: fora dela tmp guarda o que sobrou de OUTRO campo — PH e PS
+         dividem tmp — e isso vazava para a borda da caixa como um degrau de até 0,7 cm) */
+      for (let i = i0; i <= i1; i++){ const b = i * nc, up = (i > i0 ? i - 1 : i) * nc, dn = (i < i1 ? i + 1 : i) * nc; for (let j = j0; j <= j1; j++){ const p = tmp[up + j], c = tmp[b + j], d = tmp[dn + j]; F[b + j] = dil ? (p > c ? (p > d ? p : d) : (c > d ? c : d)) : (p + c + d) / 3; } }
     }
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){ const m = i * nc + j; F[m] = Math.min(1.3, F[m] * 1.6); }
   }
 
   /* ---------------------------------------------------------------- update */
+  /* limite de compressão entre vizinhos. Cada ponto anda TC × o deslocamento da inserção; onde TC muda depressa de
+     uma coluna para a outra (a fibra que chega cedo sobre a escápula ao lado da que não chega) ou ao longo da fibra,
+     os pontos vizinhos quase se encontram e, no extremo, passam um pelo outro: a lâmina dobra sobre si mesma (prega
+     funda na base do pescoço). Então, depois de aplicar o estado, cada segmento entre colunas vizinhas fica com pelo
+     menos LIM_X do comprimento de repouso (medido na direção de repouso) e cada segmento ao longo da fibra com pelo
+     menos LIM_L: o excesso é repartido entre as duas pontas (projeção, como num pano de posições), e a correção é
+     alisada para não deixar quina. As pontas da fibra (origem, inserção e o trecho preso ao osso) não se movem. No
+     repouso e nos estados leves (respiração, 'alta', 'ombros tensos') nenhum segmento chega ao limite: nada muda; age
+     em 'orelha', 'juntas', 'braço para cima', 'empurrar' e nos extremos. (_dbg.lim troca os limites, para conferir.) */
+  let LIM_X = 0.45, LIM_L = 0.3, OMEGA = 1.7, NPAS = 20;
+  const SX = new Float64Array(n1 * 3), LX = new Float64Array(n1), SL = new Float64Array(n1 * 3), LL = new Float64Array(n1), MOB = new Float64Array(n1), BA = new Float64Array(n1 * 3), CR = new Float64Array(n1 * 3), CT = new Float64Array(n1 * 3);
+  for (let i = 0; i <= R; i++) for (let j = 0; j <= C; j++){
+    const m = i * nc + j, n = m * 3;
+    if (j < C){ const x = P0[n + 3] - P0[n], y = P0[n + 4] - P0[n + 1], z = P0[n + 5] - P0[n + 2], l = Math.sqrt(x * x + y * y + z * z); LX[m] = l; if (l > 1e-6){ SX[n] = x / l; SX[n + 1] = y / l; SX[n + 2] = z / l; } }
+    if (i < R){ const q = n + nc * 3, x = P0[q] - P0[n], y = P0[q + 1] - P0[n + 1], z = P0[q + 2] - P0[n + 2], l = Math.sqrt(x * x + y * y + z * z); LL[m] = l; if (l > 1e-6){ SL[n] = x / l; SL[n + 1] = y / l; SL[n + 2] = z / l; } }
+    MOB[m] = smoothstep(0.015, 0.07, U.t[i]) * (1 - smoothstep(0.9, 0.985, U.t[i])) * (1 - GS[m]);
+  }
+  const projeta = (a, b, S, l0, lim) => {           // segmento a→b: pelo menos lim·l0 na direção de repouso S[a]
+    const wa = MOB[a], wb = MOB[b], ws = wa + wb; if (ws < 1e-3) return false;
+    const na = a * 3, nb = b * 3, ux = S[na], uy = S[na + 1], uz = S[na + 2];
+    const df = lim * l0 - ((B[nb] - B[na]) * ux + (B[nb + 1] - B[na + 1]) * uy + (B[nb + 2] - B[na + 2]) * uz); if (df <= 0) return false;
+    const ka = OMEGA * df * wa / ws, kb = OMEGA * df * wb / ws;          // (sobrerrelaxado: converge em poucas passadas)
+    B[na] -= ux * ka; B[na + 1] -= uy * ka; B[na + 2] -= uz * ka; B[nb] += ux * kb; B[nb + 1] += uy * kb; B[nb + 2] += uz * kb;
+    return true;
+  };
+  const passada = () => {
+    let v = false;
+    for (let i = 1; i < R; i++) for (let j = 0; j < C; j++){ const a = i * nc + j; if (LX[a] > 0.05 && projeta(a, a + 1, SX, LX[a], LIM_X)) v = true; }
+    for (let i = 0; i < R; i++) for (let j = 0; j <= C; j++){ const a = i * nc + j; if (LL[a] > 0.05 && projeta(a, a + nc, SL, LL[a], LIM_L)) v = true; }
+    return v;
+  };
+  function limita(){
+    BA.set(B);
+    if (!passada()) return;
+    for (let it = 0; it < NPAS && passada(); it++);
+    /* correção total, alisada 3× na grade (onde MOB = 0 ela é zero e continua zero), e de novo umas passadas curtas */
+    for (let k = 0; k < n1 * 3; k++) CR[k] = B[k] - BA[k];
+    for (let it = 0; it < 3; it++){
+      CT.set(CR);
+      for (let i = 1; i < R; i++) for (let j = 0; j <= C; j++){
+        const m = i * nc + j, n = m * 3, w = MOB[m]; if (w <= 0) continue;
+        const l = (j > 0 ? m - 1 : m) * 3, r = (j < C ? m + 1 : m) * 3, u = (m - nc) * 3, d = (m + nc) * 3;
+        for (let c = 0; c < 3; c++) CR[n + c] = CT[n + c] + w * 0.6 * ((CT[l + c] + CT[r + c] + CT[u + c] + CT[d + c]) / 4 - CT[n + c]);
+      }
+    }
+    for (let k = 0; k < n1 * 3; k++) B[k] = BA[k] + CR[k];
+    for (let it = 0; it < 4 && passada(); it++);
+  }
   const B = new Float64Array(n1 * 3), N = new Float64Array(n1 * 3), KE = new Float64Array(nc), LA = new Float64Array(nc), L0A = new Float64Array(nc), DI = new Float64Array(nc * 3), DI2 = new Float64Array(nc * 3);
   const MS = new T.Matrix4(), MC = new T.Matrix4(), DS = new T.Matrix4(), DCm = new T.Matrix4(), _p = V3();
   const ZK = -1.5, TH0 = new Float64Array(n1), RR0 = new Float64Array(n1), SA = new Float64Array(n1), CA = new Float64Array(n1), RJ = new Float64Array(nc);   // eixo do deslizamento e coordenadas cilíndricas de repouso
@@ -705,6 +755,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
       }
       B[n] = bx; B[n + 1] = by; B[n + 2] = bz;
     }
+    limita();
     /* comprimento atual de cada fibra → espessura (volume ~constante) */
     for (let j = 0; j <= C; j++){
       let L = 0; for (let i = 1; i <= R; i++){ const a = ((i - 1) * nc + j) * 3, b = (i * nc + j) * 3; const dx = B[b] - B[a], dy = B[b + 1] - B[a + 1], dz = B[b + 2] - B[a + 2]; L += Math.sqrt(dx * dx + dy * dy + dz * dz); }
@@ -751,6 +802,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
           if (ps > 0){ B[n] += NS[n] * ps; B[n + 1] += NS[n + 1] * ps; B[n + 2] += NS[n + 2] * ps; }
         }
       }
+      for (let it = 0; it < 3 && passada(); it++);     // (na borda livre a normal de repouso muda depressa: o afastamento podia cruzar vizinhos)
       normais(B, N);
     }
     primeira = false;
@@ -785,10 +837,77 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     group.add(m); malhas.push(m);
   });
 
+  /* contorno colorido (translúcido + Cor). Com a lâmina translúcida, a tinta azul dela por cima de um músculo vermelho
+     dava roxo (que não está na legenda). Então, translúcida E com a Cor ligada, a lâmina vira um véu claro neutro e a
+     cor de cada parte vai para uma faixa OPACA de ~0,5 cm na borda dela: inserção, bordas livres, a linha nucal e as
+     divisas entre as partes (a linha média, que é tendão, fica sem faixa). Parte abaixo do limiar da tinta: sem faixa.
+     A faixa é um índice a mais sobre a face de fora (mesmos vértices: acompanha a lâmina) e só desenha nesse modo. */
+  const BW = 0.5, NEUTRO = [0.36, 0.35, 0.33], bandaAtiva = [false, false, false];
+  /* distância na superfície média, só a parte no plano tangente de um vértice de referência mais para dentro (a borda
+     arredondada desce para trás e, vista de frente, quase não tem largura) */
+  const dd = (a, b, r) => { const x = B[a * 3] - B[b * 3], y = B[a * 3 + 1] - B[b * 3 + 1], z = B[a * 3 + 2] - B[b * 3 + 2], q = r * 3, h = x * N[q] + y * N[q + 1] + z * N[q + 2];
+    return Math.hypot(x - h * N[q], y - h * N[q + 1], z - h * N[q + 2]); };
+  const bandas = [[0, jSM], [jSM, jMI], [jMI, C]].map(([ja, jb]) => {
+    /* largura de cada lado. Borda livre: medida NA PERPENDICULAR à fibra da borda (na parte inferior as colunas perto
+       dela andam quase ao longo da fibra: contar colunas dava uma faixa de 1 px), por fileira, com o máximo das vizinhas.
+       Divisa entre partes: colunas largas, uma conta fixa medida no meio da fibra (por fileira ficaria em dentes).
+       Ao longo da fibra, por coluna, as fileiras da ponta até ~BW (as fileiras da ponta são finas: degrau pequeno). */
+    const nLado = (jl, dir) => {
+      const n = new Int32Array(R + 1);
+      if (jl !== 0 && jl !== C){                                       // divisa entre partes: colunas largas, conta fixa (medida no meio)
+        const im = R >> 1, r = fo(im, jl + dir * 6); let d = 0, k = 0, j = jl;
+        while (k < 8 && d < BW && (dir > 0 ? j < jb : j > ja)){ d += dd(fo(im, j), fo(im, j + dir), r); k++; j += dir; }
+        return n.fill(k);
+      }
+      for (let i = 0; i <= R; i++){
+        const a0 = fo(Math.max(0, i - 1), jl) * 3, a1 = fo(Math.min(R, i + 1), jl) * 3, q0 = fo(i, jl) * 3, rn = fo(i, jl + dir * 6) * 3;
+        let tx = B[a1] - B[a0], ty = B[a1 + 1] - B[a0 + 1], tz = B[a1 + 2] - B[a0 + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        let j = jl, k = 0;
+        while (k < 12 && (dir > 0 ? j < jb : j > ja)){
+          j += dir; k++;
+          const q = fo(i, j) * 3; let x = B[q] - B[q0], y = B[q + 1] - B[q0 + 1], z = B[q + 2] - B[q0 + 2];
+          const ht = x * tx + y * ty + z * tz; x -= ht * tx; y -= ht * ty; z -= ht * tz;
+          const hn = x * N[rn] + y * N[rn + 1] + z * N[rn + 2]; x -= hn * N[rn]; y -= hn * N[rn + 1]; z -= hn * N[rn + 2];
+          if (Math.hypot(x, y, z) >= BW) break;
+        }
+        n[i] = k;
+      }
+      const m = new Int32Array(R + 1); for (let i = 0; i <= R; i++) m[i] = Math.max(n[i], n[Math.max(0, i - 1)], n[Math.min(R, i + 1)]);
+      return m;
+    };
+    const nA = nLado(ja, 1), nB = nLado(jb, -1), idx = [];
+    for (let j = ja; j < jb; j++){
+      const rI = fo(R - 6, j), rO = fo(6, j);
+      let iI = R, d = 0; while (iI > 1 && d < BW){ d += dd(fo(iI, j), fo(iI - 1, j), rI) * 0.5 + dd(fo(iI, j + 1), fo(iI - 1, j + 1), rI) * 0.5; iI--; }
+      let iO = 0; d = 0; if (j < jOrig0) while (iO < R - 1 && d < BW){ d += dd(fo(iO, j), fo(iO + 1, j), rO); iO++; }
+      for (let i = 0; i < R; i++){
+        const lado = j < ja + Math.max(nA[i], nA[i + 1]) || j >= jb - Math.max(nB[i], nB[i + 1]);
+        if (!(lado || i >= iI || i < iO)) continue;
+        idx.push(fo(i, j), fo(i + 1, j + 1), fo(i + 1, j), fo(i, j), fo(i, j + 1), fo(i + 1, j + 1));   // o lado de fora, como em indice()
+      }
+    }
+    const gb = new T.BufferGeometry(); gb.setAttribute('position', g.attributes.position); gb.setAttribute('normal', g.attributes.normal);
+    gb.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1)); gb.boundingSphere = new T.Sphere(V3(7, 40, 2), 32);
+    return gb;
+  });
+  const matBanda = bandas.map(() => new T.MeshBasicMaterial({color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4}));
+  for (const side of [1, -1]) bandas.forEach((gb, k) => {
+    const m = new T.Mesh(gb, matBanda[k]), irmao = malhas[(side > 0 ? 0 : 3) + k]; m.castShadow = m.receiveShadow = false; m.userData.contorno = k + 1;
+    m.onBeforeRender = () => { sincTinta(); gb.drawRange.count = bandaAtiva[k] && irmao.visible ? Infinity : 0; };
+    if (side < 0){ m.scale.x = -1; m.updateMatrix(); }
+    group.add(m);
+  });
+
   /* ---------------------------------------------------------------- strain (fibras fixas, cordas) */
+  /* Parte inferior: as fibras convergem na aponeurose triangular da raiz da espinha e puxam pelo canto de cima dela
+     (onde o lábio superior da crista encontra a borda medial, 0,7 cm acima de EV.scap.L.root, 0,3 cm sobre o osso); o
+     trecho da aponeurose até o tubérculo é fixo na escápula e não muda o comprimento. Com a corda indo até o tubérculo
+     lateral (como a malha desenha) o inferior lia +3,5% em "Braço para cima" — a raiz desliza 0,6 cm para fora nesse
+     estado; puxando pela raiz ele lê ~+0,7% ali e encurta na rotação para cima pura (−4%). */
+  const TUB_INF = {wc: 0, lc: null, ls: EV.scap.L.root.clone().add(V3(0, 0.7, 0.4))};
   const NFIB = 8, FIB = [[], [], [], []];
   [[0, vSM], [vSM, vMI], [vMI, 1]].forEach(([a, b], k) => {
-    for (let f = 0; f < NFIB; f++){ const v = lerp(a, b, (f + 0.5) / NFIB); FIB[k + 1].push({o: orig(v, V3()), L: locaisIns(insercao(v))}); }
+    for (let f = 0; f < NFIB; f++){ const v = lerp(a, b, (f + 0.5) / NFIB); FIB[k + 1].push({o: orig(v, V3()), L: k === 2 ? TUB_INF : locaisIns(insercao(v))}); }
   });
   const PESO = [0, 0.3, 0.25, 0.45];                                   // pesos das partes na média (área aproximada)
   const M1 = new T.Matrix4(), M2 = new T.Matrix4();
@@ -806,29 +925,56 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
   function sincTinta(){
     const A = window.EVAPP, tf = A && A.tintFor;
     if (chave !== null) ligada = chave; else if (A && typeof A.tintOn === 'boolean') ligada = A.tintOn;
+    const veu = !!tf && ligada && opac < 0.999;                        // translúcida com a Cor: véu neutro + contorno
     tintas.forEach((t, k) => {
-      const v = t.real.value;
+      const v = t.real.value; bandaAtiva[k] = false;
       if (!tf) v.copy(t.recado.value);
       else if (!ligada) v.set(0, 0, 0, 0);
-      else { const c = tf(agora[k + 1]); v.set(c[0], c[1], c[2], c[3]); }
+      else {
+        const c = tf(agora[k + 1]);
+        if (!veu){ v.set(c[0], c[1], c[2], c[3]); return; }
+        v.set(NEUTRO[0], NEUTRO[1], NEUTRO[2], 1);
+        if (c[3] > 0.02){ bandaAtiva[k] = true; matBanda[k].color.setRGB(lerp(NEUTRO[0], c[0], c[3]), lerp(NEUTRO[1], c[1], c[3]), lerp(NEUTRO[2], c[2], c[3])); }
+      }
     });
   }
 
   /* ---------------------------------------------------------------- marcadores (sobre a face de fora, lado direito) */
-  const MARCA = [null, [0.34, 0.84], [0.42, 0.5], [0.45, 0.45]];       // (u, fração da parte em v)
+  /* Cada número fica num ponto FIXO da lâmina, dado nos parâmetros dela (u ao longo da fibra, da origem à inserção;
+     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade. Escolhidos pela distância na tela
+     (prancha do celular, disco de 19 px em 358) aos números 1–4 e entre si, em repouso, nos atalhos, na respiração
+     alta, em elev 0,6 e 1 e no extremo (1,1,1,1), nas vistas ref e de trás (out/trapezius-r5/t_marcas.js):
+     5 alto no pescoço (ventre descendente; o elevador, 1, ocupa a rampa pescoço-ombro); 6 nas fibras médias junto
+     do acrômio, sobre a fossa supraespinal; 7 na parte inferior, na altura de T8, longe do 3. */
+  const MARCA = [null, [0.245, 0.091], [0.905, 0.382], [0.36, 0.805]];
+  const celula = (t, A) => { let k = 0; while (k < A.length - 2 && A[k + 1] <= t) k++; return [k, clamp((t - A[k]) / Math.max(1e-9, A[k + 1] - A[k]), 0, 1)]; };
+  const CEL = MARCA.map(mk => mk && [celula(mk[0], U.t), celula(mk[1], W.t)]);
+  /* ponto e normal da face de fora: com a malha no estado pedido (o app chama update antes de pôr os números), lidos
+     dela (bilinear); senão, uma aproximação (fração TC do deslocamento da inserção + movimento rígido perto dela) */
   const pontoMarca = (n, st, normal) => {
-    const [fu, fv] = MARCA[n], a = n === 1 ? 0 : n === 2 ? jSM : jMI, b = n === 1 ? jSM : n === 2 ? jMI : C;
-    const i = clamp(Math.round(fu * R), 1, R - 1), j = clamp(Math.round(lerp(a, b, fv)), 1, C - 1);
+    const [[i, fi], [j, fj]] = CEL[n], ws = [(1 - fi) * (1 - fj), fi * (1 - fj), (1 - fi) * fj, fi * fj], ms4 = [i * nc + j, (i + 1) * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1];
+    const p = V3(), nn = V3();
+    if ((st.elev || 0) === ue && (st.retr || 0) === ur && (st.rot || 0) === uo && (st.breath || 0) === ub){
+      for (let k = 0; k < 4; k++){ const q = ms4[k] * 3, w = ws[k]; p.x += pos[q] * w; p.y += pos[q + 1] * w; p.z += pos[q + 2] * w; nn.x += nor[q] * w; nn.y += nor[q + 1] * w; nn.z += nor[q + 2] * w; }
+      nn.normalize();
+      return normal ? nn : p.addScaledVector(nn, 0.25);
+    }
     const ms = matEsc(st, new T.Matrix4()), mc = matClav(st, new T.Matrix4()), ds = new T.Matrix4().multiplyMatrices(ms, MS0i);
     const pt = (ii, jj) => {
-      const m = ii * nc + jj, k = m * 3, t = TC[m], gs = GS[m], p = V3(P0[k], P0[k + 1], P0[k + 2]);
+      ii = clamp(ii, 0, R); jj = clamp(jj, 0, C);
+      const m = ii * nc + jj, k = m * 3, t = TC[m], gs = GS[m], q = V3(P0[k], P0[k + 1], P0[k + 2]);
       const di = insPonto(INS[jj], mc, ms, V3()).sub(IJ[jj]);
-      const b = p.clone().addScaledVector(di, t);
-      return gs > 0 ? b.lerp(p.applyMatrix4(ds), gs) : b;
+      const b = q.clone().addScaledVector(di, t);
+      return gs > 0 ? b.lerp(q.applyMatrix4(ds), gs) : b;
     };
-    const p = pt(i, j), du = pt(i + 1, j).sub(pt(i - 1, j)), dv = pt(i, j + 1).sub(pt(i, j - 1));
-    const nn = V3().crossVectors(dv, du).normalize();
-    return normal ? nn : p.addScaledVector(nn, 0.25 + ESPV[i * nc + j] * 0.3);
+    let e = 0;
+    for (let k = 0; k < 4; k++){
+      const ii = i + (k & 1), jj = j + (k >> 1), w = ws[k];
+      p.addScaledVector(pt(ii, jj), w); nn.addScaledVector(V3().crossVectors(pt(ii, jj + 1).sub(pt(ii, jj - 1)), pt(ii + 1, jj).sub(pt(ii - 1, jj))).normalize(), w);
+      e += ESPV[clamp(ii, 0, R) * nc + clamp(jj, 0, C)] * w;
+    }
+    nn.normalize();
+    return normal ? nn : p.addScaledVector(nn, 0.25 + e * 0.3);
   };
   const LABEL = [null, 'Trapézio superior', 'Trapézio médio', 'Trapézio inferior'];
   const markers = [1, 2, 3].map(n => ({n: n + 4, label: LABEL[n], pos: st => pontoMarca(n, st, false), normal: st => pontoMarca(n, st, true)}));
@@ -857,6 +1003,6 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
       if (APP && typeof APP.invalidate === 'function') APP.invalidate();
     },
     /* extra (testes): a malha de repouso e os parâmetros */
-    _dbg: {R, C, vSM, vMI, vInion, jSM, jMI, LJ, P0, OJ, IJ, DO, TC, GS, PH, PS, B, N, WCJ, U}};
+    _dbg: {R, C, vSM, vMI, vInion, jSM, jMI, LJ, P0, OJ, IJ, DO, TC, GS, PH, PS, B, N, WCJ, U, DI, KE, suaviza, lim: (o, n, lx, ll) => { OMEGA = o; NPAS = n; if (lx != null){ LIM_X = lx; LIM_L = ll; } }}};
 });
 })();
