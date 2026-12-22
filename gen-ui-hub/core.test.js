@@ -1,9 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classify,validateBackup,normalize,formatTime,canvasBounds,canvasSlot,nextCanvasSlot,arrangeNotes,hasCapacity,MAX_ITEMS,editableSnapshot,editorStatus} from './core.js';
+import {classify,isStandaloneUrl,studyTransferIssue,validateBackup,normalize,formatTime,canvasBounds,canvasSlot,nextCanvasSlot,arrangeNotes,hasCapacity,MAX_ITEMS,editableSnapshot,editorStatus} from './core.js';
 import {createInitialState,interfaces} from './data.js';
 test('classificação prioriza as pistas e não presume formato para descrição desconhecida',()=>{assert.equal(classify('Um dashboard com métricas e widgets')[0].id,'dashboard');assert.equal(classify('quero arrastar cards num canvas')[0].id,'canvas');assert.equal(classify('apenas uma coisa bonita').length,0);assert.equal(classify('laboratório com experimentos e comparar')[0].id,'studio');});
 test('descrições podem pertencer a mais de um formato',()=>{const result=classify('Um web app com dashboard de métricas e uma biblioteca com busca');assert.equal(result.length,3);assert.ok(result.some(i=>i.id==='library'));assert.ok(result.some(i=>i.id==='dashboard'));assert.ok(result.some(i=>i.id==='webapp'));});
+test('analisador ignora negações simples sem perder pistas positivas de outra oração',()=>{
+ assert.deepEqual(classify('Sem login, sem métricas ou widgets, não quero um jogo.'),[]);
+ const matches=classify('Não é um dashboard, mas um canvas para arrastar cards; sem login.');
+ assert.equal(matches[0].id,'canvas');
+ assert.ok(!matches.some(i=>['dashboard','webapp'].includes(i.id)));
+ assert.equal(classify('Sem login e com dashboard de métricas')[0].id,'dashboard');
+ assert.equal(classify('Não apenas métricas, mas também widgets')[0].id,'dashboard');
+ assert.ok(!classify('Uma interface em homenagem ao artista').some(i=>i.id==='game'));
+});
+test('URLs isoladas com e sem protocolo são rejeitadas, mas descrições com links são aceitas',()=>{
+ for(const url of ['https://exemplo.com','http://exemplo.com/tela',' www.exemplo.com/uma-referencia ','WWW.EXEMPLO.COM'])assert.equal(isStandaloneUrl(url),true);
+ for(const text of ['Um dashboard de métricas','Veja www.exemplo.com: tem um canvas'])assert.equal(isStandaloneUrl(text),false);
+});
+test('transferência de estudos rejeita vazio e excesso sem truncar o caderno',()=>{
+ for(const text of ['', '   \n\t'])assert.match(studyTransferIssue(text),/Escreva algo/);
+ assert.equal(studyTransferIssue('a'.repeat(20000)),'');
+ assert.match(studyTransferIssue('a'.repeat(20001)),/20.000 caracteres/);
+ const state=createInitialState();state.studyText='a'.repeat(100000);
+ assert.equal(validateBackup(state).studyText.length,100000);
+});
+test('edição de atividade detecta texto obsoleto sem sobrescrever conclusão',()=>{
+ const state=createInitialState(),task=state.tasks[0],original=editableSnapshot(task);
+ task.done=!task.done;assert.equal(editorStatus(state.tasks,task.id,original),'current');
+ task.text='Mudou em outra aba';assert.equal(editorStatus(state.tasks,task.id,original),'changed');
+ state.tasks.shift();assert.equal(editorStatus(state.tasks,task.id,original),'deleted');
+});
 test('backup preserva conteúdo e posições e não carrega chaves desconhecidas',()=>{const state=createInitialState();state.notes[0].text='<script>alert(1)</script>';state.notes[0].x=500;const restored=validateBackup({...JSON.parse(JSON.stringify(state)),unknown:'discard'});assert.deepEqual(restored,state);assert.equal(restored.unknown,undefined);});
 test('backup inválido não deve substituir dados locais',()=>{for(const mutate of [s=>s.version=2,s=>s.notes[0].x=-100,s=>s.notes[0].color='red',s=>s.tasks[0].done='yes',s=>s.prompts[0].text=null,s=>s.favorites=['missing'],s=>s.analyses=[{id:'1',text:42}],s=>s.notes.push({...s.notes[0]})]){const state=createInitialState();mutate(state);assert.throws(()=>validateBackup(state));}});
 test('cada formato tem pedido copiável e identificador único',()=>{assert.equal(interfaces.length,10);assert.equal(new Set(interfaces.map(i=>i.id)).size,10);for(const item of interfaces){assert.ok(item.prompt.length>100);assert.ok(item.prompt.includes('['));}});

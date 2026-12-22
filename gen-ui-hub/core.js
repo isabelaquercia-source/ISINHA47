@@ -20,8 +20,17 @@ export function canvasBounds(notes){
 }
 export function classify(description){
  const text=normalize(description);
+ // Handle simple negated clauses, not full natural-language interpretation.
+ const clauses=text.replace(/\bnao\s+(?:so|apenas)\b/g,'').split(/[.!?;,\n]|\b(?:mas|porem|entretanto)\b|\be\s+(?:com|tem|quero|possui|inclui)\b/);
+ const positive=word=>clauses.some(clause=>[...clause.matchAll(new RegExp('\\b'+word+'s?\\b','g'))].some(match=>! /\b(?:nao|sem|nunca|nem)\b/.test(clause.slice(0,match.index))));
  const rules={webapp:['login','salvar','sistema','varias telas','aplicativo','web app'],landing:['vender','inscricao','apresentar','landing','conversao'],interactive:['simulacao','explicar','interativa','camadas'],dashboard:['metricas','widget','painel','dashboard','indicadores'],canvas:['arrastar','canvas','mapa','moodboard','cards livres'],library:['catalogo','biblioteca','colecao','busca','referencias'],playground:['parametros','testar','playground','presets'],builder:['montar','blocos','construtor','builder'],studio:['estudio','laboratorio','comparar','experimentos'],game:['jogo','game','quiz','missoes','pontos','jogar']};
- return interfaces.map(item=>({...item,hits:rules[item.id].filter(word=>text.includes(word))})).map(item=>({...item,score:item.hits.length})).sort((a,b)=>b.score-a.score).filter(item=>item.score>0).slice(0,3);
+ return interfaces.map(item=>({...item,hits:rules[item.id].filter(positive)})).map(item=>({...item,score:item.hits.length})).sort((a,b)=>b.score-a.score).filter(item=>item.score>0).slice(0,3);
+}
+export const isStandaloneUrl=text=>/^(?:https?:\/\/|www\.)\S+$/i.test(text.trim());
+export function studyTransferIssue(text){
+ if(!text.trim())return 'Escreva algo no caderno antes de levar para o canvas.';
+ if(text.length>20000)return 'O caderno tem mais de 20.000 caracteres. Copie um trecho menor para um card ou divida suas anotações. Seu caderno continua salvo por inteiro.';
+ return '';
 }
 export function validateBackup(raw){
  if(!raw||raw.version!==1)throw new Error('Este não é um backup compatível do Órbita.');

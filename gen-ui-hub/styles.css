@@ -47,6 +47,35 @@
 .note-handle .icon{width:16px;height:16px}
 .note-edit{min-height:32px;font-size:11px}
 .sidebar-close{display:none}
+.prompt-grid,.prompt-card,.prompt-card>*,.dashboard-widgets,.activities,.task-list,.task-row,.task-row>span,.analyzer-layout,.analysis-input,.analysis-output,.analysis-history,.history-row,.history-row>button:first-child,.history-row>button>span{min-width:0}
+.prompt-card,.task-row>span,.history-row>button>span,.analysis-output{overflow-wrap:anywhere}
+.prompt-card .space-card-top{gap:8px;align-items:flex-start}
+.prompt-card .space-card-top>div,.task-actions{display:flex;flex-shrink:0}
+.prompt-category,.prompt-card .tags>span{min-width:0;overflow-wrap:anywhere}
+.history-row>.icon-button,.history-row .icon{flex-shrink:0}
+.task-actions .icon-button{width:28px;height:36px;flex-shrink:0;opacity:1}
+.task-row.done span{color:#626350}
+.undo-task{font-size:12px;margin:12px 0;color:#514963;overflow-wrap:anywhere}
+.undo-task .text-button{font-size:12px;text-decoration:underline}
+.field-error{font-size:12px!important;line-height:1.6;color:#963b32!important;margin:8px 0 14px!important;overflow-wrap:anywhere}
+[aria-invalid="true"]{border-color:#963b32!important;outline-color:#963b32}
+.inline-form input{min-width:0}
+.study-index{display:block}
+.study-index>button{font-size:12px;min-height:44px}
+.study-index>button>span,.study-index>button .icon{color:#626350}
+.notebook-toolbar,.notebook-toolbar span:last-child,.notebook-bottom,.study-notebook textarea,#save-status,.scratchpad .note-caption{color:#626350}
+.canvas-note p{color:#4d4f43;opacity:1}
+.history-row>button:first-child{color:#626350}
+.analysis-output{scroll-margin-top:20px}
+.analysis-output:focus{outline:2px solid #746b9b;outline-offset:5px}
+@media(max-width:500px){
+ .study-index{padding:20px}
+ .study-index>button{font-size:12px}
+ .study-index>button>span{font-size:11px}
+ .notebook-toolbar,.notebook-toolbar span:last-child{font-size:10px;letter-spacing:0;gap:10px;flex-wrap:wrap}
+ .notebook-bottom{font-size:11px;gap:10px;flex-wrap:wrap}
+ .notebook-bottom .text-button{font-size:11px}
+}
 @container (max-width: 600px){
  .tree-columns,.tree-foundation>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tree-trunk,.tree-column:before{display:none}
