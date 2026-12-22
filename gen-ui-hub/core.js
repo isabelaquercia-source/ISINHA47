@@ -1,5 +1,17 @@
 import {interfaces,createInitialState} from './data.js';
 export const normalize = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const MAX_ITEMS=1000, CARD_WIDTH=290, ROW_HEIGHT=440;
+export function canvasSlot(index){return {x:40+(index%4)*340,y:40+Math.floor(index/4)*ROW_HEIGHT};}
+export function nextCanvasSlot(notes){
+ for(let index=0;index<MAX_ITEMS;index++){
+  const slot=canvasSlot(index);
+  if(!notes.some(n=>Math.abs(n.x-slot.x)<CARD_WIDTH+12&&Math.abs(n.y-slot.y)<ROW_HEIGHT))return slot;
+ }
+ return canvasSlot(MAX_ITEMS-1);
+}
+export function canvasBounds(notes){
+ return {width:Math.max(1600,...notes.map(n=>n.x+CARD_WIDTH+40)),height:Math.max(1650,...notes.map(n=>n.y+ROW_HEIGHT+40))};
+}
 export function classify(description){
  const text=normalize(description);
  const rules={webapp:['login','salvar','sistema','varias telas','aplicativo','web app'],landing:['vender','inscricao','apresentar','landing','conversao'],interactive:['simulacao','explicar','interativa','camadas'],dashboard:['metricas','widget','painel','dashboard','indicadores'],canvas:['arrastar','canvas','mapa','moodboard','cards livres'],library:['catalogo','biblioteca','colecao','busca','referencias'],playground:['parametros','testar','playground','presets'],builder:['montar','blocos','construtor','builder'],studio:['estudio','laboratorio','comparar','experimentos'],game:['jogo','game','quiz','missoes','pontos','jogar']};
@@ -8,8 +20,8 @@ export function classify(description){
 export function validateBackup(raw){
  if(!raw||raw.version!==1)throw new Error('Este não é um backup compatível do Órbita.');
  const string=(v,max=20000)=>typeof v==='string'&&v.length<=max;
- const list=(v,fn)=>Array.isArray(v)&&v.length<=1000&&v.every(fn);
- if(!list(raw.tasks,t=>t&&string(t.id,100)&&string(t.text,500)&&typeof t.done==='boolean')||!list(raw.notes,n=>n&&string(n.id,100)&&string(n.title,150)&&string(n.text)&&['lavender','yellow','green','peach','pink','blue'].includes(n.color)&&Number.isFinite(n.x)&&n.x>=0&&n.x<=1400&&Number.isFinite(n.y)&&n.y>=0&&n.y<=1200)||!list(raw.prompts,p=>p&&string(p.id,100)&&string(p.title,150)&&string(p.text)&&string(p.category,50)&&string(p.tags,500))||!list(raw.favorites,f=>interfaces.some(i=>i.id===f))||!string(raw.quickNote)||!string(raw.studyText,100000)||!string(raw.studyTitle,150)||!list(raw.analyses,a=>a&&string(a.id,100)&&string(a.text)&&string(a.date,100)))throw new Error('O arquivo está incompleto ou contém dados inválidos.');
+ const list=(v,fn)=>Array.isArray(v)&&v.length<=MAX_ITEMS&&v.every(fn);
+ if(!list(raw.tasks,t=>t&&string(t.id,100)&&string(t.text,500)&&typeof t.done==='boolean')||!list(raw.notes,n=>n&&string(n.id,100)&&string(n.title,150)&&string(n.text)&&['lavender','yellow','green','peach','pink','blue'].includes(n.color)&&Number.isFinite(n.x)&&n.x>=0&&n.x<=1400&&Number.isFinite(n.y)&&n.y>=0&&n.y<=canvasSlot(MAX_ITEMS-1).y+ROW_HEIGHT)||!list(raw.prompts,p=>p&&string(p.id,100)&&string(p.title,150)&&string(p.text)&&string(p.category,50)&&string(p.tags,500))||!list(raw.favorites,f=>interfaces.some(i=>i.id===f))||!string(raw.quickNote)||!string(raw.studyText,100000)||!string(raw.studyTitle,150)||!list(raw.analyses,a=>a&&string(a.id,100)&&string(a.text)&&string(a.date,100)))throw new Error('O arquivo está incompleto ou contém dados inválidos.');
  for(const key of ['tasks','notes','prompts','analyses'])if(new Set(raw[key].map(i=>i.id)).size!==raw[key].length)throw new Error('O backup tem identificadores repetidos.');
  return Object.fromEntries(Object.keys(createInitialState()).map(k=>[k,raw[k]]));
 }

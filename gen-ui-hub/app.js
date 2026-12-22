@@ -1,5 +1,5 @@
 import {interfaces,resources,createInitialState} from './data.js';
-import {normalize,classify,validateBackup,formatTime} from './core.js';
+import {normalize,classify,validateBackup,formatTime,canvasBounds,canvasSlot,nextCanvasSlot} from './core.js';
 
 const paths={dashboard:'M3 3h7v7H3z M14 3h7v11h-7z M3 14h7v7H3z M14 18h7v3h-7z',canvas:'M4 4h16v16H4z M9 4v16 M9 11h11',map:'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',library:'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4-1 3 15-4 1z',sparkles:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',book:'M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z M12 6v15',search:'m21 21-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',arrow:'M5 12h14 M13 6l6 6-6 6',plus:'M12 5v14 M5 12h14',app:'M4 3h16v18H4z M4 8h16 M8 8v13',layout:'M3 4h18v16H3z M3 9h18 M14 9v11',cursor:'m5 3 14 9-7 1-3 7z',play:'m8 4 12 8-12 8z',blocks:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',game:'M7 8h10c3 0 4 3 4 7s-2 5-5 1H8c-3 4-5 3-5-1s1-7 4-7z M7 11v5 M4.5 13.5h5 M16 12h.1 M18 14h.1',code:'m8 6-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18',palette:'M12 3a9 9 0 1 0 0 18c4 0 0-5 4-5 7 0 7-13-4-13z M7 9h.1 M11 6h.1 M16 8h.1 M6 14h.1',flag:'M5 21V3h13l-3 4 3 4H5',copy:'M8 8h12v13H8z M16 8V3H3v13h5',heart:'M12 21C-4 11 2-2 12 7 22-2 28 11 12 21z',clock:'M12 7v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',check:'m5 12 4 4 10-10',close:'m6 6 12 12 M18 6 6 18',external:'M14 3h7v7 M21 3 10 14 M10 3H3v18h18v-7',help:'M9 8a3 3 0 0 1 6 0c0 3-3 2-3 6 M12 18h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',bot:'M5 7h14v13H5z M12 7V3 M9 12h.1 M15 12h.1 M9 16h6 M2 10v7 M22 10v7',edit:'m15 3 6 6-12 12H3v-6z M12 6l6 6',trash:'M3 6h18 M8 6V3h8v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',folder:'M3 5h7l2 3h9v12H3z'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.sparkles}"/></svg>`;
@@ -11,6 +11,7 @@ const KEY='orbita-universe-v1';
 let state=createInitialState(),storageHealthy=true;
 try{const stored=localStorage.getItem(KEY);if(stored)state=validateBackup(JSON.parse(stored));}catch{storageHealthy=false;}
 let route='inicio',libraryFilter='Todos',libraryQuery='',promptFilter='Todos',selectedConcept='webapp',mapZoom=1,canvasZoom=1,analysisResult=null,timerEnd=0,secondsLeft=25*60,searchQuery='';
+try{const zoom=Number(localStorage.getItem('orbita-canvas-zoom'));if(zoom>=.5&&zoom<=1.5)canvasZoom=zoom;}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageHealthy=true;}catch{storageHealthy=false;toast('Não foi possível salvar. Exporte um backup para não perder suas ideias.');}document.querySelector('#save-status').textContent=storageHealthy?'Tudo salvo neste navegador':'Salvamento indisponível — exporte um backup';}
 function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>el.classList.remove('visible'),3500);}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('Pedido copiado. Sua próxima ideia começa aqui!');}catch{openDialog(`<div class="modal-heading"><h2>Seu pedido está pronto</h2>${closeButton()}</div><p>Selecione o texto abaixo e copie com Ctrl+C.</p><textarea rows="10" readonly>${h(text)}</textarea>`);modal.querySelector('textarea').select();}}
@@ -20,7 +21,11 @@ function header(eyebrow,title,description,button=''){return `<section class="pag
 const newButton=(label,action,value='')=>`<button class="button primary" data-action="${action}" data-value="${value}">${icon('plus')}${label}</button>`;
 const sectionTitle=(title,link,go)=>`<div class="section-heading"><h2>${title}</h2>${link?`<button class="text-button" data-action="navigate" data-value="${go}">${link}${icon('arrow')}</button>`:''}</div>`;
 function navigate(value){location.hash=value;if(route===value)render();}
-function render(){route=location.hash.slice(1).split('?')[0]||'inicio';if(!routes.some(r=>r[0]===route))route='inicio';document.querySelector('#main-nav').innerHTML=routes.map(([id,label,i],index)=>`${index===6?'<span class="nav-label nav-tools">EXPLORAR & CRIAR</span>':''}<a href="#${id}" class="nav-item ${route===id?'active':''}" ${route===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='prompts'?`<span class="nav-count">${state.prompts.length}</span>`:''}${route===id?'<i></i>':''}</a>`).join('');document.querySelector('#page-crumb').textContent=routes.find(r=>r[0]===route)[1];document.querySelector('#breadcrumb').textContent=route==='analisador'||route==='agentes'?'Explorar & criar':'Meu espaço';document.title=`${routes.find(r=>r[0]===route)[1]} · Órbita`;main.innerHTML=({inicio:dashboard,canvas:canvasView,mapa:mapView,biblioteca:libraryView,prompts:promptsView,estudos:studyView,analisador:analyzerView,agentes:agentsView}[route])();document.querySelector('#sidebar').classList.remove('open');document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.querySelector('#save-status').textContent=storageHealthy?'Tudo salvo neste navegador':'Backup local não pôde ser lido — exporte antes de editar';}
+function render(){route=location.hash.slice(1).split('?')[0]||'inicio';if(!routes.some(r=>r[0]===route))route='inicio';document.querySelector('#main-nav').innerHTML=routes.map(([id,label,i],index)=>`${index===6?'<span class="nav-label nav-tools">EXPLORAR & CRIAR</span>':''}<a href="#${id}" class="nav-item ${route===id?'active':''}" ${route===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='prompts'?`<span class="nav-count">${state.prompts.length}</span>`:''}${route===id?'<i></i>':''}</a>`).join('');document.querySelector('#page-crumb').textContent=routes.find(r=>r[0]===route)[1];document.querySelector('#breadcrumb').textContent=route==='analisador'||route==='agentes'?'Explorar & criar':'Meu espaço';document.title=`${routes.find(r=>r[0]===route)[1]} · Órbita`;main.innerHTML=({inicio:dashboard,canvas:canvasView,mapa:mapView,biblioteca:libraryView,prompts:promptsView,estudos:studyView,analisador:analyzerView,agentes:agentsView}[route])();setMenu(false);document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.querySelector('#save-status').textContent=storageHealthy?'Tudo salvo neste navegador':'Backup local não pôde ser lido — exporte antes de editar';}
+function setMenu(open){
+ document.querySelector('#sidebar').classList.toggle('open',open);
+ document.querySelector('.menu-toggle').setAttribute('aria-expanded',open);
+}
 function dashboard(){const done=state.tasks.filter(t=>t.done).length;return `${header('SEU UNIVERSO, EM MOVIMENTO',`Olá, Isabela <span class="greeting-spark">✧</span>`,'Um lugar para pensar livre, conectar ideias e criar do seu jeito.',newButton('Nova ideia','new-note'))}
  <section class="welcome-banner"><div class="welcome-copy"><span class="pill">✧ &nbsp; IDEIAS MERECEM ESPAÇO</span><h2>Seu próximo universo<br>começa com uma ideia.</h2><p>Das anotações soltas às interfaces que você imagina.<br>Está tudo aqui, esperando para se conectar.</p><button class="button dark" data-action="navigate" data-value="canvas">Explorar meu canvas ${icon('arrow')}</button></div><div class="orbital-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orbit-center">✳</div><span class="floating-icon orbit-book">${icon('book')}</span><span class="floating-icon orbit-card">${icon('layout')}</span><span class="floating-icon orbit-spark">${icon('sparkles')}</span><span class="orbit-tiny one">✧</span><span class="orbit-tiny two">✦</span><span class="orbit-tiny three">✧</span><span class="orbit-caption">tudo se conecta por aqui</span></div></section>
  <div class="stats-row"><div>${icon('folder')}<strong>${state.notes.length}</strong><span>ideias no canvas</span></div><div>${icon('sparkles')}<strong>${state.prompts.length}</strong><span>prompts guardados</span></div><div>${icon('map')}<strong>10</strong><span>formas de criar</span></div><div>${icon('check')}<strong>${done}<small>/${state.tasks.length}</small></strong><span>atividades concluídas</span></div></div>
@@ -30,10 +35,71 @@ function dashboard(){const done=state.tasks.filter(t=>t.done).length;return `${h
  <section class="panel focus-widget"><span class="tiny-label">UM RESPIRO PARA FOCAR</span><div class="focus-flower">✳</div><strong class="timer-number" id="timer-label">${formatTime(timerEnd?Math.max(0,Math.ceil((timerEnd-Date.now())/1000)):secondsLeft)}</strong><p>Uma coisa de cada vez.</p><button class="button outline" data-action="timer" id="timer-button">${icon(timerEnd?'clock':'play')}${timerEnd?'Pausar':'Começar foco'}</button><button class="text-button reset-focus" data-action="reset-timer">Reiniciar 25 minutos</button></section></div>
  <section class="discover-strip"><span class="icon-box lavender">${icon('search')}</span><div><h3>Viu uma interface e pensou “como eu peço isso”?</h3><p>Desmonte a ideia, entenda as peças e encontre as palavras.</p></div><button class="text-button" data-action="navigate" data-value="analisador">Vamos descobrir ${icon('arrow')}</button></section>`;}
 
-function canvasView(){return `${header('PENSAMENTO SEM LINHAS','Meu canvas <span class="heading-symbol">↗</span>','Um espaço aberto para ideias que ainda não precisam de ordem.',newButton('Adicionar card','new-note'))}<div class="canvas-toolbar"><span>${icon('canvas')} ${state.notes.length} ideias no seu radar</span><div><button class="icon-button" data-action="canvas-zoom" data-value="-0.1" aria-label="Diminuir canvas">−</button><span>${Math.round(canvasZoom*100)}%</span><button class="icon-button" data-action="canvas-zoom" data-value="0.1" aria-label="Ampliar canvas">+</button><button class="text-button" data-action="arrange">Organizar cards</button></div></div><div class="canvas-viewport"><div class="canvas-board" style="width:${1600*canvasZoom}px;height:${1500*canvasZoom}px"><div class="canvas-scale" style="transform:scale(${canvasZoom})">${state.notes.map(n=>`<article class="canvas-note ${h(n.color)}" data-note="${h(n.id)}" style="left:${n.x}px;top:${n.y}px"><div class="note-handle" data-drag="${h(n.id)}" tabindex="0" role="button" aria-label="Mover ${h(n.title)}: arraste ou use as setas"><span>⠿</span><span>IDEIA LIVRE</span><div><button class="icon-button" data-action="edit-note" data-value="${h(n.id)}" aria-label="Editar ${h(n.title)}">${icon('edit')}</button><button class="icon-button" data-action="delete-note" data-value="${h(n.id)}" aria-label="Excluir ${h(n.title)}">${icon('close')}</button></div></div><h3>${h(n.title)}</h3><p>${h(n.text)}</p><button class="note-edit" data-action="edit-note" data-value="${h(n.id)}">Abrir ideia ${icon('arrow')}</button></article>`).join('')}<div class="canvas-hint">✧ &nbsp; Deixe espaço para o inesperado.</div></div></div></div><p class="view-footnote">Arraste pela alça superior ou use Tab + setas para mover. Abra um card para escrever.</p>`;}
+function canvasView(){const board=canvasBounds(state.notes);return `${header('PENSAMENTO SEM LINHAS','Meu canvas <span class="heading-symbol">↗</span>','Arraste os cards pela alça. Role o quadro ou arraste o fundo para explorar.',newButton('Adicionar card','new-note'))}<div class="canvas-toolbar notes-toolbar"><span>${icon('canvas')} ${state.notes.length} ideias no seu radar</span>${zoomControls('canvas',canvasZoom,.5)}<button class="text-button" data-action="arrange">Organizar cards</button></div><div class="canvas-viewport" role="region" aria-label="Quadro de ideias" tabindex="0"><div class="canvas-board" style="width:${board.width*canvasZoom}px;height:${board.height*canvasZoom}px"><div class="canvas-scale" style="transform:scale(${canvasZoom})">${state.notes.map(n=>`<article class="canvas-note ${h(n.color)}" data-note="${h(n.id)}" style="left:${n.x}px;top:${n.y}px"><div class="note-handle" data-drag="${h(n.id)}" tabindex="0" role="group" aria-label="Mover ${h(n.title)}: arraste ou use as setas"><span>⠿</span><span>IDEIA LIVRE</span><div><button class="icon-button" data-action="edit-note" data-value="${h(n.id)}" aria-label="Editar ${h(n.title)}">${icon('edit')}</button><button class="icon-button" data-action="delete-note" data-value="${h(n.id)}" aria-label="Excluir ${h(n.title)}">${icon('close')}</button></div></div><h3>${h(n.title)}</h3><p>${h(n.text)}</p><button class="note-edit" data-action="edit-note" data-value="${h(n.id)}">Abrir ideia ${icon('arrow')}</button></article>`).join('')}<div class="canvas-hint">✧ &nbsp; Deixe espaço para o inesperado.</div></div></div></div><p class="view-footnote">Arraste pela alça superior ou use Tab + setas para mover. Abra um card para escrever.</p>`;}
+function zoomControls(kind,zoom,min){
+ const area=kind==='map'?'mapa':'canvas';
+ return `<div class="zoom-controls"><button class="icon-button" data-action="${kind}-zoom" data-value="-0.1" aria-label="Diminuir ${area}" aria-disabled="${zoom<=min}">−</button><button class="zoom-reset" data-action="${kind}-zoom" data-value="reset" aria-label="Redefinir zoom do ${area} (${Math.round(zoom*100)}%)">${Math.round(zoom*100)}%</button><button class="icon-button" data-action="${kind}-zoom" data-value="0.1" aria-label="Ampliar ${area}" aria-disabled="${zoom>=1.5}">+</button></div>`;
+}
+function updateZoom(kind,value){
+ const isMap=kind==='map';
+ const before=isMap?mapZoom:canvasZoom,min=isMap?.6:.5;
+ const after=value==='reset'?1:Math.max(min,Math.min(1.5,+(before+Number(value)).toFixed(1)));
+ if(after===before)return;
+ const viewport=main.querySelector(isMap?'.map-scroll':'.canvas-viewport');
+ const {scrollLeft,scrollTop}=viewport;
+ if(isMap){
+  mapZoom=after;
+  viewport.querySelector('.map-tree').style.setProperty('--map-zoom',after);
+ }else{
+  canvasZoom=after;
+  const board=canvasBounds(state.notes);
+  const boardEl=viewport.querySelector('.canvas-board');
+  boardEl.style.width=board.width*after+'px';
+  boardEl.style.height=board.height*after+'px';
+  boardEl.firstElementChild.style.transform=`scale(${after})`;
+  try{localStorage.setItem('orbita-canvas-zoom',after);}catch{}
+ }
+ viewport.scrollTo(scrollLeft*after/before,scrollTop*after/before);
+ const controls=main.querySelector('.zoom-controls');
+ controls.children[0].setAttribute('aria-disabled',after<=min);
+ controls.children[1].textContent=`${Math.round(after*100)}%`;
+ controls.children[1].setAttribute('aria-label',`Redefinir zoom do ${isMap?'mapa':'canvas'} (${Math.round(after*100)}%)`);
+ controls.children[2].setAttribute('aria-disabled',after>=1.5);
+}
+function revealNote(note){
+ const card=[...main.querySelectorAll('.canvas-note')].find(card=>card.dataset.note===note.id);
+ card?.querySelector('[data-drag]').focus({preventScroll:true});
+ card?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
 function interfaceCard(item){return `<article class="interface-card"><div class="space-card-top"><button class="icon-box ${item.color}" data-action="concept" data-value="${item.id}" aria-label="Conhecer ${item.name}">${icon(item.icon)}</button><button class="icon-button favorite ${state.favorites.includes(item.id)?'is-favorite':''}" data-action="favorite" data-value="${item.id}" aria-label="${state.favorites.includes(item.id)?'Remover':'Adicionar'} ${item.name} ${state.favorites.includes(item.id)?'dos':'aos'} favoritos" aria-pressed="${state.favorites.includes(item.id)}">${icon('heart')}</button></div><span class="tiny-label">${item.tag}</span><h3><button data-action="concept" data-value="${item.id}">${item.name}</button></h3><p>${item.desc}</p><div class="card-actions"><button class="text-button" data-action="concept" data-value="${item.id}">Entender ${icon('arrow')}</button><button class="copy-button" data-action="copy-interface" data-value="${item.id}">${icon('copy')} Copiar pedido</button></div></article>`;}
-function conceptDetail(item){return `<span class="icon-box large ${item.color}">${icon(item.icon)}</span><span class="eyebrow">${item.tag}</span><h2>${item.name}</h2><p>${item.meaning}</p><h4>Quando faz sentido</h4><p>${item.use}</p><div class="concept-example"><span class="tiny-label">NA PRÁTICA</span><p>${item.example}</p></div><h4>Conversa com</h4><div class="tags">${item.neighbors.map(n=>`<span>${n}</span>`).join('')}</div><button class="button primary full-width" data-action="copy-interface" data-value="${item.id}">${icon('copy')}Copiar pedido pronto</button>`;}
-function mapView(){const selected=interfaces.find(i=>i.id===selectedConcept);return `${header('CADA COISA NO SEU LUGAR','Tudo está conectado.','Um mapa para entender formatos, camadas e as relações entre eles.')}<div class="map-layout"><section class="map-panel"><div class="canvas-toolbar"><span>UMA TAXONOMIA PARA EXPLORAR</span><div><button class="icon-button" data-action="map-zoom" data-value="-0.1" aria-label="Diminuir mapa">−</button><span>${Math.round(mapZoom*100)}%</span><button class="icon-button" data-action="map-zoom" data-value="0.1" aria-label="Ampliar mapa">+</button></div></div><div class="map-scroll"><div class="map-tree" style="zoom:${mapZoom}"><div class="tree-root">${icon('sparkles')} Interfaces digitais<small>O que a pessoa vê, sente e faz</small></div><div class="tree-trunk"></div><div class="tree-columns">${['Experiências','Organização','Criação','Experimentação'].map(group=>`<div class="tree-column"><div class="tree-group">${group}</div>${interfaces.filter(i=>i.group===group).map(i=>`<button class="tree-node ${i.id===selectedConcept?'selected':''}" data-action="select-concept" data-value="${i.id}"><span class="mini-icon ${i.color}">${icon(i.icon)}</span>${i.name}</button>`).join('')}</div>`).join('')}</div><div class="tree-foundation"><span>CAMADAS QUE ATRAVESSAM TODOS OS FORMATOS</span><div>${[['Gen UI','Abordagem'],['React','Tecnologia'],['Tailwind CSS','Estilização'],['Design system','Consistência']].map(([name,type])=>`<button data-action="resource" data-value="${name}"><strong>${name}</strong><small>${type}</small></button>`).join('')}</div></div></div></div><p class="map-caption">Os grupos ajudam a organizar, não são caixas fechadas. Um web app pode reunir vários formatos.</p></section><aside class="panel concept-panel">${conceptDetail(selected)}</aside></div><div class="info-callout">${icon('help')}<p><strong>Formato ≠ tecnologia ≠ estilo.</strong> Um dashboard pode ser feito em React, estilizado com Tailwind e seguir um design system. São camadas diferentes da mesma experiência.</p></div>`;}
+function conceptDetail(item){return `<span class="icon-box large ${item.color}">${icon(item.icon)}</span><span class="eyebrow">${item.tag}</span><h2 tabindex="-1">${item.name}</h2><p>${item.meaning}</p><h4>Quando faz sentido</h4><p>${item.use}</p><div class="concept-example"><span class="tiny-label">NA PRÁTICA</span><p>${item.example}</p></div><h4>Conversa com</h4><div class="tags">${item.neighbors.map(id=>{const related=interfaces.find(i=>i.id===id);return `<button class="related-concept" data-action="related-concept" data-value="${related.id}">${related.name} ${icon('arrow')}</button>`;}).join('')}</div><button class="button primary full-width" data-action="copy-interface" data-value="${item.id}">${icon('copy')}Copiar pedido pronto</button>`;}
+function mapView(){
+ const names=['Gen UI','React','Tailwind CSS','Design system','shadcn/ui','Tipos de navegação','Componentes'];
+ return `${header('CADA COISA NO SEU LUGAR','Tudo está conectado.','Explore dez formatos de interface e as peças que você pode combinar em cada um.')}
+ <div class="map-layout"><section class="map-panel"><div class="canvas-toolbar"><span>MAPA DE INTERFACES</span>${zoomControls('map',mapZoom,.6)}</div>
+ <div class="map-scroll" tabindex="0" role="region" aria-label="Árvore de interfaces"><div class="map-tree" style="--map-zoom:${mapZoom}"><div class="tree-root">${icon('sparkles')} Interfaces digitais<small>O que a pessoa vê, sente e faz</small></div><div class="tree-trunk"></div>
+ <div class="tree-columns">${['Experiências','Organização','Criação','Experimentação'].map(group=>`<section class="tree-column"><h2 class="tree-group">${group}</h2>${interfaces.filter(i=>i.group===group).map(i=>`<button class="tree-node${i.id===selectedConcept?' selected':''}" aria-pressed="${i.id===selectedConcept}" data-action="select-concept" data-value="${i.id}"><span class="mini-icon ${i.color}">${icon(i.icon)}</span>${i.name}</button>`).join('')}</section>`).join('')}</div>
+ <div class="tree-foundation"><h2>Camadas que atravessam todos os formatos</h2><div>${names.map(name=>{const r=resources.find(r=>r.name===name);return `<button data-action="resource" data-value="${name}"><strong>${name}</strong><small>${r.type}</small></button>`;}).join('')}</div></div></div></div>
+ <div class="map-caption"><span>Selecione um formato para ver exemplos e conexões.</span><a href="#biblioteca">Explorar biblioteca ↗</a></div></section>
+ <section class="panel concept-panel" aria-label="Detalhes do formato">${conceptDetail(interfaces.find(i=>i.id===selectedConcept))}</section></div>
+ <div class="info-callout">${icon('help')}<p><strong>Formato ≠ tecnologia ≠ estilo.</strong> Um dashboard pode ser feito em React, estilizado com Tailwind e seguir um design system. São camadas diferentes da mesma experiência.</p></div>`;
+}
+const compactMap=matchMedia('(max-width: 1150px)');
+function showConcept(item){
+ openDialog(`<div class="modal-heading"><span class="tiny-label">REPERTÓRIO DE INTERFACES</span>${closeButton()}</div><div class="concept-dialog">${conceptDetail(item)}</div>`);
+ modal.querySelector('h2').focus();
+}
+function selectConcept(item){
+ selectedConcept=item.id;
+ for(const node of main.querySelectorAll('.tree-node')){
+  const active=node.dataset.value===item.id;
+  node.classList.toggle('selected',active);
+  node.setAttribute('aria-pressed',active);
+ }
+ const panel=main.querySelector('.concept-panel');
+ panel.innerHTML=conceptDetail(item);
+ return panel;
+}
 function libraryView(){const filtered=interfaces.filter(i=>(libraryFilter==='Todos'||libraryFilter===i.group||(libraryFilter==='Favoritos'&&state.favorites.includes(i.id)))&&normalize(i.name+' '+i.desc).includes(normalize(libraryQuery)));return `${header('REPERTÓRIO PARA CRIAR MELHOR','Biblioteca de possibilidades','Dez famílias de interfaces. Muitas formas de misturar e fazer sua.',`<button class="button outline" data-action="navigate" data-value="mapa">${icon('map')}Ver no mapa</button>`)}<div class="filter-toolbar"><div class="filter-tabs">${['Todos','Experiências','Organização','Criação','Experimentação','Favoritos'].map(f=>`<button class="${libraryFilter===f?'active':''}" data-action="library-filter" data-value="${f}">${f}</button>`).join('')}</div><label class="filter-search">${icon('search')}<input id="library-search" placeholder="Encontrar um formato..." aria-label="Buscar formato" value="${h(libraryQuery)}"></label></div><div class="library-grid">${filtered.map(interfaceCard).join('')||'<div class="empty-state"><h3>Nenhuma órbita por aqui, ainda.</h3><p>Tente outro termo ou mude os filtros.</p></div>'}</div>${sectionTitle('As peças por trás das interfaces')}<p class="section-description">Tecnologias, conceitos e ferramentas — cada um no seu lugar.</p><div class="resource-grid">${resources.map(r=>`<button class="resource-card" data-action="resource" data-value="${r.name}"><span class="icon-box ${r.color}">${icon(r.icon)}</span><div><small>${r.type}</small><h3>${r.name}</h3></div><span>↗</span></button>`).join('')}</div>`;}
 function promptsView(){const list=state.prompts.filter(p=>promptFilter==='Todos'||p.category===promptFilter);return `${header('PALAVRAS QUE ABREM CAMINHOS','Prompts & palavras','Guarde pedidos, direções de arte e aquelas palavras que fazem toda a diferença.',newButton('Guardar prompt','new-prompt'))}<div class="filter-tabs prompt-tabs">${['Todos','Criar','Refinar','Analisar','Palavras'].map(f=>`<button class="${promptFilter===f?'active':''}" data-action="prompt-filter" data-value="${f}">${f} ${f==='Todos'?`<small>${state.prompts.length}</small>`:''}</button>`).join('')}</div><div class="prompt-grid">${list.map((p,index)=>`<article class="prompt-card"><div class="space-card-top"><span class="prompt-category ${['lavender','peach','green','yellow'][index%4]}">${p.category==='Palavras'?'Aa':icon('sparkles')} ${h(p.category)}</span><div><button class="icon-button" data-action="edit-prompt" data-value="${h(p.id)}" aria-label="Editar ${h(p.title)}">${icon('edit')}</button><button class="icon-button" data-action="delete-prompt" data-value="${h(p.id)}" aria-label="Excluir ${h(p.title)}">${icon('trash')}</button></div></div><h3>${h(p.title)}</h3><p>${h(p.text)}</p><div class="tags">${p.tags.split(',').filter(t=>t.trim()).map(t=>`<span>${h(t.trim())}</span>`).join('')}</div><button class="text-button" data-action="copy-prompt" data-value="${h(p.id)}">${icon('copy')}Copiar prompt</button></article>`).join('')||'<div class="empty-state"><h3>A próxima boa frase pode ser sua.</h3><p>Guarde um prompt nesta categoria para começar.</p></div>'}</div><div class="info-callout">${icon('sparkles')}<p><strong>Um bom pedido tem direção.</strong> Combine: papel + objetivo + formato + comportamento + estilo + critérios de qualidade.</p></div>`;}
 function studyView(){return `${header('UM POUCO MAIS DE CLAREZA, A CADA DIA','Espaço de estudos','Leia, conecte e escreva com suas próprias palavras.',`<button class="button outline" data-action="study-to-canvas">${icon('canvas')}Levar para o canvas</button>`)}<div class="study-layout"><aside class="study-index panel"><span class="tiny-label">TRILHA DE APRENDIZADO</span><h3>Entendendo interfaces</h3>${[['01','Do produto à página','webapp'],['02','Formatos e fronteiras','dashboard'],['03','Experimentar ou produzir?','playground'],['04','As peças do sistema','library']].map(([n,title,id])=>`<button data-action="study-lesson" data-value="${id}"><span>${n}</span>${title}${icon('arrow')}</button>`).join('')}<div class="study-tip">✧<p>Não precisa aprender tudo hoje. Só conectar o próximo ponto.</p></div></aside><section class="study-notebook panel"><div class="notebook-toolbar"><span>${icon('book')} MEU CADERNO ABERTO</span><span>Salvamento automático</span></div><input id="study-title" class="notebook-title" aria-label="Título do caderno" value="${h(state.studyTitle)}" maxlength="150"><textarea id="study-text" aria-label="Anotações de estudo" maxlength="100000" placeholder="O que fez sentido para você hoje?">${h(state.studyText)}</textarea><div class="notebook-bottom"><span id="word-count">${state.studyText.trim().split(/\s+/).filter(Boolean).length} palavras</span><button class="text-button" data-action="copy-study">${icon('copy')}Copiar anotações</button></div></section></div>`;}
@@ -45,11 +111,16 @@ function noteDialog(id){const n=state.notes.find(n=>n.id===id);openDialog(`<div 
 function promptDialog(id){const p=state.prompts.find(p=>p.id===id);openDialog(`<div class="modal-heading"><h2>${p?'Editar prompt':'Uma nova faísca criativa'}</h2>${closeButton()}</div><form id="prompt-form" data-id="${h(id||'')}"><label>Título<input name="title" required maxlength="150" value="${h(p?.title||'')}" placeholder="Como você quer encontrar depois?"></label><label>Categoria<select name="category">${['Criar','Refinar','Analisar','Palavras'].map(c=>`<option ${p?.category===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Prompt ou palavras<textarea name="text" required rows="7" maxlength="20000" placeholder="As palavras certas...">${h(p?.text||'')}</textarea></label><label>Tags, separadas por vírgulas<input name="tags" maxlength="500" value="${h(p?.tags||'')}" placeholder="design, clareza, editorial"></label><button class="button primary full-width" type="submit">Guardar prompt ${icon('check')}</button></form>`);}
 function confirmDelete(type,id){openDialog(`<div class="modal-heading"><h2>Deixar essa ideia ir?</h2>${closeButton()}</div><p>O item será excluído deste navegador. Você pode exportar um backup antes de continuar.</p><button class="button danger" data-action="confirm-delete" data-value="${h(id)}" data-type="${type}">Excluir item</button>`);}
 function searchDialog(){openDialog(`<div class="modal-heading"><h2>O que vamos encontrar?</h2>${closeButton()}</div><label class="dialog-search">${icon('search')}<input id="global-search" placeholder="Ideias, formatos, prompts..." value="${h(searchQuery)}" aria-label="Busca global"></label><div id="search-results"></div>`);updateSearch();modal.querySelector('input').focus();}
-function updateSearch(){const q=normalize(searchQuery);const items=[...routes.map(([id,title,i])=>({title,text:'Abrir espaço',i,action:'navigate',id})),...interfaces.map(i=>({title:i.name,text:i.desc,i:i.icon,action:'concept',id:i.id})),...state.notes.map(n=>({title:n.title,text:n.text,i:'canvas',action:'edit-note',id:n.id})),...state.prompts.map(p=>({title:p.title,text:p.text,i:'sparkles',action:'edit-prompt',id:p.id}))];const found=items.filter(i=>normalize(i.title+' '+i.text).includes(q)).slice(0,18);document.querySelector('#search-results').innerHTML=found.map(i=>`<button class="search-result" data-action="${i.action}" data-value="${h(i.id)}">${icon(i.i)}<div><strong>${h(i.title)}</strong><small>${h(i.text.slice(0,100))}</small></div>${icon('arrow')}</button>`).join('')||'<p>Nada por aqui. Tente outra palavra.</p>';}
+function updateSearch(){const q=normalize(searchQuery);const items=[...routes.map(([id,title,i])=>({title,text:'Abrir espaço',i,action:'navigate',id})),...interfaces.map(i=>({title:i.name,text:i.desc,i:i.icon,action:'concept',id:i.id})),...resources.map(r=>({title:r.name,text:r.text,i:r.icon,action:'resource',id:r.name})),...state.notes.map(n=>({title:n.title,text:n.text,i:'canvas',action:'edit-note',id:n.id})),...state.prompts.map(p=>({title:p.title,text:p.text,i:'sparkles',action:'edit-prompt',id:p.id}))];const found=items.filter(i=>normalize(i.title+' '+i.text).includes(q)).slice(0,18);document.querySelector('#search-results').innerHTML=found.map(i=>`<button class="search-result" data-action="${i.action}" data-value="${h(i.id)}">${icon(i.i)}<div><strong>${h(i.title)}</strong><small>${h(i.text.slice(0,100))}</small></div>${icon('arrow')}</button>`).join('')||'<p>Nada por aqui. Tente outra palavra.</p>';}
 function exportBackup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`orbita-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exportado. Guarde seu universo com você.');}
 function analysisPrompt(){return `Quero recriar a experiência desta referência: ${analysisResult.text}\n\nSepare formato, navegação, componentes e estilo. Considere ${classify(analysisResult.text).map(i=>i.name).join(', ')||'o formato mais adequado ao objetivo'}. Proponha um fluxo funcional, responsivo e acessível. Não deduza tecnologias pela aparência. Explique as hipóteses antes de construir.`;}
 
-document.addEventListener('click',async event=>{const el=event.target.closest('[data-action]');if(!el)return;const {action,value}=el.dataset;
+document.addEventListener('click',async event=>{
+ if(event.target.closest('#sidebar a[href]')&&document.querySelector('.menu-toggle').getAttribute('aria-expanded')==='true'){
+  setMenu(false);
+  main.focus({preventScroll:true});
+ }
+ const el=event.target.closest('[data-action]');if(!el)return;const {action,value}=el.dataset;
  if(action==='close'){modal.close();return;}
  if(action==='navigate'){modal.close();navigate(value);return;}
  if(action==='new-note'||action==='edit-note'){noteDialog(action==='edit-note'?value:undefined);return;}
@@ -61,44 +132,117 @@ document.addEventListener('click',async event=>{const el=event.target.closest('[
  if(action==='copy-prompt'){copy(state.prompts.find(i=>i.id===value).text);return;}
  if(action==='copy-text'){copy(value);return;}
  if(action==='copy-study'){copy(state.studyTitle+'\n\n'+state.studyText);return;}
- if(action==='concept'||action==='study-lesson'){openDialog(`<div class="modal-heading"><span class="tiny-label">REPERTÓRIO DE INTERFACES</span>${closeButton()}</div><div class="concept-dialog">${conceptDetail(interfaces.find(i=>i.id===value))}</div>`);return;}
- if(action==='select-concept'){selectedConcept=value;render();return;}
+ if(action==='concept'||action==='study-lesson'){showConcept(interfaces.find(i=>i.id===value));return;}
+ if(action==='select-concept'||action==='related-concept'){
+  const item=interfaces.find(i=>i.id===value);
+  const panel=route==='mapa'?selectConcept(item):null;
+  if(!panel||compactMap.matches||modal.open)showConcept(item);
+  else if(action==='related-concept')panel.querySelector('h2').focus();
+  return;
+ }
  if(action==='resource'){const r=resources.find(r=>r.name===value);openDialog(`<div class="modal-heading"><span class="icon-box ${r.color}">${icon(r.icon)}</span>${closeButton()}</div><span class="eyebrow">${r.type}</span><h2>${r.name}</h2><p>${r.text}</p><div class="info-callout"><p>Uma peça do universo, não uma caixa para tudo. Escolha a tecnologia depois de entender o objetivo da interface.</p></div>`);return;}
  if(action==='favorite'){state.favorites=state.favorites.includes(value)?state.favorites.filter(i=>i!==value):[...state.favorites,value];save();render();return;}
  if(action==='library-filter'){libraryFilter=value;render();return;}
  if(action==='prompt-filter'){promptFilter=value;render();return;}
- if(action==='map-zoom'){mapZoom=Math.max(.6,Math.min(1.5,+(mapZoom+Number(value)).toFixed(1)));render();return;}
- if(action==='canvas-zoom'){canvasZoom=Math.max(.5,Math.min(1.5,+(canvasZoom+Number(value)).toFixed(1)));render();return;}
- if(action==='arrange'){state.notes.forEach((n,i)=>{n.x=40+(i%4)*340;n.y=40+Math.floor(i/4)*330;});save();render();return;}
+ if(action==='map-zoom'||action==='canvas-zoom'){updateZoom(action.split('-')[0],value);return;}
+ if(action==='arrange'){state.notes.forEach((n,i)=>Object.assign(n,canvasSlot(i)));save();render();main.querySelector('[data-action="arrange"]').focus();return;}
  if(action==='timer'){if(timerEnd){secondsLeft=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));timerEnd=0;}else{if(secondsLeft===0)secondsLeft=25*60;timerEnd=Date.now()+secondsLeft*1000;}render();return;}
  if(action==='reset-timer'){timerEnd=0;secondsLeft=25*60;render();return;}
  if(action==='export'){exportBackup();return;}
  if(action==='search'){searchDialog();return;}
- if(action==='menu'){document.querySelector('#sidebar').classList.toggle('open');return;}
+ if(action==='menu'){
+  const open=el.getAttribute('aria-expanded')==='false';
+  setMenu(open);
+  if(open)document.querySelector('#main-nav [aria-current="page"]').focus();
+  return;
+ }
  if(action==='collection'){if(value==='Design & interfaces'){libraryFilter='Todos';navigate('biblioteca');}else if(value==='Ideias para explorar')navigate('canvas');else navigate('estudos');return;}
  if(action==='help'){openDialog(`<div class="modal-heading"><h2>Seu universo, do seu jeito.</h2>${closeButton()}</div><p>O Órbita reúne suas ideias, estudos e referências de interfaces. Explore os espaços pelo menu, crie cards no canvas e copie pedidos prontos na biblioteca.</p><h3>Onde ficam minhas coisas?</h3><p>Seus dados ficam apenas neste navegador e neste endereço, sem conta e sem sincronização entre dispositivos. Use “Exportar meu universo” para guardar um backup e “Importar backup” para restaurar.</p><h3>Um lugar seguro para experimentar</h3><p>Os primeiros cards, tarefas e prompts são exemplos editáveis. O analisador sugere formatos a partir de palavras-chave; não acessa sites e não usa IA. Os agentes são modelos de instruções para copiar.</p>`);return;}
- if(action==='study-to-canvas'){state.notes.push({id:uid(),title:state.studyTitle,text:state.studyText.slice(0,20000),color:'green',x:60+(state.notes.length%4)*80,y:60+(state.notes.length%4)*80});save();navigate('canvas');toast('Suas descobertas ganharam um lugar no canvas.');return;}
+ if(action==='study-to-canvas'){addNote({title:state.studyTitle,text:state.studyText.slice(0,20000),color:'green'});save();navigate('canvas');toast('Suas descobertas ganharam um lugar no canvas.');return;}
  if(action==='analysis-example'){document.querySelector('#analysis-text').value='Uma interface com barra lateral, dashboard de métricas e widgets. Posso arrastar cards em um canvas e salvar minhas anotações. Também tem uma biblioteca de referências com busca.';document.querySelector('#analysis-text').focus();return;}
  if(action==='copy-analysis'){copy(analysisPrompt());return;}
  if(action==='restore-analysis'){analysisResult=state.analyses.find(i=>i.id===value);render();return;}
 });
 document.addEventListener('submit',event=>{const form=event.target;if(!['task-form','note-form','prompt-form','analyze-form'].includes(form.id))return;event.preventDefault();const data=Object.fromEntries(new FormData(form));
  if(form.id==='task-form'){if(!data.task.trim())return;state.tasks.push({id:uid(),text:data.task.trim(),done:false});save();render();document.querySelector('#task-form input').focus();}
- if(form.id==='note-form'){if(!data.title.trim())return;const existing=state.notes.find(n=>n.id===form.dataset.id);if(existing)Object.assign(existing,data);else state.notes.push({...data,id:uid(),x:60+(state.notes.length%4)*100,y:60+(state.notes.length%4)*70});save();modal.close();if(route!=='canvas')navigate('canvas');else render();toast('Ideia guardada.');}
+ if(form.id==='note-form'){
+  if(!data.title.trim())return;
+  const existing=state.notes.find(n=>n.id===form.dataset.id);
+  const viewport=main.querySelector('.canvas-viewport');
+  const scroll=viewport&&[viewport.scrollLeft,viewport.scrollTop];
+  if(existing)Object.assign(existing,data);else addNote(data);
+  save();modal.close();
+  if(route!=='canvas')navigate('canvas');
+  else{
+   render();
+   main.querySelector('.canvas-viewport').scrollTo(...scroll);
+   revealNote(existing||state.notes.at(-1));
+   pendingNote=null;
+  }
+  toast('Ideia guardada.');
+ }
  if(form.id==='prompt-form'){if(!data.title.trim()||!data.text.trim())return;const existing=state.prompts.find(p=>p.id===form.dataset.id);if(existing)Object.assign(existing,data);else state.prompts.push({...data,id:uid()});save();modal.close();promptFilter='Todos';if(route!=='prompts')navigate('prompts');else render();toast('Uma boa ideia merece boas palavras. Prompt salvo!');}
  if(form.id==='analyze-form'){if(data.description.trim().length<15){toast('Conte um pouco mais: pelo menos 15 caracteres.');return;}if(/^https?:\/\/\S+$/i.test(data.description.trim())){toast('Não acessamos links. Descreva o que aparece na interface.');return;}analysisResult={id:uid(),text:data.description.trim(),date:new Date().toISOString()};state.analyses.push(analysisResult);save();render();}
 });
 document.addEventListener('input',event=>{const el=event.target;if(el.id==='quick-note'){state.quickNote=el.value;save();}if(el.id==='study-text'){state.studyText=el.value;save();document.querySelector('#word-count').textContent=`${el.value.trim().split(/\s+/).filter(Boolean).length} palavras`;}if(el.id==='study-title'){state.studyTitle=el.value;save();}if(el.id==='library-search'){const position=el.selectionStart;libraryQuery=el.value;render();const input=document.querySelector('#library-search');input.focus();input.setSelectionRange(position,position);}if(el.id==='global-search'){searchQuery=el.value;updateSearch();}});
 document.addEventListener('change',event=>{if(event.target.dataset.task){const t=state.tasks.find(t=>t.id===event.target.dataset.task);t.done=event.target.checked;save();render();}if(event.target.id==='import-file'){const file=event.target.files[0];event.target.value='';if(!file)return;if(file.size>5*1024*1024){toast('Escolha um backup de até 5 MB.');return;}file.text().then(text=>{try{const backup=validateBackup(JSON.parse(text));openDialog(`<div class="modal-heading"><h2>Restaurar este universo?</h2>${closeButton()}</div><p>O backup tem ${backup.notes.length} ideias e ${backup.prompts.length} prompts. Ele substituirá seus dados atuais neste navegador.</p><button class="button outline" data-action="export">Exportar dados atuais</button> <button id="confirm-import" class="button primary">Restaurar backup</button>`);document.querySelector('#confirm-import').onclick=()=>{state=backup;save();modal.close();render();toast('Seu universo está de volta.');};}catch(error){toast(error.message==='Unexpected end of JSON input'?'O arquivo não contém um backup válido.':error.message.slice(0,150));}}).catch(()=>toast('Não foi possível abrir esse arquivo.'));}});
-let drag=null;
-document.addEventListener('pointerdown',event=>{const handle=event.target.closest('[data-drag]');if(!handle||event.target.closest('button')||event.button!==0)return;const note=state.notes.find(n=>n.id===handle.dataset.drag);drag={id:note.id,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:handle.closest('.canvas-note'),handle};handle.setPointerCapture(event.pointerId);drag.el.classList.add('dragging');});
-document.addEventListener('pointermove',event=>{if(!drag)return;const note=state.notes.find(n=>n.id===drag.id);note.x=Math.max(0,Math.min(1280,drag.x+(event.clientX-drag.clientX)/canvasZoom));note.y=Math.max(0,Math.min(1200,drag.y+(event.clientY-drag.clientY)/canvasZoom));drag.el.style.left=note.x+'px';drag.el.style.top=note.y+'px';});
-function finishDrag(){if(!drag)return;drag.el.classList.remove('dragging');drag=null;save();}
+let drag=null,pendingNote=null;
+function addNote(data){
+ pendingNote={...data,id:uid(),...nextCanvasSlot(state.notes)};
+ state.notes.push(pendingNote);
+}
+function moveCard(note,card,x,y,bounds){
+ note.x=Math.max(0,Math.min(bounds.width-330,x));
+ note.y=Math.max(0,Math.min(bounds.height-480,y));
+ card.style.left=note.x+'px';
+ card.style.top=note.y+'px';
+}
+document.addEventListener('pointerdown',event=>{
+ if(event.button!==0||drag)return;
+ const handle=event.target.closest('[data-drag]');
+ if(handle&&!event.target.closest('button')){
+  const note=state.notes.find(n=>n.id===handle.dataset.drag);
+  drag={note,clientX:event.clientX,clientY:event.clientY,x:note.x,y:note.y,el:handle.closest('.canvas-note'),bounds:canvasBounds(state.notes),pointer:event.pointerId};
+  handle.setPointerCapture(event.pointerId);
+ }else if(event.pointerType==='mouse'&&!event.target.closest('.canvas-note')){
+  const viewport=event.target.closest('.canvas-board')?.parentElement;
+  if(!viewport)return;
+  drag={clientX:event.clientX,clientY:event.clientY,x:viewport.scrollLeft,y:viewport.scrollTop,el:viewport,pointer:event.pointerId};
+  viewport.setPointerCapture(event.pointerId);
+ }else return;
+ drag.el.classList.add('dragging');
+});
+document.addEventListener('pointermove',event=>{
+ if(!drag||drag.pointer!==event.pointerId)return;
+ const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
+ if(drag.note)moveCard(drag.note,drag.el,drag.x+dx/canvasZoom,drag.y+dy/canvasZoom,drag.bounds);
+ else drag.el.scrollTo(drag.x-dx,drag.y-dy);
+});
+function finishDrag(event){
+ if(!drag||drag.pointer!==event.pointerId)return;
+ drag.el.classList.remove('dragging');
+ if(drag.note)save();
+ drag=null;
+}
 document.addEventListener('pointerup',finishDrag);document.addEventListener('pointercancel',finishDrag);
-document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchDialog();}const handle=event.target.closest('[data-drag]');if(handle&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const n=state.notes.find(n=>n.id===handle.dataset.drag),delta=event.shiftKey?50:10;n.x=Math.max(0,Math.min(1280,n.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0)));n.y=Math.max(0,Math.min(1200,n.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0)));const card=handle.closest('.canvas-note');card.style.left=n.x+'px';card.style.top=n.y+'px';save();}});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!modal.open&&document.querySelector('.menu-toggle').getAttribute('aria-expanded')==='true'){
+  setMenu(false);
+  document.querySelector('.menu-toggle').focus();
+ }
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchDialog();}
+ const handle=event.target.closest('[data-drag]');
+ if(event.target===handle&&handle&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){
+  event.preventDefault();
+  const note=state.notes.find(n=>n.id===handle.dataset.drag),delta=event.shiftKey?50:10;
+  moveCard(note,handle.closest('.canvas-note'),note.x+(event.key==='ArrowRight'?delta:event.key==='ArrowLeft'?-delta:0),note.y+(event.key==='ArrowDown'?delta:event.key==='ArrowUp'?-delta:0),canvasBounds(state.notes));
+  handle.scrollIntoView({block:'nearest',inline:'nearest'});
+  save();
+ }
+});
 setInterval(()=>{if(!timerEnd)return;const remaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));const label=document.querySelector('#timer-label');if(label)label.textContent=formatTime(remaining);if(!remaining){secondsLeft=0;timerEnd=0;toast('Seu tempo de foco terminou. Que tal um respiro?');if(route==='inicio')render();}},500);
 modal.addEventListener('click',event=>{if(event.target===modal){const rect=modal.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)modal.close();}});
-window.addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0);});
+window.addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0);if(route==='canvas'&&pendingNote){revealNote(pendingNote);pendingNote=null;}else main.focus({preventScroll:true});});
 render();
 document.querySelector('#count-ideas').textContent=state.notes.length;
 document.querySelector('#count-interfaces').textContent=interfaces.length;
