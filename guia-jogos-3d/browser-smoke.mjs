@@ -13,6 +13,48 @@ function send(method,params={},sessionId){return new Promise((resolve,reject)=>{
 const {browserContextId}=await send('Target.createBrowserContext');
 let session;
 const errors=[];
+// Computed solid-color text contrast, including inherited opacity and alpha.
+// SVG artwork and disabled/hidden controls are intentionally not text samples.
+function auditTextContrast(){
+  const rgb=value=>{const n=value.match(/[\d.]+/g)?.map(Number)||[0,0,0,0];return [n[0],n[1],n[2],n[3]??1];};
+  const blend=(fg,bg)=>fg.slice(0,3).map((c,i)=>c*fg[3]+bg[i]*(1-fg[3]));
+  const luminance=rgb=>rgb.map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+  const failures=[];
+  for(const el of document.querySelectorAll('body *')){
+    if(!(el instanceof HTMLElement)||el.closest('svg,.sr-only,[aria-hidden=true],button:disabled')||!el.getClientRects().length)continue;
+    const text=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent.trim()).join(' ').trim();if(!text)continue;
+    const style=getComputedStyle(el);if(style.visibility!=='visible'||parseFloat(style.fontSize)===0)continue;
+    let opacity=1,bg=[255,255,255];const ancestors=[];
+    for(let node=el;node;node=node.parentElement){ancestors.unshift(node);opacity*=Number(getComputedStyle(node).opacity);}
+    if(opacity<.01)continue;
+    for(const node of ancestors)bg=blend(rgb(getComputedStyle(node).backgroundColor),bg);
+    const fg=rgb(style.color);fg[3]*=opacity;
+    const a=luminance(blend(fg,bg)),b=luminance(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    if(ratio<4.5||parseFloat(style.fontSize)<11)failures.push({text:text.slice(0,65),ratio:Number(ratio.toFixed(2)),size:style.fontSize,color:style.color,bg,selector:el.className||el.tagName});
+  }
+  return failures;
+}
+function auditClippedText(){
+  const failures=[];
+  for(const el of document.querySelectorAll('body *')){
+    if(!(el instanceof HTMLElement)||el.closest('svg,.sr-only')||!el.getClientRects().length)continue;
+    const style=getComputedStyle(el);if(style.visibility!=='visible'||parseFloat(style.fontSize)===0)continue;
+    for(const text of el.childNodes){
+      if(text.nodeType!==Node.TEXT_NODE||!text.textContent.trim())continue;
+      const range=document.createRange();range.selectNodeContents(text);
+      for(let parent=el;parent;parent=parent.parentElement){
+        const css=getComputedStyle(parent);
+        if(['auto','scroll'].includes(css.overflowX))break; // Intentionally scrollable text/table.
+        if(!['hidden','clip'].includes(css.overflowX))continue;
+        const bounds=parent.getBoundingClientRect();
+        if([...range.getClientRects()].some(r=>r.width>0&&(r.left<bounds.left-1||r.right>bounds.right+1))){
+          failures.push({text:text.textContent.trim().slice(0,60),container:parent.className});break;
+        }
+      }
+    }
+  }
+  return failures;
+}
 try{
   const {targetId}=await send('Target.createTarget',{url:'about:blank',browserContextId});
   ({sessionId:session}=await send('Target.attachToTarget',{targetId,flatten:true}));
@@ -97,6 +139,122 @@ try{
   console.log('PASS: mobile search has a name and comparison tray stays behind the drawer');
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await click('#theme-button');await go(1);
+  // Regressions from desktop and mobile user testing.
+  for(const hash of ['2.5','Infinity','-1','10','oops','2/extra']){
+    await evaluate(`location.hash=${JSON.stringify(hash)}`);await waitFor('location.hash==="#1"');
+    assert.ok(await evaluate('document.querySelector("h1").textContent.includes("mapa")'));
+  }
+  assert.ok(await evaluate('document.querySelector(".source-text p").textContent.startsWith("O desenvolvimento de jogos para navegador")'));
+  await go(7);await click('[data-prompt="5"][data-variant="0"]');
+  await click('[data-copy-prompt="5"]');await waitFor('document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")');
+  await click('[data-copy-prompt="5"]');await waitFor('!document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")');
+  await click('[data-copy-prompt="5"]');await click('[data-prompt="5"][data-variant="1"]');
+  assert.ok(await evaluate('!document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")'));
+  await click('[data-prompt="5"][data-variant="0"]');await input('#prompt-search','  Elemental Pets  ');
+  assert.equal(await evaluate('document.querySelector("[data-prompt=\\"5\\"][aria-pressed=true]").dataset.variant'),'1');
+  await click('[data-copy-prompt="5"]');await waitFor('document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")');
+  assert.equal(await evaluate('navigator.clipboard.readText()'),source.prompts[5].variants[1].text);
+  await click('[data-expand-prompt="5"]');await click('#modal [data-copy-prompt]');await waitFor('document.querySelector(".dialog-toast").classList.contains("visible")');
+  assert.ok(await evaluate('document.querySelector("dialog:modal .dialog-toast").getBoundingClientRect().bottom<=innerHeight'));
+  await click('#close-modal');
+  for(const [chapter,id,text] of [[2,'studio','Ask me questions about the plan first.'],[4,'visual','Ask me questions about the plan first']]){
+    await go(chapter);await click(`[data-copy-starter="${id}"]`);await waitFor(`document.querySelector('[data-copy-starter="${id}"]').textContent.includes('Copiado')`);
+    assert.equal(await evaluate('navigator.clipboard.readText()'),text);
+  }
+  await click('[data-reset-settings]');const originalArt=await evaluate('document.querySelector("#calibration-art svg").getAttribute("style")');
+  for(const [id,value] of [['fov','45'],['sun','180'],['bloom','2'],['fog','1']])await input(`[data-tuning="${id}"]`,value);
+  await go(3);await go(4);await click('[data-reset-settings]');
+  assert.deepEqual(await evaluate('Object.fromEntries([...document.querySelectorAll("[data-tuning]")].map(i=>[i.dataset.tuning,Number(i.value)]))'),{fov:20,sun:45,bloom:.4,fog:.15});
+  assert.equal(await evaluate('document.querySelector("#calibration-art svg").getAttribute("style")'),originalArt);
+  console.log('PASS: repeat copy, variant matching/reset, modal toast, starter copies and full calibration reset');
+  await click('#search-button');await input('#global-search','  Pipeline de assets  ');
+  assert.equal(await evaluate('document.querySelector(".search-summary").textContent'),'1 seção encontrada');
+  await click('[data-search-result]');await waitFor('location.hash==="#6"');
+  await click('#search-button');await input('#global-search',' Elemental Pets ');await click('[data-search-result][href="#7"]');await waitFor('location.hash==="#7"');
+  assert.equal(await evaluate('document.activeElement.dataset.promptCard'),'5');
+  assert.equal(await evaluate('document.querySelector("[data-prompt-card=\\"5\\"] pre").textContent'),source.prompts[5].variants[1].text);
+  await click('#search-button');await input('#global-search','Godot');await click('[data-search-result][href="#5"]');await waitFor('location.hash==="#5"');
+  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]").dataset.tab'),'engines');
+  assert.ok(await evaluate('document.activeElement.textContent.includes("Godot")'));
+  await click('[data-clear-filters="engines"]');await click('[data-index="0"]');await click('[data-index="1"]');
+  await click('[data-tab="pillars"]');await click('[data-clear-filters="pillars"]');await click('[data-tab="engines"]');
+  assert.equal(await evaluate('document.querySelectorAll("[data-compare]:checked").length'),2);
+  await click('[data-sort="engines"][data-column="0"]');assert.equal(await evaluate('document.querySelector("[data-sort=engines] span").textContent'),'↑');
+  await click('[data-sort="engines"][data-column="0"]');assert.equal(await evaluate('document.querySelector("[data-sort=engines] span").textContent'),'↓');
+  await change('[data-category="engines"]','Não');await input('[data-filter="engines"]','Godot');await click('[data-clear-filters="engines"]');
+  assert.equal(await evaluate('document.querySelectorAll("main tbody tr").length'),7);
+  assert.equal(await evaluate('document.querySelector("[data-category=engines]").value'),'');
+  await click('[data-tab="performance"]');await click('[data-performance="0"]');await click('[data-performance="3"]');
+  await click('[data-tab="engines"]');await click('[data-tab="performance"]');
+  assert.equal(await evaluate('document.querySelectorAll("[data-performance]:checked").length'),2);
+  await click('[data-reset-performance]');assert.equal(await evaluate('document.querySelectorAll("[data-performance]:checked").length'),0);
+  console.log('PASS: trimmed search, singular count, targeted card/variant navigation, independent comparison picks, sorting/filter reset and performance checklist');
+  await call('Emulation.setDeviceMetricsOverride',{width:360,height:900,deviceScaleFactor:1,mobile:true});
+  for(const [chapter,key] of [[1,'environments'],[5,'styles'],[5,'engines'],[5,'pillars']]){
+    await go(chapter);if(chapter===5)await click(`[data-tab="${key}"]`);
+    await input(`[data-filter="${key}"]`,'zzzxnotfound');
+    assert.ok(await evaluate('(()=>{const p=document.querySelector("[data-table]"),r=p.querySelector(".table-empty").getBoundingClientRect();return !p.querySelector(".table-empty").hidden&&r.width<=p.clientWidth&&p.scrollWidth<=p.clientWidth})()'));
+    await click(`[data-clear-filters="${key}"]`);
+  }
+  await go(1);await click('[data-index="0"]');await click('[data-index="1"]');await click('[data-open-compare]');
+  const criterionX=await evaluate('document.querySelector(".comparison-table tbody th").getBoundingClientRect().left');
+  await evaluate('document.querySelector(".comparison-scroll").scrollLeft=500');
+  assert.ok(Math.abs((await evaluate('document.querySelector(".comparison-table tbody th").getBoundingClientRect().left'))-criterionX)<=1);
+  await click('#close-modal');
+  await call('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
+  await evaluate('window.scrollTo(0,document.body.scrollHeight)');
+  assert.ok(await evaluate('document.querySelector("footer").getBoundingClientRect().bottom<=document.querySelector("#compare-tray").getBoundingClientRect().top'));
+  await click('#menu-button');assert.equal(await evaluate('getComputedStyle(document.body).position'),'fixed');
+  await waitFor('document.querySelector("#sidebar").contains(document.activeElement)');
+  // Even unexpected focus loss must be recovered by the next forward Tab.
+  await evaluate('document.activeElement.blur()');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert.ok(await evaluate('document.querySelector("#sidebar").contains(document.activeElement)'));
+  assert.equal(await evaluate('document.querySelector(".app-shell").inert'),true);
+  await evaluate('document.querySelector("#theme-button").focus()');await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert.equal(await evaluate('document.activeElement.className'),'brand');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
+  assert.equal(await evaluate('document.activeElement.id'),'theme-button');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  assert.equal(await evaluate('document.activeElement.id'),'menu-button');
+  assert.equal(await evaluate('document.querySelector(".app-shell").inert'),false);
+  await click('#menu-button');await click('#navigation [aria-current]');
+  assert.equal(await evaluate('document.querySelector("#sidebar").classList.contains("open")'),false);
+  await go(9);await call('Page.reload');await waitFor('document.querySelector(".stage-track")');
+  await click('.source-details summary');await click('[data-stage="4"]');
+  assert.equal(await evaluate('document.querySelectorAll(".stage-step.past").length'),1);
+  assert.ok(await evaluate('document.querySelector(".source-details").open'));
+  assert.ok(await evaluate('(()=>{const b=document.querySelector(".stage-step.active").getBoundingClientRect(),t=document.querySelector(".stage-track").getBoundingClientRect();return b.left>=t.left-1&&b.right<=t.right+1})()'));
+  await go(6);await click('[data-stage="5"]');
+  assert.ok(await evaluate('(()=>{const art=document.querySelector(".stage-visual svg").getBoundingClientRect(),label=document.querySelector(".stage-visual>span").getBoundingClientRect();return art.bottom<=label.top&&label.right<=innerWidth})()'));
+  await click('.source-details summary');
+  for(const chapter of [9,6]){
+    await go(chapter===9?6:9);await go(chapter);
+    assert.ok(await evaluate('document.querySelector(".source-details").open'));
+    assert.ok(await evaluate('(()=>{const b=document.querySelector(".stage-step.active").getBoundingClientRect(),t=document.querySelector(".stage-track").getBoundingClientRect();return b.left>=t.left-1&&b.right<=t.right+1})()'),`active step hidden on revisiting chapter ${chapter}`);
+  }
+  console.log('PASS: mobile empty states, sticky comparison criteria, footer clearance, drawer focus/scroll/close, stage visibility, visited-only checks and source disclosure persistence');
+  for(const width of [1440,390])for(const theme of ['light','dark']){
+    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<740});
+    await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
+    await evaluate('new Promise(resolve=>setTimeout(resolve,220))'); // Finish the existing color transitions.
+    for(let chapter=1;chapter<=9;chapter++){
+      await go(chapter);
+      const failures=await evaluate(`(${auditTextContrast.toString()})()`);
+      assert.deepEqual(failures,[],`contrast/readability at ${width}px, ${theme}, chapter ${chapter}: ${JSON.stringify(failures.slice(0,8))}`);
+      const clipped=await evaluate(`(${auditClippedText.toString()})()`);
+      assert.deepEqual(clipped,[],`clipped text at ${width}px, ${theme}, chapter ${chapter}: ${JSON.stringify(clipped.slice(0,8))}`);
+    }
+    await go(5);
+    for(const tab of ['styles','engines','pillars','performance']){
+      await click(`[data-tab="${tab}"]`);
+      const failures=await evaluate(`(${auditTextContrast.toString()})()`);
+      assert.deepEqual(failures,[],`contrast/readability at ${width}px, ${theme}, ${tab}: ${JSON.stringify(failures.slice(0,8))}`);
+    }
+  }
+  console.log('PASS: visible HTML text has >=4.5:1 solid-color contrast and >=11px type in both themes at desktop and 390px');
+  await evaluate('document.documentElement.dataset.theme="light"');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await go(1);
   if(process.env.SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(process.env.SCREENSHOT,Buffer.from(shot.data,'base64'));}
   assert.deepEqual(errors,[]);console.log('PASS: no browser runtime exceptions');
 }finally{await send('Target.disposeBrowserContext',{browserContextId});ws.close();}
