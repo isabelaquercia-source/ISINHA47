@@ -2,6 +2,8 @@ import {interfaces,createInitialState} from './data.js';
 export const MAX_CANVAS_Y=100000;
 export const MAX_ITEMS=1000;
 export function hasCapacity(items){return items.length<MAX_ITEMS;}
+export function editableSnapshot(item){return JSON.stringify(['title','text','color','category','tags'].map(key=>item?.[key]??null));}
+export function editorStatus(items,id,original){const item=items.find(i=>i.id===id);return !item?'deleted':editableSnapshot(item)!==original?'changed':'current';}
 export function arrangeNotes(notes){notes.forEach((note,index)=>{note.x=40+(index%4)*340;note.y=40+Math.floor(index/4)*330;});}
 export const normalize = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function classify(description){

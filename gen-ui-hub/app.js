@@ -1,5 +1,5 @@
 import {interfaces,resources,createInitialState} from './data.js';
-import {normalize,classify,validateBackup,formatTime,arrangeNotes,MAX_CANVAS_Y,hasCapacity,MAX_ITEMS} from './core.js';
+import {normalize,classify,validateBackup,formatTime,arrangeNotes,MAX_CANVAS_Y,hasCapacity,MAX_ITEMS,editableSnapshot,editorStatus} from './core.js';
 
 const paths={dashboard:'M3 3h7v7H3z M14 3h7v11h-7z M3 14h7v7H3z M14 18h7v3h-7z',canvas:'M4 4h16v16H4z M9 4v16 M9 11h11',map:'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',library:'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4-1 3 15-4 1z',sparkles:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',book:'M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z M12 6v15',search:'m21 21-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',arrow:'M5 12h14 M13 6l6 6-6 6',plus:'M12 5v14 M5 12h14',app:'M4 3h16v18H4z M4 8h16 M8 8v13',layout:'M3 4h18v16H3z M3 9h18 M14 9v11',cursor:'m5 3 14 9-7 1-3 7z',play:'m8 4 12 8-12 8z',blocks:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',game:'M7 8h10c3 0 4 3 4 7s-2 5-5 1H8c-3 4-5 3-5-1s1-7 4-7z M7 11v5 M4.5 13.5h5 M16 12h.1 M18 14h.1',code:'m8 6-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18',palette:'M12 3a9 9 0 1 0 0 18c4 0 0-5 4-5 7 0 7-13-4-13z M7 9h.1 M11 6h.1 M16 8h.1 M6 14h.1',flag:'M5 21V3h13l-3 4 3 4H5',copy:'M8 8h12v13H8z M16 8V3H3v13h5',heart:'M12 21C-4 11 2-2 12 7 22-2 28 11 12 21z',clock:'M12 7v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',check:'m5 12 4 4 10-10',close:'m6 6 12 12 M18 6 6 18',external:'M14 3h7v7 M21 3 10 14 M10 3H3v18h18v-7',help:'M9 8a3 3 0 0 1 6 0c0 3-3 2-3 6 M12 18h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',bot:'M5 7h14v13H5z M12 7V3 M9 12h.1 M15 12h.1 M9 16h6 M2 10v7 M22 10v7',edit:'m15 3 6 6-12 12H3v-6z M12 6l6 6',trash:'M3 6h18 M8 6V3h8v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',folder:'M3 5h7l2 3h9v12H3z'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.sparkles}"/></svg>`;
@@ -16,7 +16,7 @@ function toast(message){const el=document.querySelector('#toast');el.textContent
 function roomFor(key){if(hasCapacity(state[key]))return true;toast(`Este espaço chegou a ${MAX_ITEMS} itens. Exporte um backup e remova um item antes de adicionar outro.`);return false;}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('Pedido copiado. Sua próxima ideia começa aqui!');}catch{openDialog(`<div class="modal-heading"><h2>Seu pedido está pronto</h2>${closeButton()}</div><p>Selecione o texto abaixo e copie com Ctrl+C.</p><textarea rows="10" readonly>${h(text)}</textarea>`);modal.querySelector('textarea').select();}}
 const closeButton=()=>`<button class="icon-button" data-action="close" aria-label="Fechar">${icon('close')}</button>`;
-function openDialog(html){document.querySelector('#modal-content').innerHTML=html;if(!modal.open)modal.showModal();}
+function openDialog(html){document.querySelector('#modal-content').innerHTML=html;const form=modal.querySelector('#note-form, #prompt-form');if(form?.dataset.id){const items=form.id==='note-form'?state.notes:state.prompts;form.dataset.original=editableSnapshot(items.find(i=>i.id===form.dataset.id));}if(!modal.open)modal.showModal();}
 function header(eyebrow,title,description,button=''){return `<section class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${button}</section>`;}
 const newButton=(label,action,value='')=>`<button class="button primary" data-action="${action}" data-value="${value}">${icon('plus')}${label}</button>`;
 const sectionTitle=(title,link,go)=>`<div class="section-heading"><h2>${title}</h2>${link?`<button class="text-button" data-action="navigate" data-value="${go}">${link}${icon('arrow')}</button>`:''}</div>`;
@@ -84,6 +84,7 @@ document.addEventListener('click',async event=>{const el=event.target.closest('[
  if(action==='restore-analysis'){analysisResult=state.analyses.find(i=>i.id===value);render();return;}
 });
 document.addEventListener('submit',event=>{const form=event.target;if(!['task-form','note-form','prompt-form','analyze-form'].includes(form.id))return;event.preventDefault();const data=Object.fromEntries(new FormData(form));
+ if(form.dataset.id&&['note-form','prompt-form'].includes(form.id)){const status=editorStatus(form.id==='note-form'?state.notes:state.prompts,form.dataset.id,form.dataset.original);if(status!=='current'){toast(status==='deleted'?'Este item foi excluído em outra aba. Copie seu rascunho e crie um novo card ou prompt.':'Este item mudou em outra aba. Copie seu rascunho e reabra o editor para não sobrescrever a nova versão.');return;}}
  if(form.id==='task-form'){if(!roomFor('tasks'))return;if(!data.task.trim())return;state.tasks.push({id:uid(),text:data.task.trim(),done:false});save();render();document.querySelector('#task-form input').focus();}
  if(form.id==='note-form'){if(!form.dataset.id&&!roomFor('notes'))return;if(!data.title.trim())return;const existing=state.notes.find(n=>n.id===form.dataset.id);if(existing)Object.assign(existing,data);else state.notes.push({...data,id:uid(),x:60+(state.notes.length%4)*100,y:60+(state.notes.length%4)*70});save();modal.close();if(route!=='canvas')navigate('canvas');else render();toast('Ideia guardada.');}
  if(form.id==='prompt-form'){if(!form.dataset.id&&!roomFor('prompts'))return;if(!data.title.trim()||!data.text.trim())return;const existing=state.prompts.find(p=>p.id===form.dataset.id);if(existing)Object.assign(existing,data);else state.prompts.push({...data,id:uid()});save();modal.close();promptFilter='Todos';if(route!=='prompts')navigate('prompts');else render();toast('Uma boa ideia merece boas palavras. Prompt salvo!');}
@@ -102,7 +103,13 @@ modal.addEventListener('click',event=>{if(event.target===modal){const rect=modal
 window.addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0);});
 window.addEventListener('storage',event=>{
  if(event.key!==KEY||!event.newValue)return;
- try{state=validateBackup(JSON.parse(event.newValue));storageHealthy=true;drag=null;render();toast('Seu universo foi atualizado em outra aba.');}
+ try{
+  const incoming=validateBackup(JSON.parse(event.newValue));
+  const drafts=[...main.querySelectorAll('#task-form input, #analysis-text')].map(input=>({selector:input.id?`#${input.id}`:'#task-form input',value:input.value,start:input.selectionStart,end:input.selectionEnd,focused:document.activeElement===input}));
+  state=incoming;storageHealthy=true;drag=null;render();
+  for(const draft of drafts){const input=main.querySelector(draft.selector);if(input){input.value=draft.value;if(draft.focused){input.focus({preventScroll:true});input.setSelectionRange(draft.start,draft.end);}}}
+  toast('Seu universo foi atualizado em outra aba. Seus rascunhos foram mantidos.');
+ }
  catch{toast('A atualização de outra aba não é compatível. Seus dados atuais foram mantidos.');}
 });
 render();
