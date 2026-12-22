@@ -319,7 +319,8 @@ function filterPrompts(){
   const q=normalize($('#prompt-search').value.trim()),category=$('#prompt-category').value;let count=0;
   $$('[data-prompt-card]').forEach(card=>{
     const i=Number(card.dataset.promptCard),p=data.prompts[i];
-    const variant=q?p.variants.findIndex(v=>normalize(v.name+' '+v.text).includes(q)):-1;
+    const current=promptVariants[i]||0,matches=v=>normalize(v.name+' '+v.text).includes(q);
+    const variant=q?(matches(p.variants[current])?current:p.variants.findIndex(matches)):-1;
     card.hidden=!((!q||normalize(p.title+' '+p.fullTitle).includes(q)||variant>=0)&&(!category||p.category===category));
     if(!card.hidden){count++;if(variant>=0&&variant!==(promptVariants[i]||0))selectVariant(i,variant,card);}
   });

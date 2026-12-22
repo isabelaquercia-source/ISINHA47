@@ -151,6 +151,7 @@ try{
   await click('[data-copy-prompt="5"]');await click('[data-prompt="5"][data-variant="1"]');
   assert.ok(await evaluate('!document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")'));
   await click('[data-prompt="5"][data-variant="0"]');await input('#prompt-search','  Elemental Pets  ');
+  await input('#prompt-search','Three.js'); // Both variants match: preserve the user's selection.
   assert.equal(await evaluate('document.querySelector("[data-prompt=\\"5\\"][aria-pressed=true]").dataset.variant'),'1');
   await click('[data-copy-prompt="5"]');await waitFor('document.querySelector("[data-copy-prompt=\\"5\\"]").textContent.includes("Copiado")');
   assert.equal(await evaluate('navigator.clipboard.readText()'),source.prompts[5].variants[1].text);
