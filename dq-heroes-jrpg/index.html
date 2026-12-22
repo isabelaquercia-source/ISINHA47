@@ -1201,6 +1201,7 @@
     canvas.addEventListener('pointerdown', (e) => {
       if (!isTouch || lookId !== null || state.phase !== 'play') return;
       if (e.clientX > window.innerWidth * 0.45) {
+        canvas.setPointerCapture(e.pointerId);
         lookId = e.pointerId; lastLX = e.clientX; lastLY = e.clientY;
       }
     });
@@ -1213,6 +1214,7 @@
     function resetLook(e) { if (e.pointerId === lookId) lookId = null; }
     canvas.addEventListener('pointerup', resetLook);
     canvas.addEventListener('pointercancel', resetLook);
+    canvas.addEventListener('lostpointercapture', resetLook);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
