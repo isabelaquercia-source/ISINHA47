@@ -59,7 +59,7 @@
       boardY: 0.495,
       boardH: 0.138,
       accent: "#4ade80",
-      pause: "#6366f1",
+      sectionInk: "rgba(255,255,255,0.75)",
       font: "Outfit, system-ui, sans-serif",
       displayFont: "Fraunces, Georgia, serif",
     },
@@ -75,7 +75,6 @@
     sections: [],
     lyrics: [],
     lastT: 0,
-    floats: [],
     vol: 0.8,
   };
 
@@ -87,6 +86,7 @@
   const lyrics = document.querySelector(".lyrics");
   const hint = document.querySelector(".hint");
   const footer = document.querySelector(".bottom");
+  const trackProgress = document.getElementById("trackProgress");
   let landscapeTop = 0;
   let landscapeBottom = Infinity;
 
@@ -121,7 +121,7 @@
             dur: Math.min(st.dur, seg.beats - st.off - 0.05),
             dir: st.dir,
             first: i === 0,
-            status: "pending",
+            played: false,
           });
         });
       }
@@ -247,7 +247,7 @@
     state.sections.forEach((sec) => {
       const x = playX + (sec.a - state.beat) * px;
       if (x < -80 || x > w + 40) return;
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillStyle = theme.sectionInk;
       ctx.font = `700 11px ${theme.font}`;
       ctx.fillText(sec.name, x + 4, boardTop - 8);
     });
@@ -260,10 +260,8 @@
       const bw = Math.max(10, ev.dur * px - 2);
       const top = ys[ch.lo] - step * 0.35;
       const bot = ys[ch.hi] + step * 0.35;
-      let col = ch.color;
-      if (ev.status === "perfect") col = "#16a34a";
-      if (ev.status === "missed") col = "#dc5b57";
-      ctx.fillStyle = col;
+      ctx.globalAlpha = ev.played ? 0.65 : 1;
+      ctx.fillStyle = ch.color;
       ctx.beginPath();
       const r = 3;
       ctx.moveTo(x + r, top);
@@ -277,7 +275,13 @@
         ctx.font = `900 ${portrait ? 14 : 18}px ${theme.font}`;
         ctx.fillText(ch.name, x + 4, (top + bot) / 2 + 5);
       }
+      ctx.globalAlpha = 1;
     });
+
+    ctx.fillStyle = "#101820";
+    ctx.fillRect(playX - 3, boardTop, 6, boardH);
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(playX - 1, boardTop, 2, boardH);
 
     // bounce ball
     let ballY = boardTop - 16;
@@ -302,6 +306,9 @@
     ctx.beginPath();
     ctx.arc(playX, ballY, portrait ? 5.8 : 7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = "#101820";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
     if (state.playing && state.beat >= 1 && state.beat < 4) {
       const n = 4 - Math.floor(state.beat);
@@ -313,18 +320,6 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
     }
-
-    const now = performance.now();
-    state.floats = state.floats.filter((f) => now - f.t < 900);
-    state.floats.forEach((f) => {
-      const age = (now - f.t) / 900;
-      const x = playX + (f.beat - state.beat) * px;
-      ctx.globalAlpha = 1 - age;
-      ctx.fillStyle = f.color;
-      ctx.font = `700 12px ${theme.font}`;
-      ctx.fillText(f.text, x - 12, boardTop - 8 - age * 20);
-      ctx.globalAlpha = 1;
-    });
 
     ctx.restore();
     syncLyrics();
@@ -362,17 +357,25 @@
     mctx.scale(dpr, dpr);
     mctx.clearRect(0, 0, w, h);
     const total = Math.max(1, state.total);
+    const ratio = state.beat / total;
+    const percentage = Math.floor(ratio * 100) + "%";
+    if (trackProgress && trackProgress.textContent !== percentage) trackProgress.textContent = percentage;
+    mctx.globalAlpha = 0.72;
     state.sections.forEach((s) => {
       mctx.fillStyle = "rgba(250,204,21,0.85)";
       mctx.fillRect((s.a / total) * w, 1, 1.4, h - 2);
     });
     state.events.forEach((ev) => {
       const ch = CHORDS[ev.chord];
-      mctx.fillStyle = ev.status === "perfect" ? "#22c55e" : ch ? ch.color : "#888";
+      mctx.fillStyle = ch ? ch.color : "#888";
       mctx.fillRect((ev.beat / total) * w, 4, Math.max(2, (ev.dur / total) * w), h - 8);
     });
+    mctx.globalAlpha = 1;
+    const x = Math.min(w - 1, Math.max(1, ratio * w));
+    mctx.fillStyle = "#101820";
+    mctx.fillRect(x - 2, 0, 4, h);
     mctx.fillStyle = "#fff";
-    mctx.fillRect((state.beat / total) * w, 0, 2, h);
+    mctx.fillRect(x - 1, 0, 2, h);
     mctx.restore();
   }
 
@@ -381,8 +384,9 @@
     const iconP = document.getElementById("iconPlay");
     const iconZ = document.getElementById("iconPause");
     if (!btn) return;
-    btn.style.background = state.playing ? theme.pause : theme.accent;
-    btn.style.color = state.playing ? "#fff" : "#052e1c";
+    const label = state.playing ? "Pausar" : "Reproduzir";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
     if (iconP) iconP.classList.toggle("hidden", state.playing);
     if (iconZ) iconZ.classList.toggle("hidden", !state.playing);
     document.body.classList.toggle("is-playing", state.playing);
@@ -392,7 +396,7 @@
     ensureAudio();
     if (state.beat >= state.total - 0.2) {
       state.beat = 0;
-      state.events.forEach((e) => (e.status = "pending"));
+      state.events.forEach((e) => (e.played = false));
     }
     state.playing = true;
     state.lastT = performance.now();
@@ -415,7 +419,7 @@
     let best = null;
     let bestDiff = 99;
     state.events.forEach((ev) => {
-      if (ev.status !== "pending") return;
+      if (ev.played) return;
       const d = state.beat - ev.beat;
       if (Math.abs(d) <= win && Math.abs(d) < Math.abs(bestDiff)) {
         best = ev;
@@ -423,8 +427,7 @@
       }
     });
     if (best) {
-      best.status = "perfect";
-      state.floats.push({ text: "Perfeito!", color: "#fff", beat: best.beat, t: performance.now() });
+      best.played = true;
       strum(best.chord, best.dir);
     } else {
       let cur = "Am";
@@ -450,16 +453,15 @@
       const prev = state.beat;
       state.beat += dt * bps;
       state.events.forEach((ev) => {
-        if (ev.status === "pending" && prev <= ev.beat && state.beat >= ev.beat) {
-          ev.status = "perfect";
+        if (!ev.played && prev <= ev.beat && state.beat >= ev.beat) {
+          ev.played = true;
           strum(ev.chord, ev.dir);
-          state.floats.push({ text: "Perfeito!", color: "#fff", beat: ev.beat, t: performance.now() });
         }
       });
       if (state.beat >= state.total) {
         pause();
         state.beat = 0;
-        state.events.forEach((e) => (e.status = "pending"));
+        state.events.forEach((e) => (e.played = false));
       }
     }
     drawHighway();
@@ -481,8 +483,9 @@
       if ((e.clientY - rect.top) / rect.height < 0.32) return;
       tap();
     });
-    document.getElementById("btnSpeed")?.addEventListener("click", () => {
-      document.getElementById("speedPanel")?.classList.toggle("open");
+    document.getElementById("btnSpeed")?.addEventListener("click", (e) => {
+      const open = document.getElementById("speedPanel").classList.toggle("open");
+      e.currentTarget.setAttribute("aria-expanded", String(open));
     });
     document.getElementById("speedDown")?.addEventListener("click", () => setSpeed(state.speed - 5));
     document.getElementById("speedUp")?.addEventListener("click", () => setSpeed(state.speed + 5));
@@ -491,7 +494,7 @@
       location.href = "../index.html";
     });
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space") {
+      if (e.code === "Space" && !e.target.closest?.("button, input")) {
         e.preventDefault();
         tap();
       }
