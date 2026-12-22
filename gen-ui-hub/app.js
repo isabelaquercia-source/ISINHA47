@@ -251,8 +251,9 @@ function moveCard(note,card,x,y){
  card.style.left=note.x+'px';
  card.style.top=note.y+'px';
  const board=card.closest('.canvas-board'),bounds=canvasBounds(state.notes);
- board.style.width=bounds.width*canvasZoom+'px';
- board.style.height=bounds.height*canvasZoom+'px';
+ // Growing is safe mid-drag; shrinking would clamp scroll and move the drop point.
+ board.style.width=Math.max(board.offsetWidth,bounds.width*canvasZoom)+'px';
+ board.style.height=Math.max(board.offsetHeight,bounds.height*canvasZoom)+'px';
 }
 document.addEventListener('pointerdown',event=>{
  if(event.button!==0||drag)return;
