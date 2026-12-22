@@ -33,7 +33,8 @@
      volta de C6–T3, faixa fina no resto, aponeurose da raiz e orla de tendão nas inserções; luz pintada na cor de
      vértice (medida: o mesmo tom dos romboides na vista ref).
    - setOpacity(a): 1 = opaco; < 1 = translúcido (sem escrever profundidade e sem projetar sombra) para ver o que
-     está embaixo. Marcadores 5, 6, 7 (com normal) sobre a face de fora do lado ESQUERDO (os 1–4 e a legenda ficam à direita). */
+     está embaixo. Marcadores 5, 6, 7 (com normal e âncora alternativa `alt` na outra metade) sobre a face de fora:
+     5 e 7 na metade DIREITA, 6 na ESQUERDA (o lado de cada um foi escolhido por medida; ver MARCA). */
 (() => {
 EV.register('trapezius', ({THREE, EV, quality}) => {
   const T = THREE, {clamp, lerp, smoothstep} = EV;
@@ -891,7 +892,7 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
         d0 = d1; ant = vq;
       }
       if (!e) e = [ant, ant, 0];                                       // a parte inteira é mais estreita que w
-      const v = fonte.length; fonte.push([borda(t), e[0], e[1], e[2]]);
+      const v = fonte.length; fonte.push([borda(t), e[0], e[1], e[2], borda(Math.max(0, t - 1)), borda(Math.min(nT - 1, t + 1))]);
       if (prev >= 0){                                                  // quadrilátero (t − 1, t), voltado para fora
         const A0 = prev * 2, E0 = prev * 2 + 1, A1 = v * 2, E1 = v * 2 + 1;
         if (!inv) tri.push(A0, E1, A1, A0, E0, E1); else tri.push(E0, A1, E1, E0, A0, A1);
@@ -919,12 +920,27 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     gt.boundingSphere = new T.Sphere(V3(7, 40, 2), 32);
     return {gt, pa, fonte};
   });
+  /* largura limitada (rodada 7): a borda de dentro é interpolada na grade de REPOUSO; quando a lâmina estica de lado
+     (escápula rodando, protração) o ponto interpolado se afasta da borda — na ponta lateral da divisa médio/inferior,
+     junto da espinha, chegava a 1,9–3,2 cm (gancho/gota). Agora a parte perpendicular à borda (tangente pelos vértices
+     vizinhos da borda) fica em no máximo BW_MAX cm em qualquer estado: o vetor borda → dentro encolhe inteiro, na mesma
+     direção (no repouso quase nada muda: mediana 0,50, p90 0,56). */
+  const BW_MAX = 0.6;
   const refazTiras = () => {
     for (const {gt, pa, fonte} of tirasDe){
       for (let t = 0; t < fonte.length; t++){
-        const [a, b, c, f] = fonte[t], qa = a * 3, qb = b * 3, qc = c * 3, o = t * 6;
-        pa[o] = pos[qa]; pa[o + 1] = pos[qa + 1]; pa[o + 2] = pos[qa + 2];
-        pa[o + 3] = pos[qb] + (pos[qc] - pos[qb]) * f; pa[o + 4] = pos[qb + 1] + (pos[qc + 1] - pos[qb + 1]) * f; pa[o + 5] = pos[qb + 2] + (pos[qc + 2] - pos[qb + 2]) * f;
+        const [a, b, c, f, a0, a1] = fonte[t], qa = a * 3, qb = b * 3, qc = c * 3, o = t * 6, q0 = a0 * 3, q1 = a1 * 3;
+        const ax = pos[qa], ay = pos[qa + 1], az = pos[qa + 2];
+        let dx = pos[qb] + (pos[qc] - pos[qb]) * f - ax, dy = pos[qb + 1] + (pos[qc + 1] - pos[qb + 1]) * f - ay, dz = pos[qb + 2] + (pos[qc + 2] - pos[qb + 2]) * f - az;
+        let tx = pos[q1] - pos[q0], ty = pos[q1 + 1] - pos[q0 + 1], tz = pos[q1 + 2] - pos[q0 + 2];
+        const tl = Math.hypot(tx, ty, tz);
+        if (tl > 1e-6){
+          tx /= tl; ty /= tl; tz /= tl;
+          const h = dx * tx + dy * ty + dz * tz, w = Math.hypot(dx - h * tx, dy - h * ty, dz - h * tz);
+          if (w > BW_MAX){ const s = BW_MAX / w; dx *= s; dy *= s; dz *= s; }
+        }
+        pa[o] = ax; pa[o + 1] = ay; pa[o + 2] = az;
+        pa[o + 3] = ax + dx; pa[o + 4] = ay + dy; pa[o + 5] = az + dz;
       }
       gt.attributes.position.needsUpdate = true;
     }
@@ -983,27 +999,39 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     });
   }
 
-  /* ---------------------------------------------------------------- marcadores (sobre a face de fora, lado esquerdo) */
+  /* ---------------------------------------------------------------- marcadores (sobre a face de fora) */
   /* Cada número fica num ponto FIXO da lâmina, dado nos parâmetros dela (u ao longo da fibra, da origem à inserção;
-     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade — e na metade ESQUERDA (a malha
-     espelhada em X: mesma tinta, mesmo movimento). Os números 1–4 (elevador, romboides, serrátil) e a legenda do canto
-     ficam todos do lado direito; na metade direita não há lugar para o 6 (rodada 6, out/trapezius-r6/PROGRESSO.md):
-     a 390 e a 360, De trás, as fibras médias com u ≳ 0,36 caem sob a legenda e as mais mediais ficam a menos de
-     1,25 disco do 1, 2 e 3; na vista lateral direita o 6 junto do acrômio caía sobre o 1. Escolhidos pela distância na
-     tela aos números 1–4 e entre si (página real a 390, 360, 844×390, 1280 e 1440, vistas ref e De trás, atalhos e
-     picos da alta: ≥ 1,25 disco, fora da legenda e dos botões; prancha 876 em q1 e q0,6, vistas ref, De trás, lados,
-     de cima e 3/4 do outro lado, 14 estados com rot 0,9–1 e os extremos: ≥ 60,4 px), visíveis em todos os estados nas
-     vistas ref e De trás: 5 no ventre descendente, alto no pescoço; 6 nas fibras médias de baixo, entre T2–T4 e a
-     espinha da escápula, a 3/4 do caminho (mais medial ele fica de costas para a vista ref quando a escápula sobe ou
-     recua); 7 na parte inferior, na altura de T8–T9. */
-  const MARCA = [null, [0.20, 0.12, -1], [0.78, 0.49, -1], [0.28, 0.85, -1]];
+     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade —, numa metade escolhida por
+     número (MARCA[n][2]: +1 direita, −1 esquerda = a malha espelhada em X, mesma tinta e mesmo movimento), e com a
+     âncora alternativa no mesmo ponto da outra metade (alt; o app troca só quando a principal fica de costas).
+     Rodada 7 (conferência 6, C6-01/C6-05; out/trapezius-r7/PROGRESSO.md), escolhidos por medida numa grade de
+     u × v nas duas metades, com a regra de troca do app: página real a 390, 360, 844×390, 1280 e 1440, vistas ref,
+     De trás e De lado, atalhos e picos da alta (visível com fade ≥ 0,9, fora da legenda e dos botões, ≥ 1,25 disco
+     dos 1–4 acesos); prancha 876 em q1 e q0,6, 8 vistas × 16 estados (≥ 60,4 px dos 1–4 acesos; ≥ 70% do disco
+     sobre a própria parte nas vistas ref, De trás e De lado):
+     - 5 na metade DIREITA (a de frente na vista ref; na esquerda ele ficava na silhueta do pescoço, 31–63% sobre o
+       músculo), no ventre descendente, no alto do pescoço: 100% sobre o trapézio superior nas vistas ref e De trás,
+       ≥ 81% De lado; só na 3/4 do outro lado (vista da prancha, sem botão) ele fica na silhueta do pescoço (38%), o
+       espelho do que acontecia na ref. Mais abaixo ou mais para fora ele encosta no 1 (elevador) quando a camada fica
+       translúcida, e mais para fora ainda sai da silhueta De trás.
+     - 6 na metade ESQUERDA: na direita, De trás a 390 e 360, as fibras médias com u ≳ 0,56 caem sob a legenda e as
+       mais mediais ficam de costas na vista De lado (rodada 6: idem com o 1, 2 e 3). Saiu da ponta do ombro e da
+       divisa com o inferior (u 0,78 → 0,64, v 0,49 → 0,445: 1,0 cm, sendo 0,9 cm para cima e 0,4 cm para dentro):
+       na vista ref sobram 3 de 32 fotos abaixo de 70% (extremos e Ombros na orelha em q0,6). Mais para dentro ele
+       some De lado (a âncora espelhada cai atrás da borda das costas) e perde cobertura na vista ref.
+     - 7 na metade DIREITA, junto da linha média, abaixo da ponta da escápula: De lado quem aparece é a âncora
+       espelhada, na parede do sulco das costas; mais acima a escápula a esconde em repouso na tela estreita, mais
+       abaixo o sulco a esconde sempre. Visível na página De lado em todos os atalhos menos Escápulas juntas (a
+       escápula recuada cobre o sulco em 390, 360 e 1280); só De lado o disco passa um pouco da silhueta das costas
+       (cobertura 0,44–0,69 em 14 das 96 fotos). */
+  const MARCA = [null, [0.20, 0.055, 1], [0.64, 0.445, -1], [0.12, 0.82, 1]];
   const celula = (t, A) => { let k = 0; while (k < A.length - 2 && A[k + 1] <= t) k++; return [k, clamp((t - A[k]) / Math.max(1e-9, A[k + 1] - A[k]), 0, 1)]; };
   const CEL = MARCA.map(mk => mk && [celula(mk[0], U.t), celula(mk[1], W.t)]);
   /* ponto e normal da face de fora: com a malha no estado pedido (o app chama update antes de pôr os números), lidos
      dela (bilinear); senão, uma aproximação (fração TC do deslocamento da inserção + movimento rígido perto dela) */
-  const pontoMarca = (n, st, normal) => {
+  const pontoMarca = (n, st, normal, outro) => {
     const [[i, fi], [j, fj]] = CEL[n], ws = [(1 - fi) * (1 - fj), fi * (1 - fj), (1 - fi) * fj, fi * fj], ms4 = [i * nc + j, (i + 1) * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1];
-    const p = V3(), nn = V3(), lado = r => { if (MARCA[n][2] < 0) r.x = -r.x; return r; };   // metade esquerda: espelho em X
+    const p = V3(), nn = V3(), lado = r => { if ((MARCA[n][2] < 0) !== !!outro) r.x = -r.x; return r; };   // metade esquerda: espelho em X (outro = a outra metade)
     if ((st.elev || 0) === ue && (st.retr || 0) === ur && (st.rot || 0) === uo && (st.breath || 0) === ub){
       for (let k = 0; k < 4; k++){ const q = ms4[k] * 3, w = ws[k]; p.x += pos[q] * w; p.y += pos[q + 1] * w; p.z += pos[q + 2] * w; nn.x += nor[q] * w; nn.y += nor[q + 1] * w; nn.z += nor[q + 2] * w; }
       nn.normalize();
@@ -1027,7 +1055,11 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
     return lado(normal ? nn : p.addScaledVector(nn, 0.25 + e * 0.3));
   };
   const LABEL = [null, 'Trapézio superior', 'Trapézio médio', 'Trapézio inferior'];
-  const markers = [1, 2, 3].map(n => ({n: n + 4, label: LABEL[n], pos: st => pontoMarca(n, st, false), normal: st => pontoMarca(n, st, true)}));
+  /* alt (SPEC 12, C6-03): o mesmo ponto na OUTRA metade (x → −x, normal espelhada). O app mostra a âncora principal
+     enquanto ela olha para a câmera e passa para a alternativa só quando a principal fica de costas e a outra de frente
+     (vista De lado: a metade do lado da câmera) */
+  const markers = [1, 2, 3].map(n => ({n: n + 4, label: LABEL[n], pos: st => pontoMarca(n, st, false), normal: st => pontoMarca(n, st, true),
+    alt: {pos: st => pontoMarca(n, st, false, true), normal: st => pontoMarca(n, st, true, true)}}));
 
   let ue = NaN, ur = NaN, uo = NaN, ub = NaN, opac = 1;
   return {group, layer: 'trapezius', tint: mats, markers,

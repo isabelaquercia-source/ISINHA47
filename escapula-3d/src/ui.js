@@ -19,6 +19,8 @@
    Rodada 5: EVAPP.onState(fn) (o app avisa os quadros em que ele mesmo muda o estado desenhado; ao desligar a
      respiração o breath desce numa rampa de 0,7 s) → as leituras e a frase acompanham a rampa até 'parou'. Sem ele
      (app antigo), a parada é na hora, como antes.
+   Rodada 7: respirando, as leituras seguem os mesmos avisos (onState 'respirar'): o número que cruza o limiar do disco
+     muda no quadro em que a lâmina muda; a frase do movimento troca só no pico e no vale. Sem onState: 250 ms.
    ============================================================================ */
 (() => {
 'use strict';
@@ -418,15 +420,24 @@ const foraDoRepouso = st => Math.max(Math.abs(st.elev || 0), Math.abs(st.retr ||
 const ultimo = {};
 const KEY = {};
 for (let n = 1; n <= 7; n++){ const b = $('ev-key-' + n); if (b) KEY[n] = {btn: b, num: b.querySelector('.num'), now: $('ev-key-now-' + n), leg: $('ev-now-' + n)}; }
-function leituras(st){
+/* lado do limiar do disco de cada número na última leitura mostrada: −1 / 1 = encurta / alonga 3% ou mais (o disco
+   pinta, a lâmina pinta), 0 = abaixo. É o que a respiração confere a cada quadro (cruzouLimiar). */
+const limiar = {};
+const ladoDoLimiar = s => (s === null || Math.round(Math.abs(s) * 100) < 3 ? 0 : s < 0 ? -1 : 1);
+function cruzouLimiar(st, cache){
+  for (let n = 1; n <= itensVisiveis(); n++) if (KEY[n] && ladoDoLimiar(strainDe(n, st, cache)) !== (limiar[n] || 0)) return true;
+  return false;
+}
+function leituras(st, cache){
   /* fora do repouso = a escápula escolhida fora do repouso, ou a respiração alta andando (os ombros sobem e descem:
      as leituras ficam à vista o ciclo inteiro, sem piscar no fim da expiração) */
-  st = st || estadoVisto();
-  const cache = {}, movido = foraDoRepouso(APP.state) || respAlta() || altaDescendo(), todas = movido || tintOn;
+  st = st || estadoVisto(); cache = cache || {};
+  const movido = foraDoRepouso(APP.state) || respAlta() || altaDescendo(), todas = movido || tintOn;
   let mudou = false;
   for (let n = 1; n <= itensVisiveis(); n++){
     if (!KEY[n]) continue;
     const s = strainDe(n, st, cache), f = s === null ? null : frase(s);
+    limiar[n] = ladoDoLimiar(s);
     const mostra = !!f && (sel ? sel === n : todas);                                     // na legenda do canto
     const pinta = mostra && tintOn && f.pct >= 3 ? f.cls : '';                           // abaixo de 3% o músculo não é pintado
     const assinatura = (f ? f.txt : '-') + '|' + (mostra ? 1 : 0) + '|' + pinta;
@@ -548,8 +559,8 @@ chave('ev-t-body', true, on => { corpoOn = on; aplicarVisiveis(); });
 
 /* Respirar: baixa (costelas; a de sempre) ou alta (os ombros sobem a cada inspiração). A escolha aparece com a
    respiração ligada; trocar com ela andando não reinicia o ciclo (o app faz a passagem aos poucos). Enquanto a
-   respiração anda, as leituras e a frase são refeitas juntas, do mesmo instante, a cada 250 ms — e a frase deixa de
-   ser anunciada pelo leitor de tela a cada mudança (ela muda o tempo todo). */
+   respiração anda, as leituras seguem os quadros do app e a frase só troca no pico e no vale (ver respQuadro; app
+   antigo, sem onState: as duas a cada 250 ms) — e a frase deixa de ser anunciada pelo leitor de tela a cada mudança. */
 let respTimer = 0, paradaTimer = 0, ultVivo = 0;
 const boxResp = $('ev-breath'), btnModos = Array.from(document.querySelectorAll('[data-modo]'));
 function vivo(){
@@ -563,8 +574,8 @@ function mostrarModo(){
   $('ev-b-txt-baixa').hidden = respModo !== 'baixa';
   $('ev-b-txt-alta').hidden = respModo !== 'alta';
 }
-/* Desligar a respiração: o app desce o breath até 0 numa rampa de 0,7 s e avisa cada quadro (onState). As leituras e a
-   frase seguem a rampa no mesmo passo de 250 ms e, no último quadro ('parou'), ficam com o repouso de verdade — sem
+/* Desligar a respiração: o app desce o breath até 0 numa rampa de 0,7 s e avisa cada quadro (onState). As leituras
+   seguem a rampa (respQuadro) e, no último quadro ('parou'), as leituras e a frase ficam com o repouso de verdade — sem
    isso elas congelariam no primeiro quadro da rampa ("encurta 3%" com o modelo já parado). App sem onState: na hora. */
 const avisaEstado = typeof APP.onState === 'function';
 function fimParada(){
@@ -574,12 +585,28 @@ function fimParada(){
   if (say) say.setAttribute('aria-live', 'polite');
   soltarFrase(); vivo();
 }
+/* Respirando, com o app que avisa os quadros (onState; rodada 7, C6-04): as leituras seguem o QUADRO do app, não um
+   relógio à parte. A cada quadro confere se algum número cruzou o limiar do disco (3% arredondado: o disco muda de cor
+   e a lâmina começa a pintar) e, se cruzou, refaz as leituras ali mesmo, no quadro em que a lâmina muda; fora disso,
+   refaz a cada ~250 ms, como antes. A frase do movimento só troca na virada da respiração — no pico e no vale —, com o
+   estado daquele quadro: no máximo duas trocas por ciclo (a altura reservada para ela continua a mesma). Na rampa de
+   parada as leituras seguem igual e a frase espera o último quadro ('parou'). */
+let respB = -1, respDir = 0;
+function respQuadro(comFrase){
+  const st = estadoVisto(), cache = {}, t = now();
+  if (cruzouLimiar(st, cache) || t - ultVivo >= 240){ ultVivo = t; leituras(st, cache); }
+  if (!comFrase) return;
+  const b = st.breath, dir = b > respB + 1e-6 ? 1 : b < respB - 1e-6 ? -1 : respDir;
+  if (respB >= 0 && respDir && dir !== respDir && !estAnim) dizer(st, atalhoAtual());   // virou: pico (subia) ou vale (descia)
+  respB = b; respDir = dir;
+}
 if (avisaEstado){
   try {
     APP.onState((st, origem) => {
-      if (origem === 'respirar' || respOn || !respParando) return;                      // respirando: o relógio de 250 ms cuida
+      if (origem === 'respirar'){ if (respOn) respQuadro(true); return; }
+      if (respOn || !respParando) return;
       if (origem === 'parou') fimParada();
-      else if (now() - ultVivo >= 240) vivo();
+      else respQuadro(false);
     });
   } catch (e) { /* fica a parada na hora */ }
 }
@@ -592,8 +619,9 @@ const respirar = chave('ev-t-breath', false, on => {
   if (on){
     respParando = false; clearTimeout(paradaTimer); paradaTimer = 0;
     if (say) say.setAttribute('aria-live', 'off');
-    respTimer = setInterval(vivo, 250);                                                // a respiração mexe nas leituras (e na frase); só enquanto ligada
-    reservarFrase();
+    respB = -1; respDir = 0;
+    if (!avisaEstado) respTimer = setInterval(vivo, 250);                              // app antigo: leituras e frase a cada 250 ms, só enquanto ligada
+    reservarFrase(); pedirDizer();                                                      // a frase do começo (respirando alto, "em repouso" não cabe)
   } else {
     respParando = true;                                                                 // a frase guarda a altura até a rampa acabar
     if (avisaEstado) paradaTimer = setTimeout(fimParada, 1500);                         // se o 'parou' não vier, fecha assim mesmo

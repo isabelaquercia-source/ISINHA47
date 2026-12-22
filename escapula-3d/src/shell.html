@@ -197,6 +197,15 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 .tog[aria-pressed="true"]{background:var(--panel);border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
 .tog[aria-pressed="true"]::before{background-color:var(--accent);background-position:100% 50%}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}                 /* a 1ª coluna só com a largura do seu nome mais longo: sobra para "Cor: encurta e alonga" numa linha */
+.tint-sm{display:none}
+/* abaixo de 390 (360, por exemplo) "Cor: encurta e alonga" não cabia numa linha (C5-11): ali a barra toma o lugar do
+   " e " (o leitor de tela continua lendo "encurta e alonga") e as chaves ficam um pouco mais justas */
+@media (max-width:389px){
+  .keys .tog{gap:6px;padding-left:9px;padding-right:9px}
+  .keys .tog::before{width:26px}
+  .tint-lg{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .tint-sm{display:inline}
+}
 .tint-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:15px;color:var(--muted)}
 .tint-key span{display:inline-flex;align-items:center;gap:7px}
 .tint-key i{width:16px;height:9px;border-radius:2px}
@@ -429,7 +438,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
         <button type="button" class="chip tog" id="ev-t-num" aria-pressed="true">Números</button>
         <button type="button" class="chip tog" id="ev-t-body" aria-pressed="true">Corpo</button>
         <button type="button" class="chip tog" id="ev-t-breath" aria-pressed="false">Respirar</button>
-        <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false">Cor: encurta e alonga</button>
+        <button type="button" class="chip tog" id="ev-t-tint" aria-pressed="false"><span>Cor: encurta<span class="tint-lg"> e </span><span class="tint-sm" aria-hidden="true">/</span>alonga</span></button>
         <button type="button" class="chip tog" id="ev-t-trap" aria-pressed="false">Trapézio</button>
         <button type="button" class="chip tog" id="ev-t-under" aria-pressed="false" hidden>Ver embaixo</button>
       </div>

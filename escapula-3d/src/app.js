@@ -20,9 +20,22 @@
      Números · EVAPP.setMarkerSize({frac, minPx[, maxPx]} | null) — disco com tamanho fixo NA TELA
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
              · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
+             · (rodada 7, C6-03) e também `alt: {pos(state), normal(state)}`, opcional: uma âncora alternativa (no
+               trapézio, o mesmo ponto espelhado na outra metade). A tela mostra a principal enquanto ela olha para a
+               câmera e passa para a alternativa só quando a principal está de costas (já apagada) e a outra de
+               frente, com histerese (no máximo uma troca por número numa transição); shot() escolhe do mesmo jeito
+               pela câmera da foto. Na tela a troca espera um quadro desenhado com o disco que sai apagado: quem lê
+               sprite.position logo depois de setState/setCamera, sem desenhar, ainda vê a âncora anterior (m.pend
+               marca a troca pendente). Marcador sem `alt`: tudo como antes. Detalhes junto de escolheAncora.
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
                (rodada 5) k = 0 enquanto Math.round(|strain|·100) < 3 — o MESMO limiar do disco cinza da legenda
-               (|strain| < 2,5%) —, depois rampa suave (smoothstep) de 2,5% a 3,5%; antes era 1,5% → 3%
+               (|strain| < 2,5%) —, depois rampa suave (smoothstep) curta: metade a 2,55%, toda (0,97) a 2,6% (rodada 7;
+               na rodada 5 era 2,5% → 2,7%; antes disso 1,5% → 3%)
+             · (rodada 7) fade no TEMPO: no desenho ao vivo da respiração (e da rampa de parada) a quantidade que a
+               lâmina mostra segue o alvo da rampa por uma exponencial de 60 ms (~95% em ~180 ms) — sem o estalo de 1–3
+               quadros ao cruzar 2,5%; o limiar e a regra são os mesmos. Chamado de fora do desenho (testes, legendas),
+               shot(), setState() sem respiração: o alvo direto, como antes. As peças que pintam por lâmina chamam
+               tintFor no onBeforeRender das malhas: o app embrulha essas funções para saber de quem é cada chamada.
              · EVAPP.tintOn (bool, só leitura) — a chave Cor como está agora (o último setTint; false de início)
              · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
@@ -425,31 +438,97 @@ Object.defineProperty(APP, 'stateEff', {get: () => { effState(); return stEff; }
    (daria vinho).
    A QUANTIDADE segue a legenda da página (rodada 5): o disco do número só ganha cor quando a leitura arredondada chega
    a 3% (Math.round(|s|·100) ≥ 3, isto é, |s| ≥ 2,5%) — e o músculo também não recebe NADA de tinta abaixo disso
-   (a respiração sozinha não tinge). A partir de 2,5% ela entra numa rampa suave (smoothstep) e fica toda a 3,5%;
-   o cinza frio do alongamento vem logo atrás (de 2,7% a ~3,64%). Acima de 3,5% (encurtando) / ~3,64% (alongando)
-   a cor é a mesma de antes. */
+   (a respiração sozinha não tinge). A partir de 2,5% ela entra numa rampa suave (smoothstep) curta: metade a 2,55%
+   e toda (0,97) a 2,6% (rodada 7, C6-06: antes ia até 2,7%, e um músculo parado em 2,65–2,69%
+   pulsava de leve a cada respiração com o disco parado em "3%"). O cinza frio do alongamento vem logo atrás: sai
+   de 2,52% a ~2,61%. Acima de 2,6% (encurtando) / ~2,61% (alongando) a cor é a mesma de antes.
+   FADE NO TEMPO (rodada 7, C6-04): como a rampa é curta, na respiração o músculo cruza 2,5% → 2,6% em 1 a 3 quadros
+   (um estalo). Então, no desenho ao vivo enquanto o próprio app anda o estado (respiração, rampa de parada e os poucos
+   quadros de assentar logo depois), a quantidade que a lâmina MOSTRA segue o alvo da rampa com uma exponencial no
+   tempo (TINT_FADE = 60 ms: ~95% do caminho em ~180 ms), e no alongamento o cinza frio acompanha a quantidade
+   mostrada (laranja → cinza → azul também no tempo, nunca laranja com azul). O limiar e a regra não mudam: a lâmina
+   chega ao que o disco diz. Fora disso — shot(), setState() sem respiração, atalhos já parados, testes e
+   EVAPP.tintFor chamado de fora do desenho — o valor é o alvo direto (ver tintVivo). */
 let tintOn = false;
 const _lin = h => { const c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
 const TINT_R0 = _lin(TINT_HEX.shortSoft), TINT_R1 = _lin(TINT_HEX.short), TINT_B0 = _lin(TINT_HEX.longSoft), TINT_B1 = _lin(TINT_HEX.long);
 const TINT_N = _lin('#86a3a6');                                                            // cinza frio da passagem laranja → azul
 const TINT_MAX = 0.97, TINT_S1 = 0.03, TINT_S2 = 0.20;                                    // tom: claro (3%) → profundo (20%)
-const TINT_Q0 = 0.025, TINT_Q1 = 0.027;                    // quantidade: 0 até o limiar da legenda (2,5% = "3%" arredondado), quase toda já a 2,6%: o que a legenda chama de "3%" aparece pintado
-const TINT_N0 = TINT_Q0 + 0.2 * (TINT_Q1 - TINT_Q0), TINT_N1 = TINT_Q1 + 0.14 * (TINT_Q1 - TINT_Q0);   // cinza frio: logo atrás da quantidade
+const TINT_Q0 = 0.025, TINT_Q1 = 0.026;                    // quantidade: 0 até o limiar da legenda (2,5% = "3%" arredondado), toda a 2,6%: o que a legenda chama de "3%" aparece pintado, sem pulsar entre 2,6% e 3,5%
+const TINT_N0 = TINT_Q0 + 0.2 * (TINT_Q1 - TINT_Q0), TINT_N1 = TINT_Q1 + 0.14 * (TINT_Q1 - TINT_Q0);   // cinza frio: logo atrás da quantidade (2,52% → 2,614%)
 const _tint = [0, 0, 0, 0], _c0 = new T.Color();
-/* strain s (−1..1) → [r, g, b lineares, quantidade 0..1]. Devolve sempre o MESMO array (sem alocar). */
-function tintFor(s){
+/* strain s (−1..1) → [r, g, b lineares, quantidade 0..1]. Devolve sempre o MESMO array (sem alocar).
+   `cinza` (opcional, só para o fade no tempo): o quanto de cinza frio usar no alongamento, no lugar do que o strain dá. */
+function tintFor(s, cinza){
   const a = Math.abs(s), deep = EV.smoothstep(TINT_S1, TINT_S2, a), lo = s < 0 ? TINT_R0 : TINT_B0, hi = s < 0 ? TINT_R1 : TINT_B1;
-  const n = s < 0 ? 0 : 1 - EV.smoothstep(TINT_N0, TINT_N1, a);                           // quanto de cinza frio (só no alongamento)
+  const n = s < 0 ? 0 : cinza !== undefined ? cinza : 1 - EV.smoothstep(TINT_N0, TINT_N1, a);   // quanto de cinza frio (só no alongamento)
   for (let i = 0; i < 3; i++){ const c = lo[i] + (hi[i] - lo[i]) * deep; _tint[i] = c + (TINT_N[i] - c) * n; }
   _tint[3] = Math.round(a * 100) < 3 ? 0 : TINT_MAX * EV.smoothstep(TINT_Q0, TINT_Q1, a);   // a MESMA conta do disco da legenda
   return _tint;
 }
+/* ---- fade no tempo da quantidade (ver o comentário acima). Cada músculo tem a sua memória {k mostrado, quadro}:
+   as peças de material único pela peça (applyTint, chave = nome); as que pintam por lâmina (romboides, trapézio)
+   chamam EVAPP.tintFor no onBeforeRender das suas malhas, e o app embrulha esses onBeforeRender (fadeEmbrulha) para
+   saber de quem é a chamada: chave = peça + ordem da chamada dentro daquele onBeforeRender (uma por lâmina/parte,
+   sempre na mesma ordem). Memória que não foi usada no quadro de desenho anterior recomeça no alvo (nada de fade a
+   partir de um valor velho: ligar a Cor, ligar a camada ou começar a respirar não animam). */
+const TINT_FADE = 60;                                      // ms: constante de tempo da exponencial (~95% em 180 ms)
+const fadeMem = new Map(), fadeEmb = new WeakSet();
+let fadeVivo = false, fadeSeq = 0, fadeT = 0, fadeDt = 16, fadeFalta = false, fadeAndando = false, fadeCtx = null, fadeIdx = 0;
+/* cinza frio da rampa parada para uma quantidade k: k corresponde à posição x = smoothstep⁻¹(k / 0,97) na rampa da
+   quantidade (de 2,5% a 2,6%), e o cinza dessa mesma posição é o que a tintFor daria ali (a mesma passagem
+   laranja → cinza → azul, agora percorrida no tempo) */
+function cinzaDe(k){
+  const q = EV.clamp(k / TINT_MAX, 0, 1), x = 0.5 - Math.sin(Math.asin(1 - 2 * q) / 3);
+  return 1 - EV.smoothstep(TINT_N0, TINT_N1, TINT_Q0 + (TINT_Q1 - TINT_Q0) * x);
+}
+/* a tinta que a lâmina MOSTRA neste quadro: fora do desenho ao vivo (ou sem chave) é o alvo direto da tintFor */
+function tintVivo(s, chave){
+  const c = tintFor(s);
+  if (!fadeVivo || chave === null) return c;
+  const alvo = c[3]; let m = fadeMem.get(chave);
+  if (!m) fadeMem.set(chave, m = {k: alvo, seq: fadeSeq});
+  else if (m.seq !== fadeSeq){                                        // a 1ª chamada do quadro anda o fade; as outras repetem
+    m.k = m.seq === fadeSeq - 1 ? alvo + (m.k - alvo) * Math.exp(-fadeDt / TINT_FADE) : alvo;
+    if (Math.abs(m.k - alvo) < 0.004) m.k = alvo;
+    m.seq = fadeSeq;
+  }
+  if (m.k === alvo) return c;
+  fadeFalta = true;
+  /* alongamento: o cinza segue a quantidade mostrada (o do strain + o quanto a quantidade mostrada ainda está longe do
+     alvo, na conta da rampa parada): igual ao do strain quando o fade chega, todo cinza perto de k = 0 */
+  if (s > 0) tintFor(s, EV.clamp(1 - EV.smoothstep(TINT_N0, TINT_N1, s) + cinzaDe(m.k) - cinzaDe(alvo), 0, 1));
+  c[3] = m.k; return c;
+}
+/* embrulha o onBeforeRender das malhas das peças que pintam (uma vez por função; refeito se a peça trocar a função) */
+function fadeEmbrulha(){
+  for (const n of order){
+    const p = APP.parts[n]; if (!p || !p.tint || !p.group) continue;
+    p.group.traverse(o => {
+      const f = o.onBeforeRender;
+      if (typeof f !== 'function' || f === T.Object3D.prototype.onBeforeRender || fadeEmb.has(f)) return;
+      const g = function(){ const c0 = fadeCtx, i0 = fadeIdx; fadeCtx = n; fadeIdx = 0; try { return f.apply(this, arguments); } finally { fadeCtx = c0; fadeIdx = i0; } };
+      fadeEmb.add(g); o.onBeforeRender = g;
+    });
+  }
+}
+/* começo de um quadro do laço: `anda` = o app mexe no estado neste quadro (respiração ou rampa de parada). Depois de
+   parar, o fade ainda assenta por alguns quadros (fadeAndando) — só então o laço sob demanda para. */
+function fadeQuadro(t, anda){
+  fadeVivo = anda || fadeAndando;
+  if (!fadeVivo){ fadeSeq++; return; }                                // quadro sem fade: a memória de antes fica velha (recomeça no alvo)
+  fadeDt = EV.clamp(t - fadeT, 0, 100); fadeT = t; fadeSeq++; fadeFalta = false;
+  fadeEmbrulha();
+  if (!anda && tintOn){ applyTint(); dirty = true; }                   // só assentando: reescreve a tinta e desenha
+}
+function fadeFim(){ if (fadeVivo) fadeAndando = fadeFalta && tintOn; fadeVivo = false; }
 function applyTint(){
   const st = effState();                                              // o estado desenhado (respiração alta: com os ombros)
+  if (!fadeVivo && !breathing && !parando) fadeAndando = false;       // mudança de fora sem respiração (setState, shot, Cor): alvo direto
   for (const n of order){
     const p = APP.parts[n]; if (!p || !p.tint) continue;
     let s = 0; if (tintOn && p.strain){ try { s = p.strain(st) || 0; } catch (e) { s = 0; } }
-    const c = tintFor(isFinite(s) ? s : 0), k = c[3];
+    const c = tintOn ? tintVivo(isFinite(s) ? s : 0, n) : tintFor(0), k = c[3];
     for (const m of p.tint){
       if (!m) continue;
       const u = m.userData && m.userData.evTint;
@@ -470,7 +549,9 @@ APP.setTint = on => {
   applyTint(); invalidate();
 };
 Object.defineProperty(APP, 'tintOn', {get: () => tintOn, enumerable: true});
-APP.tintFor = s => tintFor(Number(s) || 0).slice();                  // extra: a rampa, para testes e legendas
+/* extra: a rampa, para testes e legendas (de fora do desenho: o alvo direto). Chamada pelas peças no onBeforeRender
+   de uma malha durante o desenho ao vivo da respiração, devolve a tinta com o fade no tempo (ver tintVivo). */
+APP.tintFor = s => tintVivo(Number(s) || 0, fadeCtx === null ? null : fadeCtx + '#' + (fadeIdx++)).slice();
 
 /* ------------------------------------------------------- marcadores numerados
    Como na prancha: disco cinza-azulado escuro um pouco translúcido (o músculo aparece através dele), de borda
@@ -598,11 +679,61 @@ function placeMarkers(){
         if (m.n.lengthSq() < 1e-12) m.n.set(0, 0, 1);
         m.n.normalize();
         m.pt.value.copy(p).addScaledVector(m.n, -MK_IN);            // o ponto sob a âncora, dentro do músculo
+        if (m.def.alt) ancoraAlt(m, st);                              // com alternativa: guarda as duas (faceMarkers escolhe)
       }
     } catch (e) { m.on = false; }
     m.sprite.visible = m.on;
   }
   faceMarkers();
+}
+/* ÂNCORA ALTERNATIVA (SPEC 12, C6-03) — `alt: {pos(state), normal(state)}` na definição do marcador: o mesmo número
+   noutro ponto (no trapézio, o ponto espelhado na outra metade). A posição depende do estado (aqui, junto com a
+   principal); a ESCOLHA depende da câmera (escolheAncora, chamada por faceMarkers): fica a principal enquanto ela olha
+   para a câmera; passa para a alternativa só quando a principal está de costas além da rampa do apagar (face <
+   MK_TROCA, já apagada) e a alternativa não (face > MK_ALTMIN); volta só com a principal de novo perto do perfil (face
+   > MK_VOLTA). Entre MK_TROCA e MK_VOLTA nada muda (histerese: girando ou na transição animada entre vistas, no
+   máximo uma troca por número). A alternativa acende numa rampa curta depois da troca e se apaga antes da volta: o
+   disco que sai já está apagado quando o número muda de lugar (e a troca espera um quadro desenhado com ele apagado,
+   mesmo quando a câmera anda rápido). Sem `alt`, nada disso roda (o número é o de sempre). */
+const MK_TROCA = -0.17, MK_VOLTA = -0.145, MK_ALTMIN = -0.13, MK_RAMPA = 0.05;
+function ancoraAlt(m, st){
+  const A = m.anc || (m.anc = [0, 1].map(() => ({p: new T.Vector3(), n: new T.Vector3(), pt: new T.Vector3()})));
+  A[0].p.copy(m.sprite.position); A[0].n.copy(m.n); A[0].pt.copy(m.pt.value);
+  const d = m.def.alt, q = typeof d.pos === 'function' ? d.pos(st) : null;
+  if (!q){ A[1].p.copy(A[0].p); A[1].n.copy(A[0].n); A[1].pt.copy(A[0].pt); return; }   // sem alternativa neste estado
+  A[1].p.copy(q);
+  const nn = typeof d.normal === 'function' ? d.normal(st) : null;
+  if (nn && nn.isVector3 && nn.lengthSq() > 1e-8) A[1].n.copy(nn);
+  else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, q.y)); A[1].n.set(q.x / (a * a), 0, (q.z - MK_ZC) / 100); }
+  if (A[1].n.lengthSq() < 1e-12) A[1].n.set(0, 0, 1);
+  A[1].n.normalize();
+  A[1].pt.copy(q).addScaledVector(A[1].n, -MK_IN);
+}
+const faceDe = a => { _mv.copy(a.p).sub(camera.position); return -_mv.dot(a.n) / (_mv.length() || 1); };
+/* põe no sprite a âncora desta câmera e devolve o fator da rampa (1 = principal). Dentro de shot() decide como uma
+   câmera nova (sem memória), sem mexer na escolha guardada da tela: a foto escolhe pela câmera DELA. Na tela, a troca
+   fica pendente até o disco que sai ter sido DESENHADO apagado uma vez (lastDrawT mudou): numa transição rápida a face
+   pode pular a rampa inteira num quadro só, e sem isso o número sumiria aceso de um lugar. Um quadro a mais é pedido
+   (mkPendRaf) para a troca não ficar presa quando a câmera para logo ali. */
+let mkPendRaf = 0;
+function escolheAncora(m){
+  const A = m.anc, fp = faceDe(A[0]), fa = faceDe(A[1]);
+  let alt = camQuiet ? false : !!m.usaAlt, quer = alt;
+  if (!alt && fp < MK_TROCA && fa > MK_ALTMIN) quer = true;
+  else if (alt && fp > MK_VOLTA) quer = false;
+  let sai = false;                                                    // troca pendente: o disco que sai fica apagado
+  if (camQuiet) alt = quer;
+  else if (quer === alt) m.pend = undefined;
+  else if (m.pend && m.pend.quer === quer && m.pend.t !== lastDrawT){ alt = quer; m.pend = undefined; }
+  else {
+    if (!m.pend || m.pend.quer !== quer) m.pend = {quer, t: lastDrawT};
+    sai = true;
+    if (!mkPendRaf) mkPendRaf = requestAnimationFrame(() => { mkPendRaf = 0; faceMarkers(); invalidate(); });
+  }
+  if (!camQuiet) m.usaAlt = alt;
+  const a = A[alt ? 1 : 0];
+  m.sprite.position.copy(a.p); m.n.copy(a.n); m.pt.value.copy(a.pt);
+  return sai ? 0 : alt ? EV.smoothstep(MK_TROCA, MK_TROCA - MK_RAMPA, fp) : 1;
 }
 /* o que depende da câmera: tamanho na tela (se pedido) e o apagar de quem está de costas */
 function faceMarkers(){
@@ -612,11 +743,12 @@ function faceMarkers(){
   const cmPorPx = 2 * Math.tan(cam.fov * DEG / 2) / viewH;            // a 1 cm de profundidade
   for (const m of markerList){
     const sp = m.sprite;
+    const k = m.anc && m.on ? escolheAncora(m) : 1;                   // com alternativa: a âncora desta câmera (e a rampa dela)
     _mv.copy(sp.position).sub(camera.position);
     if (px > 0){ const s = px / MK_DISC * cmPorPx * Math.max(1, _mv.dot(_mf)); sp.scale.set(s, s, 1); }
     const face = -_mv.dot(m.n) / (_mv.length() || 1);
-    m.fade.value = EV.smoothstep(-0.14, -0.04, face);                 // de perfil (na silhueta) ainda vale; de costas, não
-    if (sp.material.userData.evPlain) sp.visible = m.on && face > -0.09;      // sem o shader próprio: liga/desliga
+    m.fade.value = EV.smoothstep(-0.14, -0.04, face) * k;             // de perfil (na silhueta) ainda vale; de costas, não
+    if (sp.material.userData.evPlain) sp.visible = m.on && face > -0.09 && k > 0.5;   // sem o shader próprio: liga/desliga
   }
 }
 /* passada de profundidade para os marcadores (só quando há algum à mostra) */
@@ -777,7 +909,7 @@ let wantFull = false;
 function draw(t){
   /* em movimento: dedo ou botão arrastando, transição de câmera, respiração, ou um quadro logo depois do outro
      (transições de estado que a interface anima chamando setState a cada quadro) */
-  const emRajada = !wantFull && prMove < prFull && (camAnim !== null || breathing || parando || lastAskT - lastDrawT < 250);
+  const emRajada = !wantFull && prMove < prFull && (camAnim !== null || breathing || parando || fadeAndando || lastAskT - lastDrawT < 250);
   wantFull = false;
   setDensity(emRajada ? prMove : prFull);
   if (emRajada && !settleId) settleId = setTimeout(settle, 170);
@@ -788,7 +920,7 @@ function settle(){
   settleId = 0;
   if (pixelRatio >= prFull) return;
   const t = now();
-  if (dirty || t - lastAskT < 150 || t - lastDrawT < 150 || camAnim !== null || breathing || parando){ settleId = setTimeout(settle, 170); return; }   // ainda em movimento
+  if (dirty || t - lastAskT < 150 || t - lastDrawT < 150 || camAnim !== null || breathing || parando || fadeAndando){ settleId = setTimeout(settle, 170); return; }   // ainda em movimento
   wantFull = true; invalidate();                                     // parou: um quadro na densidade cheia
 }
 /* laço sob demanda: roda um quadro quando alguém chama invalidate() e continua só enquanto há animação */
@@ -797,6 +929,7 @@ function frame(){
   try {
     const t = now();
     if (camAnim) stepCamAnim(t);
+    fadeQuadro(t, (breathing || parando) && built);                    // a tinta deste quadro: com fade no tempo?
     if ((breathing || parando) && built){
       stepRamp(t);
       if (breathing) APP.state.breath = breathCurve(t - breathT0); else stepPara(t);
@@ -804,8 +937,8 @@ function frame(){
       avisaEstado(breathing ? 'respirar' : parando ? 'parando' : 'parou');
     }
     if (dirty){ dirty = false; draw(t); }
-  } finally { inFrame = false; }
-  if (dirty || camAnim || ((breathing || parando) && built)) rafId = requestAnimationFrame(frame);
+  } finally { inFrame = false; fadeFim(); }
+  if (dirty || camAnim || ((breathing || parando) && built) || fadeAndando) rafId = requestAnimationFrame(frame);
 }
 
 /* ---------------------------------------------------------------------- shot
