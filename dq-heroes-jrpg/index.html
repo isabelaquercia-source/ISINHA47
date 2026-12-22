@@ -139,10 +139,10 @@
     #hud {
       position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       z-index: 10; pointer-events: none;
-      opacity: 0; transition: opacity 0.35s;
+      opacity: 0; visibility: hidden; transition: opacity 0.35s;
       font-variant-numeric: tabular-nums;
     }
-    #hud.visible { opacity: 1; }
+    #hud.visible { opacity: 1; visibility: visible; }
     .hud-panel {
       position: absolute; background: var(--panel);
       border: 1px solid var(--panel-edge); border-radius: 14px;
@@ -175,9 +175,10 @@
     #minimap { width: 100%; height: 100%; border-radius: 10px; background: #142033; display: block; }
     #qualityBtn {
       top: 172px; right: 16px; padding: 6px 11px; min-height: 36px;
-      pointer-events: auto; cursor: pointer; font: 700 0.72rem/1 var(--font-ui);
+      pointer-events: none; cursor: pointer; font: 700 0.72rem/1 var(--font-ui);
       color: #d9e7ff; border-radius: 10px;
     }
+    #hud.visible #qualityBtn { pointer-events: auto; }
     #qualityBtn:hover { border-color: var(--game-interactive); color: #fff; }
     #qualityBtn:focus-visible { outline: 2px solid var(--game-interactive); outline-offset: 2px; }
     #arenaBadge {
