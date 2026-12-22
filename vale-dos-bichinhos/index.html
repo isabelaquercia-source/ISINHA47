@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d32">
+  <meta name="description" content="Cuide dos seus bichinhos mágicos, voe de dragão e invente brincadeiras feitas à mão.">
+  <title>Vale dos Bichinhos Mágicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span aria-hidden="true">✦</span><div><small>CLUBE DOS CUIDADORES</small><h1>Vale dos Bichinhos</h1></div></div>
+    <button id="open-book" class="book-button">📖 Livro de DIY</button>
+  </header>
+  <main class="valley">
+    <div id="world" role="img" aria-label="Vale 3D com o bichinho escolhido"></div>
+    <div id="graphics-note" hidden>O mundo 3D precisa de WebGL. Seus cuidados e o livro continuam disponíveis.</div>
+    <aside id="care-panel" class="panel">
+      <p class="eyebrow">01 / CLAREIRA DOS AMIGOS</p>
+      <h2>Cuide de um amigo</h2>
+      <div id="pets" class="pet-picker" role="group" aria-label="Escolher bichinho"></div>
+      <div class="identity"><div><strong id="pet-name"></strong><small id="pet-kind"></small></div><span id="growth"></span></div>
+      <div class="meters">
+        <label for="belly"><span>🍓 Barriguinha</span><output id="belly-value"></output></label>
+        <progress id="belly" max="100"></progress>
+        <label for="joy"><span>✨ Alegria</span><output id="joy-value"></output></label>
+        <progress id="joy" max="100"></progress>
+        <label for="energy"><span>🌙 Energia</span><output id="energy-value"></output></label>
+        <progress id="energy" max="100"></progress>
+      </div>
+      <div class="care-actions">
+        <button data-care="feed">🍓 Dar frutinha</button>
+        <button data-care="play">✨ Bola de luz</button>
+        <button data-care="rest">🌙 Descansar</button>
+      </div>
+      <div id="dragon-tools">
+        <p id="growth-hint"></p>
+        <div class="dragon-actions"><button id="grow">Testar crescimento</button><button id="mount">Montar</button></div>
+      </div>
+    </aside>
+    <div id="flight-panel" class="panel" hidden>
+      <p class="eyebrow">02 / ROTA DAS NUVENS</p>
+      <h2>Nas asas de Lilás</h2>
+      <p id="altitude">Altitude 0 m</p>
+      <p><kbd>WASD</kbd> ou <kbd>↑↓←→</kbd> para voar<br><kbd>Espaço</kbd> sobe · <kbd>Shift</kbd> desce</p>
+      <button id="land">Desmontar</button>
+    </div>
+    <div id="flight-buttons" class="flight-buttons" aria-label="Controles de voo" hidden>
+      <div><button data-flight="left" aria-label="Virar à esquerda">←</button><button data-flight="forward" aria-label="Avançar">↑</button><button data-flight="back" aria-label="Recuar">↓</button><button data-flight="right" aria-label="Virar à direita">→</button></div>
+      <div><button data-flight="up" aria-label="Subir">＋</button><button data-flight="down" aria-label="Descer">−</button></div>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <p class="valley-label" aria-hidden="true">✦ &nbsp; VALE DA LUA-DE-MEL &nbsp; ✦</p>
+  </main>
+  <dialog id="book" aria-labelledby="book-title">
+    <header><div><p class="eyebrow">CADERNO DE INVENÇÕES</p><h2 id="book-title">Oficina do Vale</h2></div><button id="close-book" aria-label="Fechar livro">✕</button></header>
+    <div id="page" class="page"></div>
+    <footer><button id="prev-page">← Anterior</button><span id="page-number" aria-live="polite"></span><button id="next-page">Próxima →</button></footer>
+  </dialog>
+  <script type="module" src="./game.mjs"></script>
+</body>
+</html>

@@ -1,5 +1,22 @@
 # ISINHA47
 
+## Vale dos Bichinhos
+
+Cuide de três bichinhos mágicos, cresça a dragãozinha Lilás e explore o vale
+voando nas costas dela. O **Livro de DIY** reúne cinco invenções ilustradas para
+fazer fora da tela. O progresso fica no navegador. Sem instalação; o mundo 3D
+usa o Three.js local do repositório e requer WebGL.
+
+```bash
+python -m http.server 8774 --bind 127.0.0.1
+node --test vale-dos-bichinhos/core.test.mjs
+```
+
+Abra http://127.0.0.1:8774/vale-dos-bichinhos/. Para testar o voo direto, avance
+Lilás até a fase adulta com **Testar crescimento** e clique em **Montar**. Use
+**WASD** ou as **setas** para avançar, recuar e virar; **Espaço** para subir
+e **Shift** para descer. No toque, segure os botões na tela. Pouse antes de desmontar.
+
 ## Central ISINHA — Hub
 
 Casa web do repositório: painel do dia, widgets (anotar, marcar, lembretes,
