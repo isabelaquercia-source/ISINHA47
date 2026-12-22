@@ -84,6 +84,21 @@ try{
   await click('#close-modal');await click('[data-clear-compare]');
   console.log('PASS: environment filtering and side-by-side comparison');
   await go(5);assert.equal(await evaluate('document.querySelectorAll(".style-card").length'),8);
+  await evaluate('Promise.all([...document.querySelectorAll(".style-card img")].map(img=>{img.loading="eager";return img.decode()}))');
+  assert.equal(await evaluate('[...document.querySelectorAll(".style-card img")].filter(img=>img.naturalWidth>100&&img.alt.length>10).length'),8);
+  for(let i=0;i<8;i++){
+    await click(`[data-style="${i}"]`);await waitFor('document.querySelector(".reference-scene img")?.naturalWidth>100');
+    assert.ok(await evaluate('document.querySelector(".reference-scene a").href.startsWith("https://store.steampowered.com/app/")'));
+    await click('#close-modal');
+  }
+  await click('[data-tab="genres"]');assert.equal(await evaluate('document.querySelectorAll(".genre-card").length'),10);
+  await input('#genre-search','  CORRIDA  ');assert.equal(await evaluate('document.querySelectorAll(".genre-card:not([hidden])").length'),1);
+  await click('.genre-card:not([hidden]) [data-style]');await waitFor('document.querySelector(".reference-scene img")?.naturalWidth>100');await click('#close-modal');
+  await input('#genre-search','nadaencontrado');assert.equal(await evaluate('document.querySelector("#genre-empty").hidden'),false);
+  await input('#genre-search','');assert.equal(await evaluate('document.querySelectorAll(".genre-card:not([hidden])").length'),10);
+  await evaluate('document.querySelector("#tab-genres").focus()');await call('Input.dispatchKeyEvent',{type:'keyDown',key:'End'});assert.equal(await evaluate('document.activeElement.id'),'tab-performance');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});assert.equal(await evaluate('document.activeElement.id'),'tab-styles');
+  console.log('PASS: eight local real-game images, full-size scenes with sources, ten searchable genres, linked styles and five-tab keyboard navigation');
   await input('[data-filter="styles"]','tunic');assert.equal(await evaluate('document.querySelectorAll("main tbody tr").length'),1,await evaluate('document.querySelector("tbody").outerHTML'));
   await input('[data-filter="styles"]','');
   for(const n of [0,1,2,3])await click(`[data-index="${n}"]`);

@@ -2,9 +2,38 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {filterRows,normalize,toggleSelection,escapeHTML,safeRead} from './core.mjs';
+import {visualReferences,gameGenres} from './reference-data.mjs';
 
 const data=JSON.parse(await readFile(new URL('./data.json',import.meta.url),'utf8'));
 const original=await readFile(new URL('./guia-original.txt',import.meta.url),'utf8');
+
+test('cada estilo tem captura real local, jogo correspondente, gênero e fontes rastreáveis',async()=>{
+  assert.equal(visualReferences.length,data.tables.styles.length);
+  assert.equal(new Set(visualReferences.map(r=>r.appId)).size,8);
+  for(const [i,ref] of visualReferences.entries()){
+    assert.ok(normalize(data.tables.styles[i]['Referências clássicas']).includes(normalize(ref.game)),ref.game);
+    assert.ok(ref.genre&&ref.developer&&ref.alt&&ref.description,ref.game);
+    assert.equal(ref.source,`https://store.steampowered.com/app/${ref.appId}/`);
+    assert.equal(new URL(ref.original).protocol,'https:');
+    for(const asset of [ref.image,ref.scene]){
+      assert.match(asset,/^assets\/references\/[0-9]+-(character|scene)\.webp$/);
+      const bytes=await readFile(new URL(asset,import.meta.url));
+      assert.equal(bytes.toString('ascii',0,4),'RIFF',asset);
+      assert.equal(bytes.toString('ascii',8,12),'WEBP',asset);
+      assert.ok(bytes.length>5000,asset);
+    }
+  }
+});
+
+test('gêneros explicam a mecânica e conectam protótipos aos oito estilos existentes',()=>{
+  assert.equal(gameGenres.length,10);
+  assert.equal(new Set(gameGenres.map(g=>g.name)).size,gameGenres.length);
+  for(const genre of gameGenres){
+    assert.ok(genre.name&&genre.loop&&genre.prototype&&genre.examples);
+    assert.ok(genre.styles.length>0);
+    for(const style of genre.styles)assert.ok(Number.isInteger(style)&&style>=0&&style<visualReferences.length);
+  }
+});
 
 test('preserva os nove capítulos e o conteúdo original em ordem',()=>{
   assert.equal(data.sections.length,9);

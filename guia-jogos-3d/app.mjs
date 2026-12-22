@@ -1,4 +1,5 @@
 import {normalize,escapeHTML as e,filterRows,toggleSelection,safeRead} from './core.mjs';
+import {visualReferences,gameGenres} from './reference-data.mjs';
 
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
@@ -25,12 +26,13 @@ const paths = {
 const icon = (name, cls='') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name] || paths.cube}"/></svg>`;
 const navNames = ['O ecossistema','Por dentro do AI Studio','Modelos e ferramentas','Direção visual','Arquitetura e estilos','Pipeline de assets','Biblioteca de prompts','Limites e anti-padrões','Meta-stack recomendado'];
 const navIcons = ['grid','code','spark','eye','cube','pipeline','copy','alert','layers'];
+const architectureTabs=[['styles','8 estilos 2.5D'],['genres','Gêneros de jogos'],['engines','Engines'],['pillars','7 pilares visuais'],['performance','Performance & UI']];
 const subtitles = [
   'Entenda o papel de cada ambiente. Escolha onde sua próxima ideia vai ganhar vida.',
   'Da primeira ideia ao preview: conheça os caminhos de entrada e as ferramentas de iteração.',
   'Código, imagens e interface têm papéis diferentes. Combine as ferramentas certas.',
   'Uma boa direção de arte começa antes da primeira linha de código.',
-  'Compare linguagens visuais, escolha sua engine e planeje um jogo leve para a web.',
+  'Explore gêneros, veja personagens de jogos reais e combine estilo visual, engine e performance.',
   'Do primeiro conceito ao arquivo .glb: cada etapa entrega a base da próxima.',
   'Seis templates para sair da página em branco. Copie, adapte e comece a criar.',
   'Saiba onde a automação ajuda — e onde a engenharia e a revisão ainda fazem diferença.',
@@ -154,7 +156,7 @@ function compareTray() {
   const tray=$('#compare-tray');tray.hidden=!selected.length;document.body.classList.toggle('comparison-active',Boolean(selected.length));
   tray.innerHTML=`${icon('compare')}<div><strong>${selected.length} ${selected.length===1?'item selecionado':'itens selecionados'} · ${tableNames[selectedTable]||''}</strong><small>${selected.length<2?'Escolha mais um para comparar.':'Compare os detalhes lado a lado.'}</small></div><button class="button primary" data-open-compare ${selected.length<2?'disabled':''}>Comparar ${icon('arrow')}</button><button class="icon-button" data-clear-compare aria-label="Limpar comparação">${icon('close')}</button>`;
 }
-function home() {return `<section class="hero"><div class="hero-copy"><p class="eyebrow">DO PRIMEIRO PROMPT AO PLAY</p><h2>Da sua ideia ao<br>próximo <em>mundo.</em></h2><p>Conecte o ecossistema Google AI, encontre seu estilo visual e transforme um conceito em um jogo web 2.5D ou 3D.</p><div class="hero-actions"><a class="button primary" href="?#5">Explorar possibilidades ${icon('arrow')}</a><a href="?#9" class="text-link">Ver o caminho completo ↗</a></div></div><div class="hero-art">${scene(2,true)}<span class="art-caption">2.5D · infinitas perspectivas</span></div></section>
+function home() {return `<section class="hero"><div class="hero-copy"><p class="eyebrow">DO PRIMEIRO PROMPT AO PLAY</p><h2>Da sua ideia ao<br>próximo <em>mundo.</em></h2><p>Conecte o ecossistema Google AI, encontre seu estilo visual e transforme um conceito em um jogo web 2.5D ou 3D.</p><div class="hero-actions"><a class="button primary" href="?#5">Explorar possibilidades ${icon('arrow')}</a><a href="?#9" class="text-link">Ver o caminho completo ↗</a></div></div><button class="hero-art hero-reference" data-style="2" aria-label="Ver referência real de personagem: TUNIC"><img src="${visualReferences[2].scene}" alt="${e(visualReferences[2].alt)}" width="1280" height="720"><span class="art-caption">TUNIC · captura real do jogo ↗</span></button></section>
     <div class="stats"><a href="?#1"><span class="stat-icon">${icon('grid')}</span><strong>03</strong><div>Ambientes<span>Um lugar para cada etapa</span></div>${icon('arrow')}</a><a href="?#5"><span class="stat-icon purple">${icon('cube')}</span><strong>08</strong><div>Estilos visuais<span>Encontre a sua linguagem</span></div>${icon('arrow')}</a><a href="?#7"><span class="stat-icon sand">${icon('copy')}</span><strong>06</strong><div>Prompts prontos<span>Copie, adapte e construa</span></div>${icon('arrow')}</a></div>
     ${sectionTitle('Cada ferramenta, um papel.','01 / O ecossistema')}
     <p class="section-intro">Valide uma mecânica no Playground, prototipe no Build Mode e escale a produção em uma IDE agêntica.</p>${table('environments')}
@@ -172,13 +174,26 @@ function visual() {
   return `<div class="principle-grid">${items.map((x,i)=>`<article><span class="step-number">0${i+1}</span><h2>${x[0]}</h2><p>${x[1]}</p>${i===0?`<button class="button quiet starter-copy" data-copy-starter="visual" aria-label="Copiar prompt: Alinhamento antes do código">${icon('copy')} Copiar prompt inicial</button>`:''}</article>`).join('')}</div>${sectionTitle('Explore o painel de calibração','Demonstração esquemática, não uma engine 3D')}<div class="calibration"><div class="calibration-art" id="calibration-art">${scene(2)}<span id="calibration-caption">Estudo visual · FOV 20°</span></div><div class="calibration-controls"><h3>Ajuste a intenção visual</h3><p>Experimente a escala e a atmosfera do estudo. Leve os parâmetros para sua engine.</p>${[['fov','Campo de visão','°',15,45,20],['sun','Ângulo do sol','°',0,180,45],['bloom','Bloom','',0,2,.4],['fog','Névoa','',0,1,.15]].map(([id,label,unit,min,max,value])=>`<label>${label}<output id="out-${id}">${calibrationValues[id]}${unit}</output><input data-tuning="${id}" type="range" min="${min}" max="${max}" step="${max<=2?.05:1}" value="${calibrationValues[id]}" aria-label="${label}"></label>`).join('')}<button class="button primary" data-copy-settings>${icon('copy')} Copiar configurações JSON</button><button class="text-link" data-reset-settings>Restaurar valores</button></div></div>`;
 }
 function architecture() {
-  const tabs=[['styles','8 estilos 2.5D'],['engines','Engines'],['pillars','7 pilares visuais'],['performance','Performance & UI']];
+  const tabs=architectureTabs;
   let inner='';
-  if(architectureTab==='styles')inner=`<div class="style-gallery">${data.tables.styles.map((row,i)=>`<button class="style-card" data-style="${i}" aria-label="Explorar ${e(Object.values(row)[0])}">${scene(i)}<span>${e(Object.values(row)[0].replace(/^\d\. /,''))}</span></button>`).join('')}</div>${sectionTitle('Escolha seu equilíbrio entre estética e performance')}${table('styles')}`;
+  if(architectureTab==='styles')inner=`<p class="section-intro reference-intro"><strong>Personagens de jogos reais, não imagens geradas.</strong> Recortes de capturas publicadas pelos criadores na Steam. Clique para ampliar e ver a cena completa, o jogo e a fonte.</p><div class="style-gallery">${data.tables.styles.map((row,i)=>{const ref=visualReferences[i];return `<button class="style-card" data-style="${i}" aria-label="Explorar ${e(Object.values(row)[0])}: personagem de ${e(ref.game)}"><img src="${ref.image}" alt="${e(ref.alt)}" width="640" height="640" loading="lazy" decoding="async"><span><strong>${e(Object.values(row)[0].replace(/^\d\. /,''))}</strong><small>${e(ref.game)}</small><small>${e(ref.genre)}</small><em>Ver personagem e cena ↗</em></span></button>`;}).join('')}</div><p class="reference-credit">Imagens dos respectivos titulares. Recortes apenas para destacar o personagem; as cenas completas e os créditos estão em cada referência.</p>${sectionTitle('Escolha seu equilíbrio entre estética e performance')}${table('styles')}`;
+  if(architectureTab==='genres')inner=genreBrowser();
   if(architectureTab==='engines')inner=`<div class="note-line">${icon('code')} Web-first para criar do zero. Engines tradicionais para aproveitar um projeto existente.</div>${table('engines')}`;
   if(architectureTab==='pillars')inner=`<p class="section-intro">A identidade de um jogo não é só um shader: sete dimensões precisam falar a mesma língua.</p>${table('pillars')}<div class="palette-rule"><span>60% · cenário neutro</span><span>30% · personagens</span><span>10% · destaque</span></div>`;
   if(architectureTab==='performance')inner=`<div class="budget-grid">${[['50–100','draw calls / frame','Instancing e atlas de textura'],['≤ 2','pixel ratio','Reduza custo de preenchimento'],['1024 px','shadow map','No máximo 1 luz direcional'],['30–60','FPS no mobile','Meta a validar no dispositivo']].map(x=>`<article><strong>${x[0]}</strong><h3>${x[1]}</h3><p>${x[2]}</p></article>`).join('')}</div>${performanceChecklist()}${sectionTitle('Quatro maneiras de colocar a UI no jogo')}<div class="ui-grid">${[['Não-diegética','Overlay fixo na tela: HUD de ação e botões mobile.'],['Diegética','Parte do mundo: medidor na mochila ou placa interativa.'],['Espacial','Barras e números flutuam sobre entidades 3D.'],['Meta','Efeitos na câmera: flash vermelho ao receber dano.']].map(x=>`<article><h3>${x[0]}</h3><p>${x[1]}</p></article>`).join('')}</div><div class="insight">${icon('code')}<div><strong>O loop do jogo não pertence ao useState.</strong><p>Use referências mutáveis ou store externa. No overlay DOM, pointer-events: none na raiz e auto apenas nos controles.</p></div></div><div class="technical-notes"><h3>Compressão e luzes</h3><p>Asse luz e AO em um segundo conjunto UV sem sobreposição. Use Meshopt para malhas e KTX2 para texturas; evite sombras em PointLights e pós-processamento de tela cheia no mobile.</p></div>`;
   return `<div class="tabs" role="tablist" aria-label="Arquitetura">${tabs.map(([id,name])=>`<button role="tab" id="tab-${id}" aria-controls="architecture-panel" tabindex="${architectureTab===id?0:-1}" aria-selected="${architectureTab===id}" class="${architectureTab===id?'active':''}" data-tab="${id}">${name}</button>`).join('')}</div><div id="architecture-panel" role="tabpanel" aria-labelledby="tab-${architectureTab}">${inner}</div>`;
+}
+function genreBrowser(){
+  return `<section class="genre-browser" aria-label="Gêneros de jogos"><p class="eyebrow">COMPLEMENTO EDITORIAL</p><h2>O que a pessoa faz no seu jogo?</h2><p class="section-intro">Gênero é o jeito de jogar; estilo visual é o jeito de mostrar. Um RPG pode ser pixel art, toon ou low-poly. Combine os dois sem confundir mecânica com aparência.</p><label class="table-search genre-search">${icon('search')}<input id="genre-search" type="search" placeholder="RPG, terror, corrida, exploração…" aria-label="Filtrar gêneros de jogos"></label><p id="genre-count" role="status">${gameGenres.length} gêneros</p><div class="genre-grid">${gameGenres.map((genre,i)=>`<article class="genre-card" data-genre="${i}"><span class="genre-number">${String(i+1).padStart(2,'0')}</span><h3>${e(genre.name)}</h3><p>${e(genre.loop)}</p><dl><dt>Primeiro protótipo</dt><dd>${e(genre.prototype)}</dd><dt>Jogos para observar</dt><dd>${e(genre.examples)}</dd></dl><p class="genre-style-label">Explore os personagens nestes estilos</p><div class="genre-styles">${genre.styles.map(index=>`<button class="button quiet" data-style="${index}">${e(data.tables.styles[index]['Vertente visual'].replace(/^\d\. /,''))} ↗</button>`).join('')}</div></article>`).join('')}</div><p id="genre-empty" class="empty" hidden>Nenhum gênero encontrado. Tente “RPG”, “puzzle” ou “corrida”.</p></section>`;
+}
+function filterGenres(){
+  const q=normalize($('#genre-search').value.trim());let count=0;
+  $$('[data-genre]').forEach(card=>{const genre=gameGenres[Number(card.dataset.genre)];card.hidden=!normalize([genre.name,genre.loop,genre.prototype,genre.examples].join(' ')).includes(q);if(!card.hidden)count++;});
+  $('#genre-count').textContent=count+(count===1?' gênero':' gêneros');$('#genre-empty').hidden=Boolean(count);
+}
+function referenceModal(index){
+  const ref=visualReferences[index],row=data.tables.styles[index];
+  openModal(row['Vertente visual'],`<figure class="reference-scene"><img src="${ref.scene}" alt="${e(ref.alt)} Cena completa." width="1280" height="720"><figcaption><strong>${e(ref.game)}</strong><span>${e(ref.genre)} · Captura real do jogo · ${e(ref.developer)}</span><a href="${e(ref.source)}" target="_blank" rel="noopener">Página oficial e créditos ↗</a><a href="${e(ref.original)}" target="_blank" rel="noopener">Captura original em alta resolução ↗</a></figcaption></figure><div class="reference-description"><h3>Observe o personagem</h3><p>${e(ref.description)}</p><p>O cartão mostra um recorte desta captura. Nenhuma imagem foi gerada por IA.</p></div><dl class="detail-list">${Object.entries(row).slice(1).map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`);
 }
 function performanceChecklist() {
   return `<fieldset class="performance-checklist"><legend>Checklist de performance do projeto</legend><p>Critérios do guia para conferir no dispositivo real.</p><output id="performance-count">${performanceChecks.size} de ${performanceItems.length} verificados</output>
@@ -218,7 +233,7 @@ function render({focus=false}={}) {
   const hash=location.hash.slice(1);
   page=/^[1-9]$/.test(hash)?Number(hash):1;
   if(hash!==String(page))history.replaceState(null,'','#'+page);
-  const tableKey=page===1?'environments':page===2?'features':page===5&&architectureTab!=='performance'?architectureTab:null;
+  const tableKey=page===1?'environments':page===2?'features':page===5&&['styles','engines','pillars'].includes(architectureTab)?architectureTab:null;
   if(tableKey){selectedTable=tableKey;selected=comparisons[tableKey]||[];}
   compareTray();navigation();closeMenu({restoreFocus:false});
   const body=[home,studio,models,visual,architecture,()=>walkthrough('assets'),prompts,limits,()=>walkthrough('meta')][page-1]();
@@ -239,7 +254,7 @@ function openSearch() {if(!data)return;openModal('Buscar no guia',`<div class="g
 $('#search-button').onclick=openSearch;
 function searchResults(query) {
   searchQuery=query;const q=normalize(query.trim());
-  const matches=data.sections.map((s,i)=>({...s,i,searchText:navNames[i]+' '+s.title+' '+s.text+(i===0?data.intro:'')+(i===4?' Checklist de performance do projeto '+performanceItems.join(' '):'')})).filter(s=>!q||normalize(s.searchText).includes(q));
+  const matches=data.sections.map((s,i)=>({...s,i,searchText:navNames[i]+' '+s.title+' '+s.text+(i===0?data.intro:'')+(i===4?' Checklist de performance do projeto '+performanceItems.join(' ')+' Gêneros de jogos '+gameGenres.map(g=>[g.name,g.loop,g.prototype,g.examples].join(' ')).join(' ')+' '+visualReferences.map(r=>r.game+' '+r.description+' '+r.genre).join(' '):'')})).filter(s=>!q||normalize(s.searchText).includes(q));
   $('#search-results').innerHTML=`<p class="search-summary">${q?matches.length+(matches.length===1?' seção encontrada':' seções encontradas'):'Navegue pelos capítulos'}</p>`+matches.map(s=>{
     const text=s.searchText.replace(/\n/g,' '),at=normalize(text).indexOf(q),start=Math.max(0,at-55);
     return `<a href="?${q?'q='+encodeURIComponent(query.trim()):''}#${s.i+1}" data-search-result data-query="${e(query.trim())}"><span>${String(s.i+1).padStart(2,'0')}</span><div><strong>${e(navNames[s.i])}</strong><p>${e(text.slice(start,start+170))}...</p></div>${icon('arrow')}</a>`;
@@ -259,6 +274,12 @@ function findSearchTarget(chapter,query) {
     if(row>=0)return {table:key,row,tab:chapter===5?key:null};
   }
   if(chapter===5&&normalize('Checklist de performance do projeto '+performanceItems.join(' ')).includes(q))return {tab:'performance',selector:'.performance-checklist'};
+  if(chapter===5){
+    const genre=gameGenres.findIndex(g=>normalize([g.name,g.loop,g.prototype,g.examples].join(' ')).includes(q));
+    if(genre>=0||normalize('Gêneros de jogos').includes(q))return {tab:'genres',selector:genre>=0?`[data-genre="${genre}"]`:'.genre-browser'};
+    const style=visualReferences.findIndex(r=>normalize(r.game+' '+r.description+' '+r.genre).includes(q));
+    if(style>=0)return {tab:'styles',selector:`[data-style="${style}"]`};
+  }
   if(chapter===6||chapter===9){
     const kind=chapter===6?'assets':'meta',lines=data.sections[chapter-1].text.split('\n');
     const stages=kind==='assets'?lines.filter(line=>/^(Folha de|Turnaround Multi|Reconstrução 3D|Texturização e|Materiais Contínuos|Rigging e)/.test(line)):lines.slice(1).filter(Boolean);
@@ -351,6 +372,7 @@ document.addEventListener('input',event=>{
   if(t.id==='global-search')searchResults(t.value);
   if(t.dataset.tuning)tune();
   if(t.id==='prompt-search')filterPrompts();
+  if(t.id==='genre-search')filterGenres();
 });
 document.addEventListener('change',event=>{
   const t=event.target;
@@ -374,7 +396,7 @@ document.addEventListener('click',event=>{
   if(t.hasAttribute('data-clear-compare')){selected=[];comparisons[selectedTable]=selected;updateTable(selectedTable);compareTray();}
   if(t.hasAttribute('data-open-compare')){const rows=data.tables[selectedTable],fields=Object.keys(rows[0]);openModal('Comparar lado a lado',`<div class="comparison-scroll"><table class="comparison-table"><thead><tr><th scope="col">Critério</th>${selected.map(i=>`<th scope="col">${e(rows[i][fields[0]])}</th>`).join('')}</tr></thead><tbody>${fields.slice(1).map(f=>`<tr><th scope="row">${e(f)}</th>${selected.map(i=>`<td>${e(rows[i][f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,true);}
   if(t.dataset.tab){architectureTab=t.dataset.tab;render();$('#tab-'+architectureTab).focus();}
-  if(t.hasAttribute('data-style')){const row=data.tables.styles[Number(t.dataset.style)];openModal(Object.values(row)[0],`<div class="style-modal-art">${scene(Number(t.dataset.style))}<span>Estudo esquemático, não uma reprodução da engine</span></div><dl class="detail-list">${Object.entries(row).slice(1).map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`);}
+  if(t.hasAttribute('data-style'))referenceModal(Number(t.dataset.style));
   if(t.hasAttribute('data-stage')||t.hasAttribute('data-step')){
     const kind=t.dataset.kind,left=$('.stage-track').scrollLeft;
     activeStage[kind]=t.hasAttribute('data-stage')?Number(t.dataset.stage):activeStage[kind]+Number(t.dataset.step);
@@ -402,7 +424,7 @@ document.addEventListener('click',event=>{
     renderRoute({focus:true});
   }
 });
-document.addEventListener('keydown',event=>{const tab=event.target.closest('[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=['styles','engines','pillars','performance'];const index=tabs.indexOf(architectureTab);architectureTab=event.key==='Home'?tabs[0]:event.key==='End'?tabs[3]:tabs[(index+(event.key==='ArrowRight'?1:3))%4];render();$('#tab-'+architectureTab).focus();});
+document.addEventListener('keydown',event=>{const tab=event.target.closest('[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=architectureTabs.map(([id])=>id);const index=tabs.indexOf(architectureTab);architectureTab=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(index+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length];render();$('#tab-'+architectureTab).focus();});
 window.addEventListener('hashchange',()=>renderRoute({focus:true}));
 window.addEventListener('popstate',()=>renderRoute({focus:true}));
 try{
