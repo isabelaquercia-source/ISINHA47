@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141714">
+  <meta name="description" content="Um mapa interativo do ecossistema Google AI para criar jogos web 2.5D e 3D: ferramentas, estilos, engines, pipelines e prompts.">
+  <title>Playbook — Jogos web & Google AI</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Pular para o conteúdo</a>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="Navegação do guia">
+    <a class="brand" href="#1" aria-label="Playbook início"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="m20 6 14 8v16l-14 8-14-8V14Zm0 0v16m14-8-14 8-14-8m14 8v16"/></svg></span><span>playbook<span class="brand-sub">GOOGLE AI · GAME DEV</span></span></a>
+    <div class="edition"><span class="edition-square">2.5D</span><span>Do conceito ao jogo<small>Guia visual interativo · 2026</small></span></div>
+    <p class="nav-label">EXPLORE O GUIA</p>
+    <nav id="navigation"></nav>
+    <div class="sidebar-bottom">
+      <div class="reading"><div><span>Seu percurso</span><strong id="reading-count">0 de 9</strong></div><div class="progress-track"><i id="reading-progress"></i></div><p>Explore no seu ritmo. Crie do seu jeito.</p></div>
+      <button class="theme-button" id="theme-button" aria-label="Alternar tema"><span id="theme-icon"></span><span id="theme-label">Modo escuro</span><span class="toggle-track" aria-hidden="true"><i></i></span></button>
+      <div class="profile"><span class="avatar">I</span><span>Seu próximo jogo começa aqui<small>Uma ideia. Muitas possibilidades.</small></span></div>
+    </div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-button mobile-menu" id="menu-button" aria-label="Abrir menu" aria-expanded="false"></button>
+      <div class="breadcrumb">Biblioteca <span>/</span> <strong>Criação de jogos web</strong></div>
+      <button class="search-button" id="search-button"><span id="search-icon"></span><span>Buscar no guia...</span><kbd>Ctrl K</kbd></button>
+      <a href="#7" class="top-prompts">Biblioteca de prompts <span aria-hidden="true">↗</span></a>
+    </header>
+    <main id="content" tabindex="-1"><p class="loading">Preparando seu guia...</p></main>
+    <footer><span>PLAYBOOK <b>·</b> Google AI para jogos web</span><div><button id="about-button">Sobre o material</button><a href="./guia-original.txt" target="_blank" rel="noopener">Guia original ↗</a><a href="https://app.devin.ai/sessions/29b754ca5a2243c8a4c0d525284dbe5c" target="_blank" rel="noopener">Pedir uma alteração ↗</a></div></footer>
+  </div>
+  <div id="compare-tray" class="compare-tray" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="modal-heading"><h2 id="modal-title"></h2><button class="icon-button" id="close-modal" aria-label="Fechar janela"></button></div><div id="modal-content"></div></dialog>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

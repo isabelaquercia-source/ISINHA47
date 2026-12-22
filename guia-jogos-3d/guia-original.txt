@@ -1,0 +1,263 @@
+Guia Completo do Ecossistema Google AI para Criação de Jogos Web 2.5D e 3D
+O desenvolvimento de jogos para navegador passou por uma mudança estrutural até o final de 2026: o Google AI Studio deixou de ser apenas uma janela para testar prompts de texto e se transformou em um ambiente de engenharia full-stack capaz de gerar jogos 2D, 2.5D e 3D jogáveis, gerenciar bancos de dados em tempo real e publicar builds na nuvem. Ao mesmo tempo, nenhuma inteligência artificial isolada fecha todo o pipeline de um jogo com acabamento comercial. Extrair o máximo do ecossistema Google AI exige entender como suas peças — Build Mode, Agente Antigravity, modelos Gemini 4, gerador visual Nano Banana 3 e canvas de interface Google Stitch — se articulam com ferramentas externas de malha 3D, texturização PBR e otimização web.
+1. O Ecossistema Google AI para Jogos: Onde Cada Ambiente Atua
+Para evitar retrabalho ao iniciar um projeto, é fundamental separar os três ambientes principais oferecidos pelo Google em 2026. Embora compartilhem os mesmos modelos da família Gemini 4, cada interface foi desenhada para um nível distinto de complexidade de arquivos, automação e integração local.
+Ambiente
+Papel no Pipeline
+Arquitetura Suportada
+Pontos Fortes
+Limite Crítico
+Playground
+Testes rápidos e protótipos de arquivo único
+HTML5 / Canvas 2D / Three.js em arquivo único ou via API @google/genai
+Resposta imediata, controle direto de thinkingLevel, ideal para validar mecânicas isoladas
+Não gerencia múltiplos arquivos, dependências npm nem backend persistente
+Google AI Studio (Build Mode)
+Prototipagem full-stack web e Android nativo no navegador
+Web (React padrão, Next.js, Angular + Node.js) e Android (Kotlin + Jetpack Compose)
+Preview ao vivo, Annotation Mode, botão Fix, Firebase automático, GitHub sync e deploy no Cloud Run
+Sem direção de arte externa, tende ao visual genérico de "demo técnica" e exige migração para IDE ao escalar
+Google Antigravity
+IDE agêntica e CLI para produção pesada e automação
+Projetos multi-arquivo locais, subagentes paralelos, /goal e servidores MCP
+Conecta diretamente ao Blender MCP, executa loops autônomos de crítica visual e testes Playwright
+Curva de configuração técnica maior (exige regras em .agents/skills e controle de contexto)
+Essa divisão define a regra prática de entrada: experimentos de mecânica e one-shots pertencem ao Playground ou ao Build Mode; projetos 3D que dependem de modelagem automatizada, baking de luz no Blender e suítes de verificação visual contínua devem migrar para o Google Antigravity ou para uma IDE agêntica conectada via GitHub.
+2. Por Dentro do Google AI Studio (Build Mode e Agente Antigravity)
+O Build Mode (acessível em aistudio.google.com/apps) é o motor central de vibe coding do Google AI Studio. Ele opera impulsionado pelos componentes centrais do Agente Antigravity, que mantém consciência do contexto completo do projeto, propaga alterações entre múltiplos arquivos e executa verificações de código para reduzir alucinações de APIs ou importações quebradas.
+2.1 Modos de Entrada e Estrutura Gerada
+Ao iniciar um projeto no Build Mode, o seletor de plataforma permite escolher entre Web app (padrão, composto por frontend React/Next.js/Angular e servidor Node.js com suporte amplo a pacotes npm como three, @react-three/fiber ou framer-motion) e Android app (projeto nativo em Kotlin e Jetpack Compose com emulador no navegador, instalação via ADB no browser e publicação de testes na Play Store). Existem quatro caminhos de partida disponíveis na interface:
+Prompt direto com AI Chips e Voz: A caixa de entrada aceita descrições em linguagem natural enriquecidas por AI Chips (atalhos para acoplar geração de imagem com Nano Banana ou dados do Google Maps) e ditado por voz (speech-to-text).
+Botão "I'm Feeling Lucky": Gera automaticamente uma ideia e um prompt estruturado quando o objetivo é explorar mecânicas ou testar o ambiente.
+Remix da App Gallery: Permite abrir jogos e aplicativos oficiais da galeria (como Neon Claw ou Desk Racer) e clicar em Copy App para inspecionar e modificar o código-fonte.
+Importar do GitHub: Pelo menu + (Add files), é possível puxar um repositório existente para continuar a evolução dentro do preview do AI Studio.
+2.2 Ferramentas de Iteração, Persistência e Publicação
+Depois que a primeira compilação aparece no painel direito, o Build Mode oferece mecanismos visuais e de infraestrutura que eliminam etapas manuais de configuração de servidor. A tabela abaixo resume os recursos operacionais documentados para jogos web e mobile.
+Recurso
+Funcionamento Prático
+Aplicação Direta em Jogos
+Annotation Mode
+Permite clicar e destacar qualquer elemento visual diretamente no preview e descrever a alteração desejada
+Ajustar posição de barras de vida, espaçamento de inventário, botões mobile e alinhamento de HUD sem caçar CSS
+Aba Code e Botão Fix
+Exibe os arquivos gerados para edição manual ao vivo; em caso de falha de compilação ou runtime, exibe o botão Fix
+Corrigir erros de importação Three.js, permissões ou bugs de estado com diagnóstico automático do agente
+Secrets Manager
+Armazena chaves como GEMINI_API_KEY no menu Settings, acessíveis apenas no backend Node.js
+Proteger chamadas à API Gemini (para geração de diálogos de NPCs ou missões dinâmicas) sem expor chaves no cliente
+Firebase Automático
+Ao solicitar login ou persistência, o agente exibe Enable Firebase e provisiona Cloud Firestore e Firebase Authentication
+Salvar progresso, inventário, rankings globais e partidas em turnos usando padrão Event Sourcing para histórico
+Multiplayer e Workspace
+O runtime Node.js gerencia estado compartilhado em tempo real; integrações OAuth conectam Gmail, Sheets, Docs e Drive
+Criar arenas multiplayer em tempo real ou jogos baseados em dados reais de planilhas e documentos
+GitHub Sync e ZIP
+Sincronização bidirecional na aba GitHub (com mensagens de commit geradas por IA) ou download completo em ZIP
+Versionar o projeto antes de grandes refatorações ou continuar o desenvolvimento no Cursor / VS Code
+Deploy no Cloud Run
+Publicação em 1 clique no painel Publish (2 a 4 minutos para URL pública, com opção de domínio customizado)
+Colocar o jogo no ar imediatamente, aproveitando o nível gratuito inicial para até 2 apps full-stack
+Para evitar bloqueios de integração em nuvem e permissões do Cloud Run ou Firebase, a recomendação prática dos codelabs do Google é utilizar uma conta pessoal do Google sempre que possível, já que contas corporativas ou escolares podem restringir recursos via políticas do Workspace.
+3. A Família Gemini 4, Nano Banana 3 e Google Stitch
+Em dezembro de 2026, o poder do Google AI Studio decorre da especialização entre seus modelos de raciocínio/código, seu motor de imagem e sua ferramenta dedicada de design de interface. Conhecer o papel exato de cada peça impede o erro comum de pedir tudo ao mesmo modelo.
+3.1 Modelos Gemini 4 e Casos Reais Verificados
+A linha Gemini 4 opera com janela de contexto unificada de 1 milhão de tokens e controle granular de profundidade de raciocínio (thinkingLevel: low, medium, high e xhigh). Cada variante cumpre um papel distinto no desenvolvimento de jogos:
+Gemini 4 Argon: É o modelo de fronteira para raciocínio espacial, precisão matemática e loops agênticos longos. Em demonstrações oficiais no Antigravity com Blender MCP, o Argon construiu Desk Racer (transformando fotos de uma mesa real em pista de corrida 3D com checagem de colisão no Blender, texturas do Nano Banana, shaders em Three.js e áudio de motor via Gemini Omni Flash), Wizard Chess 3D (scripts Python para esculpir, rigar, animar e assar mapas PBR, conectados a Three.js com shaders GLSL e física de estilhaçamento), um templo Pagoda multi-edifício via loops de crítica visual e a cena Sunlit Library (motor de ray-tracing em Python puro sem bibliotecas externas, narrado com Gemini 3.8 TTS e trilha de Lyria 3.5).
+Gemini 4 Neon (gemini-4-neon): Otimizado para velocidade e alto raciocínio na geração de jogos para navegador, com custo de API reportado em $3 por 1M de tokens de entrada ($0,15 em cache) e $15 por 1M de tokens de saída. Em testes de campo com thinkingLevel: "high" ou "xhigh", entregou simuladores de esqui em WebGL2, jogos de entrega em ilhas 3D autocontidos em 2,4 MB, bibliotecas com 20 efeitos VFX em Three.js e arcades completos como Core Dash, Orbital Drift, Signal Breaker, Low-Poly Flight Canyon e Signal Tower (com coyote time de 110 ms, jump buffering de 100 ms e respawn em 250 ms).
+Gemini 4 Carbon e Hydrogen: Compõem a família junto com o Neon (Carbon focado em raciocínio arquitetural de longo horizonte e segurança; Hydrogen como opção ágil). Em conjunto, apareceram em 14 projetos da comunidade documentados pelo Google Blog, incluindo simuladores de voo 3D, lagoas voxel, jogos de empilhamento de vitrais com física e shaders interativos na web.
+Exemplos Nativos do Build Mode: Além dos demos do Argon, o AI Studio destaca Neon Arena (FPS multiplayer 3D em Three.js) e Neon Claw (máquina de garra com física 3D, temporizador e leaderboard persistente), ambos disponíveis para remix direto na galeria.
+3.2 Nano Banana 3 e Google Stitch no Pipeline Visual
+Enquanto os modelos Gemini 4 escrevem lógica, matemática 3D e shaders, a qualidade visual da interface e dos assets depende de duas ferramentas complementares do ecossistema Google:
+Nano Banana 3: Motor de geração e edição de imagem capaz de produzir raster até 8K com canal alpha transparente nativo, SVG editável e decomposição de cenas em camadas separadas (fundo, objeto e texto) — recurso decisivo para montar cenários 2.5D com parallax. É o líder de mercado em consistência multi-referência (aceita até 14 imagens de referência na linha Pro/multi-turno), obedece a códigos hexadecimais exatos (como #1F2937) e consegue editar apenas a expressão facial de um personagem mantendo corpo e roupas intactos.
+Google Stitch: Evoluiu em março de 2026 para um canvas infinito de vibe design nativo de IA. Ele gera telas de UI de alta fidelidade, fluxos clicáveis e exporta regras visuais estruturadas em um arquivo DESIGN.md, que serve de guia direto para o Antigravity, Cursor ou AI Studio construírem menus, lojas e inventários consistentes sem misturar lógica de física dentro da interface.
+4. Diretrizes Avançadas de Direção Visual no Google AI Studio
+O erro mais frequente de iniciantes no Build Mode é digitar "crie um jogo 3D de ação" e aceitar o resultado padrão: cubos coloridos, iluminação chapada e estética genérica de protótipo técnico. O guia oficial de jogos 3D do Google AI Studio com Gemini 4 Argon estabelece quatro fluxos avançados para elevar o protótipo ao nível de estúdio.
+4.1 Alinhamento Antes do Código
+Antes de pedir ao modelo que escreva a cena Three.js ou WebGPU, bloqueie a geração prematura de código instruindo: "Ask me questions about the plan first". Esse passo obriga o modelo a validar câmera, gênero, estilo de sombreamento, controles e orçamento visual antes de criar arquivos. Em seguida, gere concept renders e texturas contínuas no Nano Banana — ou envie uma planta baixa 2D ou foto de referência — para travar a estética antes da implementação.
+4.2 Técnica do "Alvo 2K" (Target Visual Feedback)
+Em vez de tentar adivinhar parâmetros numéricos de rugosidade, exposição e cor de névoa por tentativa e erro no texto, utilize o próprio ciclo visual do ecossistema:
+Tire uma captura de tela limpa da sua cena 3D atual dentro do preview, escondendo temporariamente a HUD.
+Envie essa captura ao Nano Banana pedindo uma reinterpretação em 2K no estilo exato desejado (por exemplo, estilizado hand-painted ou fotorrealista dramático).
+Carregue a imagem original da cena e o Alvo 2K gerado lado a lado no chat do AI Studio / Argon e peça para o modelo comparar iluminação, contraste de sombras, materiais e pós-processamento, atualizando os shaders e luzes do código para se aproximar do alvo.
+4.3 Painéis de Calibração ao Vivo com Exportação JSON
+Para ajustar ângulo do sol, intensidade de bloom, FOV da câmera e densidade de névoa em tempo real sem ficar pedindo recompilações a cada valor, peça ao agente no Build Mode que crie um painel flutuante recolhível com sliders ligados às variáveis de cena e um botão "Copy Settings as JSON". Depois de encontrar a configuração visual exata no preview, copie o JSON gerado, cole no chat pedindo para fixar os valores no código e remova o painel de debug antes do deploy final.
+4.4 Loops de Crítica Visual via Antigravity e Blender MCP
+Quando o projeto envolve malhas 3D mais complexas do que primitivas do Three.js, o fluxo no Google Antigravity permite conectar o modelo ao Blender MCP (e ao Playwright para testes no navegador). Usando comandos /goal e regras definidas em .agents/skills, o agente modela e verifica colisões no Blender, assa luzes e texturas, renderiza ângulos de inspeção, critica visualmente o resultado e corrige proporções ou shaders autonomamente até atingir o critério estabelecido.
+5. Arquitetura Web 2.5D e 3D: Pilares, Vertentes, Engines e Performance
+Ter o melhor prompt de código não garante 60 FPS em celulares nem leitura clara de combate se a arquitetura visual estiver mal calibrada. Os documentos técnicos do projeto estabelecem sete pilares visuais, quatro modelos de interface e limites rígidos de renderização para o navegador.
+5.1 Os 7 Pilares Visuais e os 4 Modelos de UI
+A identidade gráfica de um jogo vai muito além de escolher entre 2D, 2.5D ou 3D. Ela resulta do controle explícito de sete dimensões complementares:
+Direção de Arte e Sombreamento: Define como a luz reage às superfícies — PBR fotorrealista, 3D Stylized, Hand-Painted, Cel-Shading / Anime, Low-Poly, Pixel Art ou estilos NPR (recorte de papel, aquarela, retrô PS1).
+Câmera e Perspectiva: Ortográfica pura (35,264° em X para isometria real ou 30° para dimetria 2:1, com 45° em Y), perspectiva com FOV estreito (15°–25°) para efeito de maquete/diorama com leve paralaxe, top-down, lateral em camadas Z ou 1ª/3ª pessoa.
+Proporção e Silhueta: Leitura instantânea em menos de 0,5 segundo, variando de Mascote/Blob (1–1,5 cabeças) e Chibi (2 cabeças) a Semi-Chibi Action (2,5–3,5 cabeças) ou estilizado heróico (7 cabeças).
+Paleta e Hierarquia 60-30-10: O cenário deve permanecer mais neutro ou dessaturado para que personagens, inimigos e projéteis em cores vibrantes saltem imediatamente aos olhos.
+Iluminação e Sombras: Preferência por lightmaps assados e sombras em tons quentes ou roxos (evitando preto ou cinza puro), combinados com rim light para recortar personagens do fundo e oclusão de ambiente pintada ou assada.
+Materiais e Densidade de Texel: Manter o mesmo nível de detalhe de textura (texel density) entre todos os objetos da cena e usar filtro Nearest exclusivamente para pixel art.
+VFX e Game Feel: Uso seletivo de bloom apenas em elementos emissivos, arcos de golpe (slash trails), partículas em pool, hit-stop (30–50 ms no acerto) e screen shake.
+Na camada de interface, a UI pode ser Não-Diegética (overlay fixo na tela, padrão para ação e mobile), Diegética (integrada fisicamente ao mundo do jogo, como medidores na mochila ou placas clicáveis), Espacial (barras de vida e números de dano flutuando sobre inimigos no espaço 3D) ou Meta (efeitos na lente da câmera, como flash vermelho ao sofrer dano). Na web, a prática mais limpa para menus, inventários e barras de status é construir um overlay HTML/CSS/React (DOM) com pointer-events: none na raiz e pointer-events: auto apenas nos controles clicáveis, mantendo o estado do jogo fora do useState do React para não forçar re-renderizações do DOM a 60 FPS.
+5.2 As 8 Vertentes Visuais 2.5D para Navegador
+O 2.5D não é uma estética única, mas o cruzamento entre três arquiteturas de cena: Híbrido (sprites 2D em mundo 3D), 3D Travado (geometria 3D com câmera fixa) e 2D Faking 3D (camadas Z ou sprites pré-renderizados no Blender). A tabela abaixo compara as oito vertentes viáveis na web.
+Vertente Visual
+Arquitetura Técnica
+Custo Mobile
+Aderência à IA
+Referências Clássicas
+1. HD-2D (Pixel Art + 3D)
+Sprites pixel art (Nearest) em cenário 3D PBR + bloom, tilt-shift e luzes pontuais
+Médio–Alto (DoF e bloom pesam em fill-rate)
+Médio (bom para tilesets; animação exige retoque manual)
+Octopath Traveler, Triangle Strategy
+2. Paper / Diorama (Cutout)
+Placas 2D (Y-billboards ou rig 2D Spine) recortadas em cenário 3D com alpha scissor
+Baixo–Médio (cuidado com overdraw em folhagens)
+Alto (conceitos limpos de IA viram recortes rápido)
+Paper Mario, Cult of the Lamb, Don't Starve
+3. Isométrico Stylized / Hand-Painted
+Malhas 3D low/mid-poly com texturas pintadas à mão, lightmaps assados e FOV estreito
+Baixo (melhor equilíbrio visual/FPS)
+Alto (Image-to-3D funciona bem em props + texturas estilizadas)
+Tunic, Death's Door, Monument Valley
+4. Cel-Shaded / Toon 2.5D
+Modelos 3D com rampa 1D quantizada e contorno inverted-hull apenas em heróis/inimigos
+Baixo–Médio (1 passe de luz sem Sobel em tela cheia)
+Médio (normais precisam estar limpas para não manchar)
+Guilty Gear Strive, Sable, Wind Waker
+5. Pixel-3D / Low-Poly Retrô (PS1)
+Cena 3D renderizada em resolução interna baixa (ex.: 480×270) ampliada com nearest + dithering
+Muito Baixo (poucos pixels no fragment shader)
+Alto (baixa resolução mascara imperfeições de malha/textura)
+A Short Hike, Signalis, Crow Country
+6. Voxel 2.5D
+Blocos convertidos em malhas otimizadas com vertex colors e AO assado
+Baixo (removendo faces internas ocultas)
+Baixo–Médio (depende de edição procedural/manual)
+Crossy Road, Cloudpunk, 3D Dot Game Heroes
+7. Side-Scroller Cinematográfico
+Jogabilidade lateral (X/Y) com camadas 3D/2D em Z, silhuetas e planos aditivos de luz
+Baixo–Médio (fácil frustum culling)
+Alto (camadas pintadas em parallax com Nano Banana)
+Inside, Ori, Little Nightmares
+8. Pré-Renderizado (3D-to-2D)
+Modelos iluminados no Blender exportados como spritesheets 2D (+ normal map 2D opcional)
+Muito Baixo em GPU (atenção ao limite de VRAM/atlas)
+Médio (aproveita malhas densas de IA sem retopologia pesada)
+Hades (personagens), Diablo II, CrossCode
+5.3 Escolha da Engine e Orçamento de Performance Web (60 FPS Mobile)
+Na escolha da engine para rodar no navegador, os dados técnicos do notebook apontam diferenças decisivas entre soluções web-first e engines tradicionais de desktop.
+Engine / Biblioteca
+Tipo & Linguagem
+Suporte WebGPU
+Realidade para Jogos Web
+Melhor Cenário de Uso
+Three.js
+Biblioteca JS/TS (~113 mil estrelas no GitHub)
+Sim (opt-in + fallback WebGL2 + TSL)
+Leve, carregamento rápido, domínio total de batching e shaders; IA gera código nativo com facilidade
+Padrão ouro para protótipos no AI Studio e jogos 2.5D/3D web-first customizados
+PlayCanvas
+Engine + editor em nuvem (JS)
+Sim
+Excelente performance mobile, editor colaborativo e hospedagem integrada
+Jogos 3D comerciais em equipe com foco em portais web e carregamento instantâneo
+Babylon.js
+Framework completo (JS/TS)
+Sim
+Rico em recursos 3D nativos (física, materiais avançados, pós-processamento) sem montar do zero
+Aplicações e jogos 3D complexos que precisam de recursos prontos em TypeScript
+Godot 4.x
+Engine open-source (GDScript)
+Não na web (apenas Compatibility / WebGL 2.0)
+Exportação web exige GDScript (sem C# oficial na web), threads restritas e build maior (15–40 MB)
+Quando você quer editor visual completo para lançar no desktop e também na web
+Construct 3
+Editor no-code (Event sheets + JS)
+Não
+~16,5% dos novos jogos web no Q2 2025; zero curva de código
+Jogos 2D puros e protótipos rápidos sem programação
+Unity (6 / 6.6)
+Engine multiplataforma (C#)
+Sim (Unity 6.6, até 16 GB Wasm)
+~55% do volume web, mas projeto vazio já passa de 8 MB e demora a abrir em celulares simples
+Portar jogos já feitos em Unity para WebGL/WebGPU ou projetos PC/Mobile nativos
+Unreal Engine 5
+Engine AAA (C++ / Blueprints)
+Não
+Não exporta para HTML5/WebGL desde a versão 4.24; exige Pixel Streaming na nuvem (~$500+/mês)
+PC (Steam) e Consoles; na web, apenas demos pagas via streaming ou fatia separada em Three.js/Godot
+Para segurar 60 FPS em desktop e 30–60 FPS em mobile com carregamento abaixo de 5 segundos, a prioridade não é apenas cortar polígonos, mas controlar draw calls e fill-rate:
+Orçamento de Draw Calls e Sombras: Manter entre 50 e 100 draw calls por frame no celular (usando InstancedMesh e texture atlasing), limitar pixelRatio a no máximo 2, usar blob shadows ou no máximo 1 luz direcional com mapa de sombra de 1024 px e evitar PointLights com sombra (que disparam 6 passes extras por quadro).
+Lightmaps Assados no Canal UV2: Como o formato .glb/glTF não possui slot padrão multi-canal para lightmap, o fluxo eficiente assa a iluminação estática e a oclusão de ambiente no Blender (Cycles) usando um segundo conjunto de UVs sem sobreposição (UV2, lido como uv1 no Three.js), zerando o custo de luz indireta em tempo real.
+Compressão Meshopt + KTX2: Enquanto o Draco reduz cerca de 50% do tamanho de malhas pesadas, o Meshopt aliado ao KTX2 (Basis Universal) é a dupla recomendada para jogos web-first otimizados: o KTX2 reduz cerca de 70% do tamanho das texturas e mantém a textura comprimida dentro da VRAM, evitando travamentos no iOS Safari e em celulares com pouca memória.
+6. Pipeline Completo de Assets 2D, 3D e PBR com IA
+Quando um protótipo validado no Google AI Studio precisa sair das formas geométricas procedurais e ganhar direção de arte de estúdio, o fluxo profissional separa a geração de conceito, a reconstrução 3D e a derivação física de materiais.
+6.1 Fluxo Prático do Conceito 2D ao Modelo .glb na Engine
+Folha de Conceito e Paleta: Gere uma vista frontal limpa com o Nano Banana 3 (ou Midjourney v6 --style raw), travando uma paleta fixa (como 16 cores estritas), pose em A ou T, fundo cinza neutro sólido e iluminação 100% difusa e plana.
+Turnaround Multiângulo: Usando a vista frontal aprovada como imagem de referência, gere as vistas frontal, lateral e costas lado a lado. Isso impede que o gerador 3D invente capas, mochilas ou espadas nas costas sem coerência.
+Reconstrução 3D e Retopologia: Envie o turnaround para geradores multiview-to-3D: Tripo (P2.0) oferece o melhor custo-benefício com topologia quad limpa e auto-rig; Meshy brilha na pintura PBR sobre UVs e integração com Mixamo; Rodin entrega maior fidelidade geométrica para hero assets e chefes. Faça retopologia respeitando o orçamento do projeto (por exemplo, 800–1.200 triângulos para o herói, 400–800 para inimigos comuns e 100–300 para props).
+Texturização e Remoção de Luz Assada: No Meshy 7 (Flagship) ou Meshy 6 com Remove Lighting ativado, gere o conjunto PBR completo (Albedo, Normal, Roughness, Metallic) usando descrições combinadas de materiais físicos ("worn leather, brass buttons, matte cloth"). Para estilos low-poly rápidos apenas com cor base em 2K, o Meshy N1 gera em cerca de 20 segundos a partir da imagem de referência.
+Materiais Contínuos (Seamless) e Normal Maps Válidos: Nunca confie em Normal Maps gerados por IAs de chat (elas alucinam vetores RGB sem coerência tangencial). Para pisos e paredes, gere apenas o Albedo contínuo em visão ortográfica top-down (Nano Banana 3, Flux Pro ou Polycam para superfícies escaneadas) e derive os mapas de Normal, Roughness e Height algoritmicamente no Material Maker (open-source), conferindo o eixo Y do canal verde (OpenGL Y+ vs. DirectX Y-) e importando apenas o Albedo em sRGB (e mapas de dados em Linear).
+Rigging e Exportação: Teste as animações de Idle, Walk e Run uma por vez no preview (ou via Mixamo / DeepMotion) antes de aplicar ataques e exporte em .glb (para Three.js, Babylon.js, PlayCanvas e Godot) ou .fbx (para Unity e Unreal).
+7. Biblioteca de Prompts Prontos e Contratos Técnicos
+Os modelos atuais (Gemini 4, Nano Banana 3, GPT Image 2 e Seedream 5.0) punem listas genéricas de palavras-chave como "8k, trending on artstation, masterpiece". Os templates abaixo aplicam as fórmulas testadas das fontes do projeto e estão prontos para copiar e adaptar.
+7.1 Contrato de Arquitetura em 5 Partes (Google AI Studio / Gemini 4 Neon)
+Use este contrato como base em qualquer pedido de protótipo jogável no Build Mode ou Playground para eliminar física presa ao FPS, URLs de imagens quebradas e falhas de reinício:
+Build a playable 2.5D/3D web game prototype in React + Three.js (or single-file HTML5) with `thinkingLevel: high`.
+
+ARCHITECTURE CONTRACT (NON-NEGOTIABLE):
+1. Zero External Assets: Zero external URLs (.png, .glb, .mp3). Build all meshes from Three.js primitives, LatheGeometry, InstancedMesh, and procedural CanvasTexture.
+2. Clamped Delta-Time Loop: Use `const dt = Math.min((now - lastTime) / 1000, 0.05);` inside requestAnimationFrame so physics behave identically at 60Hz, 120Hz, and 144Hz, and cap pixelRatio at `Math.min(window.devicePixelRatio, 2)`.
+3. Explicit State Machine: Implement `MENU | PLAYING | GAME_OVER | VICTORY` with a single `resetGame()` function that cleanly resets score, timers, entity pools, particles, velocities, and event listeners.
+4. Procedural Web Audio SFX: Synthesize movement, attack, hit, and UI sounds using AudioContext, OscillatorNode, exponential gain ramps, and filtered white noise — unlocked cleanly on the first user gesture.
+5. Forgiving Hitboxes + Game Juice: Shrink player hurtboxes by 15-20% relative to visual bounds, and include 40ms hit-stop frames, subtle camera trauma shake, and pooled particle bursts on impact.
+6. Visual Calibration: Include a collapsible debug panel with sliders for camera FOV, sun angle/intensity, and bloom, plus a "Copy Settings as JSON" button.
+7.2 Turnaround de Personagem 3D Estilizado (Nano Banana 3 / GPT Image 2)
+Orthographic character turnaround sheet showing exact front view, side profile, and back view of a dark-fantasy void hunter in symmetrical A-pose. Clean distinct silhouette, dark navy blue stylized armor (#1E3A8A) with worn gold trim (#F59E0B), oversized angular pauldrons, pale skin (#E5D5C5), glowing cyan eyes (#06B6D4), deep purple asymmetrical cloak (#6B46C1) longer on the left side, and a curved sword strapped across his back. Hand-painted stylized low-poly PBR aesthetic, crisp material separation between brushed metal, rough leather, and matte cloth. Even flat neutral studio lighting, completely shadeless albedo illumination, zero cast shadows, zero rim light, zero ambient occlusion baked into colors. Isolated on a pure solid neutral gray (#808080) background. Strict visual consistency across all three views. Exclude: perspective distortion, dramatic lighting, floor shadows, vignette, text labels, watermark.
+7.3 Textura Contínua Seamless para Chão e Paredes (Nano Banana 3 / Flux Pro)
+Seamless tileable top-down orthographic game texture of mossy ancient temple flagstones, real-world scale 2x2 meters with stones roughly 30 cm wide. Warm beige weathered stone (#8B7355) with subtle crevices filled with dry olive moss (#4A5D23), micro-pitted surface. Completely flat diffuse overhead lighting, zero directional shadows, zero specular highlights, uniform brightness across all four edges so it tiles 4x4 with no visible seams or repeating blotches. Hand-painted stylized PBR finish suitable for deriving height, normal, and roughness maps. Exclude: perspective, vignette, borders, single focal object, harsh contrast.
+7.4 Cena Isométrica com Shader Cel-Shaded / NPR em Three.js (Gemini 4 Argon / Neon)
+Act as a Principal Graphics Programmer specializing in Three.js (r186+, WebGL2/WebGPU compatible) and GLSL/TSL shaders.
+Build a self-contained single-file HTML5 playable 2.5D isometric diorama slice.
+
+VISUAL & SHADER SPECIFICATION:
+1. Camera: OrthographicCamera tilted at 35.264 deg (or PerspectiveCamera with 20 deg narrow FOV at 38 deg tilt) with smooth damped target follow.
+2. Custom Cel-Shading (NPR) Shader: Quantized 3-band toon diffuse ramp with warm/purple shadow tinting (#2E2346, never pure gray/black), crisp Fresnel rim light (power 3.0, crystal cyan #06B6D4), and subtle inverted-hull outline pass ONLY on dynamic characters (thickness 0.015, extruded along smoothed normals).
+3. Ground & Materials: Procedural CanvasTexture (512x512) with baked soft ambient occlusion in corners, ACESFilmicToneMapping, and lightweight selective bloom on emissive accents.
+
+Apply the 5-Part Architecture Contract (< 60 draw calls, clamped dt <= 0.05, explicit FSM with resetGame(), Web Audio SFX, 18% smaller hurtboxes, 40ms hit-stop). Output ONLY clean, verified, immediately runnable code.
+7.5 Interface / HUD em Overlay para Google Stitch (DESIGN.md)
+Design a high-craft dark-fantasy Action RPG HUD and Inventory Overlay for a 16:9 desktop and mobile web viewport (pointer-events-none on HUD root, pointer-events-auto only on interactive controls).
+Visual Direction: Tactile carved obsidian (#0F0F0F) panels with weathered burnished gold (#F59E0B) 1px inner borders, crimson health bar (#DC2626), crystal cyan mana bar (#06B6D4), ember orange stamina bar (#F59E0B).
+Typography: Cinzel Serif for headers and item titles, Inter Tabular-Nums for crisp HP, score, and enemy counters.
+Components required:
+1. Top-left compact status cluster (HP 200x20px, Mana 150x15px, Stamina 150x15px).
+2. Top-right circular minimap (150x150px) and enemy counter ("12/15").
+3. Bottom-right 4-slot circular skill hotbar (60px each) with radial cooldown sweeps (Sword, Shield, Dash, Special).
+4. Toggleable 5x5 Inventory Drawer (25 slots, 60x60px, rarity border tiers: Common #9CA3AF, Uncommon #10B981, Rare #3B82F6, Epic #8B5CF6, Legendary #F59E0B, Mythic #EC4899) with hover stat-diff tooltips.
+Export component tokens as DESIGN.md and React + Tailwind CSS with zero hardcoded game physics inside UI components.
+7.6 Prompts Iniciais de Vertical Slice no Build Mode (Projetos do Caderno)
+Os dois prompts abaixo aplicam toda a metodologia acima diretamente às duas ideias registradas no notebook — o roguelite isométrico Shadow Realm: Echoes of the Void (Bioma 1) e o híbrido Rota 3: Diorama Fofo + Arena Elemental.
+Template A — Shadow Realm: Echoes of the Void (Bioma 1: Ruínas do Santuário):
+Build a playable 2.5D isometric roguelite action prototype in React + Three.js called "Shadow Realm: Echoes of the Void" (Biome 1: Sanctuary Ruins vertical slice).
+- Camera & Palette: 20-deg narrow FOV at ~38-deg tilt; Void Purple (#6B46C1), Shadow Blue (#1E3A8A), Ember Orange (#F59E0B), Crystal Cyan (#06B6D4), Blood Crimson (#DC2626), Stone (#8B7355), Moss (#4A5D23), Obsidian (#0F0F0F).
+- Scene & Actors: 15x15 tile temple ruin room with procedural mossy flagstones, broken pillars, and glowing cyan crystals; Player Kael (navy armor, gold trim, asymmetrical purple cloak, cyan eyes, curved sword); 4-6 Corrupted Sentinels patrolling and melee-attacking.
+- Controls & HUD: WASD/Arrows move (5 u/s), J/Click Light Slash (10 dmg), K Heavy Thrust (20 dmg + knockback), L Cyan Magic Projectile (15 dmg, 20 MP), Space Dash (0.3s i-frames, cyan trail, 20 SP, 1s CD), Shift Block (50% reduction). Overlay HUD with HP/MP/SP bars, enemy counter, and 4 skill cooldown slots.
+- Enforce the 5-Part Architecture Contract (zero external files, clamped dt <= 0.05s, explicit FSM + resetGame(), Web Audio SFX, 18% smaller hurtbox, 40ms hit-stop, screen shake, and collapsible Visual Tuning JSON sliders).
+Template B — Rota 3: Hub Diorama Fofo + Arena Elemental:
+Build a playable 2.5D web game prototype in React + Three.js called "Elemental Pets: Diorama & Arena".
+- Loop & Scenes: (1) HUB DIORAMA (Cozy Mode): floating 20x20m stylized diorama island at 38-deg tilt, 20-deg FOV, warm sunlight, with Nest/Food station (buff), Workbench (toggle cute hats), and Glowing Portal to Arena; (2) ELEMENTAL ARENA (Action Mode): desaturated slate-purple floor (#1E1B2E) with selective bloom for elemental VFX, waves of slimes/golems + 1 mini-boss.
+- Playable Trio (switch with 1/2/3): Fire Fox (#F59E0B, Burn), Lightning Bunny (Shock), Ice Penguin (#06B6D4, Chill). Elemental reactions: Fire+Lightning = Overload (AoE blast), Ice+Lightning = Shatter (burst dmg), Fire+Ice = Vaporize (1.5x dmg + steam).
+- Enforce the 5-Part Architecture Contract (zero external URLs, object pooling < 60 draw calls, clamped dt <= 0.05s, HUB|ARENA|GAME_OVER FSM with resetGame(), Web Audio SFX, 18% smaller hurtboxes, 40ms hit-stop, and floating reaction popups).
+8. Pontos Cegos, Limites Reais e Anti-Padrões de Produção
+Mesmo com modelos de fronteira em dezembro de 2026, existem gargalos estruturais em que a inteligência artificial falha de forma consistente. Reconhecer esses limites evita horas tentando forçar por prompt o que exige ajuste de engenharia ou ferramenta dedicada:
+Consistência Quadro a Quadro em Sprites 2D: Pedir um spritesheet animado completo de corrida ou ataque em geradores de imagem produz oscilação de silhueta e mixels (pixels de tamanhos diferentes) que piscam em movimento. A solução profissional é gerar 1 arte estática limpa com alpha, fatiar em partes e animar via Rig 2D (Spine / Godot Skeleton2D) ou converter o turnaround em malha 3D animada.
+Alucinação de Topologia e UVs para Deformação: Nenhuma IA de chat ou geração 3D em 1 clique garante edge loops anatomicamente corretos em ombros e joelhos ou ilhas UV sem emendas visíveis. Personagens principais e chefes precisam de retopologia e conferência de UVs no Blender ou Tripo antes de receber animações complexas.
+Acoplamento de requestAnimationFrame com useState do React: Ferramentas de vibe coding frequentemente colocam o estado frame a frame do jogo dentro de useState, disparando re-renderizações do DOM 60 vezes por segundo e derrubando a fluidez. O loop de jogo deve rodar em referências mutáveis (useRef ou store externa como Zustand), atualizando o HUD React apenas quando valores discretos mudam.
+Cegueira de Versão em Shaders WebGPU e TSL: Modelos treinados em código antigo misturam sintaxe GLSL de WebGL1 (texture2D, gl_FragColor) com WebGL2/GLSL3 (texture, out vec4) ou inventam nós inexistentes da Three.js Shading Language (TSL). Sempre fixe a versão exata da engine no prompt (como Three.js r186+) e valide no navegador.
+Anti-Padrões de Fluxo e Segurança: Trabalhar sem controle de versão (git), enviar prompts monolíticos gigantes tentando resolver pesquisa, arte, shaders e banco de dados de uma só vez, ou manter arquivos de instruções acima de 500 linhas sem separação modular leva a regressões onde um ajuste novo quebra mecânicas antigas. Além disso, aplicações geradas automaticamente com banco de dados (como em protótipos vibe coded) exigem auditoria de regras de segurança (RLS no Supabase ou regras do Firestore) antes de qualquer publicação aberta.
+9. Meta-Stack Recomendado para Fechar o Ciclo Completo
+Para unir velocidade de prototipagem no Google AI com qualidade comercial de lançamento na web (build leve e 60 FPS estáveis), a combinação mais eficiente organiza o trabalho em cinco fases sequenciais:
+Validação de Mecânica (Dia 1): Google AI Studio (Build Mode + Gemini 4 Neon com thinkingLevel: xhigh) aplicando o Contrato de 5 Partes para validar câmera, controles e game feel em minutos.
+Direção Visual e Texturas Base (Dias 2–4): Nano Banana 3 para folhas de referência (turnaround em luz plana), ícones e camadas transparentes; Alvo 2K e painéis JSON no AI Studio para calibrar luzes e pós-processamento.
+Malhas 3D e Materiais PBR (Dias 4–7): Tripo (P2.0) para gerar .glb com topologia quad e auto-rig, Meshy (com Remove Lighting) para texturização de personagens e Material Maker ou Blender (via MCP pilotado por Gemini 4 Argon) para assar lightmaps (UV2), AO e derivar mapas Normal/Roughness matematicamente válidos.
+Interface e Design System (Dias 5–6): Google Stitch para projetar menus, inventário e HUD em overlay e exportar o DESIGN.md.
+Engenharia, Shaders e Build Web (Produção Contínua): Sincronizar o projeto do AI Studio com o GitHub e evoluir em uma IDE agêntica (Google Antigravity ou Cursor) sobre Three.js (WebGPU + WebGL2), PlayCanvas, Babylon.js ou Godot 4, finalizando o empacotamento com compressão Meshopt nas malhas e KTX2 nas texturas.
