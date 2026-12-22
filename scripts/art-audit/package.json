@@ -1,0 +1,14 @@
+{
+  "name": "isinha47-art-audit",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "audit": "node audit.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}
