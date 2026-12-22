@@ -11,6 +11,10 @@ test('analisador ignora negações simples sem perder pistas positivas de outra 
  assert.ok(!matches.some(i=>['dashboard','webapp'].includes(i.id)));
  assert.equal(classify('Sem login e com dashboard de métricas')[0].id,'dashboard');
  assert.equal(classify('Não apenas métricas, mas também widgets')[0].id,'dashboard');
+ assert.equal(classify('Não precisa de login para arrastar cards no canvas')[0].id,'canvas');
+ assert.ok(!classify('Não precisa de login para arrastar cards no canvas').some(i=>i.id==='webapp'));
+ assert.equal(classify('Não é necessário login para testar parâmetros')[0].id,'playground');
+ assert.deepEqual(classify('Não quero um jogo para jogar'),[]);
  assert.ok(!classify('Uma interface em homenagem ao artista').some(i=>i.id==='game'));
 });
 test('URLs isoladas com e sem protocolo são rejeitadas, mas descrições com links são aceitas',()=>{
