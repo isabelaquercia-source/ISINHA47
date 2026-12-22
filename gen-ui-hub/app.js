@@ -8,10 +8,12 @@ const uid=()=>crypto.randomUUID();
 const routes=[['inicio','Visão geral','dashboard'],['canvas','Meu canvas','canvas'],['mapa','Mapa de interfaces','map'],['biblioteca','Biblioteca','library'],['prompts','Prompts & palavras','sparkles'],['estudos','Espaço de estudos','book'],['analisador','Desconstruir interface','search'],['agentes','Agentes & skills','bot']];
 const main=document.querySelector('#main'),modal=document.querySelector('#modal');
 const KEY='orbita-universe-v1';
+const CANVAS_ZOOM_KEY='orbita-canvas-zoom';
 let state=createInitialState(),storageHealthy=true;
 try{const stored=localStorage.getItem(KEY);if(stored)state=validateBackup(JSON.parse(stored));}catch{storageHealthy=false;}
 let route='inicio',libraryFilter='Todos',libraryQuery='',promptFilter='Todos',selectedConcept='webapp',mapZoom=1,canvasZoom=1,analysisResult=null,timerEnd=0,secondsLeft=25*60,searchQuery='';
-try{const zoom=Number(localStorage.getItem('orbita-canvas-zoom'));if(zoom>=.5&&zoom<=1.5)canvasZoom=zoom;}catch{}
+try{canvasZoom=readCanvasZoom(localStorage.getItem(CANVAS_ZOOM_KEY));}catch{}
+function readCanvasZoom(value){const zoom=Number(value);return zoom>=.5&&zoom<=1.5?zoom:1;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageHealthy=true;}catch{storageHealthy=false;toast('Não foi possível salvar. Exporte um backup para não perder suas ideias.');}document.querySelector('#save-status').textContent=storageHealthy?'Tudo salvo neste navegador':'Salvamento indisponível — exporte um backup';}
 function toast(message){
  const el=document.querySelector('#toast');clearTimeout(toast.timeout);
@@ -50,24 +52,22 @@ function zoomControls(kind,zoom,min){
  const area=kind==='map'?'mapa':'canvas';
  return `<div class="zoom-controls"><button class="icon-button" data-action="${kind}-zoom" data-value="-0.1" aria-label="Diminuir ${area}" aria-disabled="${zoom<=min}">−</button><button class="zoom-reset" data-action="${kind}-zoom" data-value="reset" aria-label="Redefinir zoom do ${area} (${Math.round(zoom*100)}%)">${Math.round(zoom*100)}%</button><button class="icon-button" data-action="${kind}-zoom" data-value="0.1" aria-label="Ampliar ${area}" aria-disabled="${zoom>=1.5}">+</button></div>`;
 }
-function updateZoom(kind,value){
+function setZoom(kind,after){
  const isMap=kind==='map';
  const before=isMap?mapZoom:canvasZoom,min=isMap?.6:.5;
- const after=value==='reset'?1:Math.max(min,Math.min(1.5,+(before+Number(value)).toFixed(1)));
  if(after===before)return;
+ if(isMap)mapZoom=after;else canvasZoom=after;
  const viewport=main.querySelector(isMap?'.map-scroll':'.canvas-viewport');
+ if(!viewport)return;
  const {scrollLeft,scrollTop}=viewport;
  if(isMap){
-  mapZoom=after;
   viewport.querySelector('.map-tree').style.setProperty('--map-zoom',after);
  }else{
-  canvasZoom=after;
   const board=canvasBounds(state.notes);
   const boardEl=viewport.querySelector('.canvas-board');
   boardEl.style.width=board.width*after+'px';
   boardEl.style.height=board.height*after+'px';
   boardEl.firstElementChild.style.transform=`scale(${after})`;
-  try{localStorage.setItem('orbita-canvas-zoom',after);}catch{}
  }
  viewport.scrollTo(scrollLeft*after/before,scrollTop*after/before);
  const controls=main.querySelector('.zoom-controls');
@@ -75,6 +75,13 @@ function updateZoom(kind,value){
  controls.children[1].textContent=`${Math.round(after*100)}%`;
  controls.children[1].setAttribute('aria-label',`Redefinir zoom do ${isMap?'mapa':'canvas'} (${Math.round(after*100)}%)`);
  controls.children[2].setAttribute('aria-disabled',after>=1.5);
+}
+function updateZoom(kind,value){
+ const before=kind==='map'?mapZoom:canvasZoom,min=kind==='map'?.6:.5;
+ const after=value==='reset'?1:Math.max(min,Math.min(1.5,+(before+Number(value)).toFixed(1)));
+ if(after===before)return;
+ setZoom(kind,after);
+ if(kind==='canvas')try{localStorage.setItem(CANVAS_ZOOM_KEY,after);}catch{}
 }
 function revealNote(note){
  const card=[...main.querySelectorAll('.canvas-note')].find(card=>card.dataset.note===note.id);
@@ -238,9 +245,23 @@ function finishDrag(event){
 }
 document.addEventListener('pointerup',finishDrag);document.addEventListener('pointercancel',finishDrag);
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&!modal.open&&document.querySelector('.menu-toggle').getAttribute('aria-expanded')==='true'){
-  setMenu(false);
-  document.querySelector('.menu-toggle').focus();
+ const menuToggle=document.querySelector('.menu-toggle');
+ if(!modal.open&&menuToggle.getAttribute('aria-expanded')==='true'&&menuToggle.getClientRects().length){
+  if(event.key==='Escape'){
+   setMenu(false);
+   menuToggle.focus();
+   return;
+  }
+  if(event.key==='Tab'){
+   const sidebar=document.querySelector('#sidebar');
+   const tabbable=[...sidebar.querySelectorAll('a[href], button, input, [tabindex]')].filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&el.getClientRects().length);
+   const active=document.activeElement;
+   if(!tabbable.includes(active)||active===(event.shiftKey?tabbable[0]:tabbable.at(-1))){
+    event.preventDefault();
+    (event.shiftKey?tabbable.at(-1):tabbable[0])?.focus();
+   }
+   return;
+  }
  }
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchDialog();}
  const handle=event.target.closest('[data-drag]');
@@ -256,6 +277,7 @@ setInterval(()=>{if(!timerEnd)return;const remaining=Math.max(0,Math.ceil((timer
 modal.addEventListener('click',event=>{if(event.target===modal){const rect=modal.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)modal.close();}});
 window.addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0);if(route==='canvas'&&pendingNote){revealNote(pendingNote);pendingNote=null;}else main.focus({preventScroll:true});});
 window.addEventListener('storage',event=>{
+ if(event.key===CANVAS_ZOOM_KEY){setZoom('canvas',readCanvasZoom(event.newValue));return;}
  if(event.key!==KEY||!event.newValue)return;
  try{
   const incoming=validateBackup(JSON.parse(event.newValue));
