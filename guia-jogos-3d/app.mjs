@@ -262,6 +262,10 @@ function searchResults(query) {
 }
 function findSearchTarget(chapter,query) {
   const q=normalize(query.trim());if(!q)return {};
+  if(chapter===5){
+    const genre=gameGenres.findIndex(g=>normalize(g.name)===q);
+    if(genre>=0)return {tab:'genres',selector:`[data-genre="${genre}"]`};
+  }
   if(chapter===7){
     for(let i=0;i<data.prompts.length;i++){
       const p=data.prompts[i],variant=p.variants.findIndex(v=>normalize(v.name+' '+v.text).includes(q));
