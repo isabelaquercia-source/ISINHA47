@@ -169,6 +169,7 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('click',event=>{
   const t=event.target.closest('button,a');if(!t)return;
+  if(t.classList.contains('skip')){event.preventDefault();$('#content').focus();$('#content').scrollIntoView({block:'start'});return;}
   if(t.hasAttribute('data-read')){readSections=readSections.includes(page)?readSections.filter(x=>x!==page):[...readSections,page];store('playbook-read',readSections);navigation();t.setAttribute('aria-pressed',String(readSections.includes(page)));t.innerHTML=icon(readSections.includes(page)?'check':'book')+(readSections.includes(page)?'Seção lida':'Marcar como lida');}
   if(t.dataset.sort){const key=t.dataset.sort;const column=Number(t.dataset.column);tableState[key]={...tableState[key],sort:column,reverse:tableState[key]?.sort===column?!tableState[key].reverse:false};updateTable(key);}
   if(t.hasAttribute('data-clear-compare')){selected=[];updateTable(selectedTable);compareTray();}

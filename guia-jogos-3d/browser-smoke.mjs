@@ -32,6 +32,7 @@ try{
   await call('Page.bringToFront');
   for(let n=1;n<=9;n++){await go(n);assert.ok(await evaluate('document.querySelector("h1").textContent.length>5'));}
   console.log('PASS: all nine chapters render');
+  await click('.skip');assert.equal(await evaluate('location.hash'),'#9');assert.equal(await evaluate('document.activeElement.id'),'content');
   await go(1);await input('[data-filter="environments"]','Playground');
   assert.equal(await evaluate('document.querySelectorAll("main tbody tr").length'),1);
   await input('[data-filter="environments"]','');
