@@ -8,4 +8,4 @@ export function toggleSelection(selected, id, limit = 3) {
   if (selected.includes(id)) return selected.filter(item => item !== id);
   return selected.length < limit ? [...selected,id] : selected;
 }
-export function safeRead(storage, key, fallback) {try {return JSON.parse(storage.getItem(key)) ?? fallback;} catch {return fallback;}}
+export function safeRead(storage, key, fallback) {try {return JSON.parse((typeof storage==='function'?storage():storage).getItem(key)) ?? fallback;} catch {return fallback;}}

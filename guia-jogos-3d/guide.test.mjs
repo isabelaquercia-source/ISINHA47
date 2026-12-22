@@ -61,5 +61,6 @@ test('texto externo é escapado e armazenamento inválido não interrompe a leit
   assert.equal(escapeHTML('<script>"&\''),'&lt;script&gt;&quot;&amp;&#39;');
   assert.deepEqual(safeRead({getItem:()=>'{invalid'},'read',[]),[]);
   assert.deepEqual(safeRead({getItem:()=>{throw new Error('disabled');}},'read',[]),[]);
+  assert.deepEqual(safeRead(()=>{throw new Error('Access denied');},'read',[]),[]);
   assert.equal(safeRead({getItem:()=> '"dark"'},'theme','light'),'dark');
 });

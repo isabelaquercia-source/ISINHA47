@@ -37,10 +37,10 @@ const subtitles = [
   'Um percurso de cinco fases para conectar prototipagem, arte e produção.'
 ];
 let data, page=1, architectureTab='styles', selected=[], selectedTable='', activeStage={assets:0,meta:0}, promptVariants={}, searchQuery='', toastTimer;
-let readSections = safeRead(localStorage,'playbook-read',[]);
+let readSections = safeRead(()=>window.localStorage,'playbook-read',[]);
 if (!Array.isArray(readSections)) readSections=[];
 const tableState={};
-const themes = safeRead(localStorage,'playbook-theme','light');
+const themes = safeRead(()=>window.localStorage,'playbook-theme','light');
 document.documentElement.dataset.theme = themes === 'dark' ? 'dark' : 'light';
 const store=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{/* Reading still works without storage. */}};
 function toast(message) {$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3200);}
