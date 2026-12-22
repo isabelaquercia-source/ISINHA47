@@ -45,7 +45,9 @@ dialog{width:min(440px,calc(100vw - 1.6rem));border:1px solid #9d7955;background
   #player-panel{right:calc(var(--hud-right) + var(--map-size) + var(--g))}
   #pad{left:var(--hud-left);width:var(--pad-size);height:var(--pad-size)}
   .map-tools{position:absolute;top:var(--hud-top);right:var(--hud-right);display:grid;justify-items:end;gap:.35rem}
-  .map-tools .map,.map-tools #menu{position:static}
+  .map-tools .map,.map-tools #menu,.map-tools #quality{position:static}
+  .map-buttons{flex-direction:column;align-items:end}
+  .map-tools #quality{max-width:var(--map-size);padding:.28rem .4rem;font-size:.62rem;line-height:1.15;text-align:center}
   .map{width:var(--map-size)}.actions{right:var(--hud-right)}
   #pad,.actions{bottom:var(--hud-bottom)}
   #hud{--action-row:44px;--action-gap:.35rem;--action-height:calc(2 * var(--action-row) + var(--action-gap))}
