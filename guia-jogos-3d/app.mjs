@@ -280,7 +280,7 @@ function findSearchTarget(chapter,query) {
   if(chapter===5&&normalize('Checklist de performance do projeto '+performanceItems.join(' ')).includes(q))return {tab:'performance',selector:'.performance-checklist'};
   if(chapter===5){
     const genre=gameGenres.findIndex(g=>normalize([g.name,g.loop,g.prototype,g.examples].join(' ')).includes(q));
-    if(genre>=0||normalize('Gêneros de jogos').includes(q))return {tab:'genres',selector:genre>=0?`[data-genre="${genre}"]`:'.genre-browser'};
+    if(genre>=0||normalize('Gêneros de jogos').includes(q))return {tab:'genres',selector:genre>=0?`[data-genre="${genre}"]`:'#genre-search'};
     const style=visualReferences.findIndex(r=>normalize(r.game+' '+r.description+' '+r.genre).includes(q));
     if(style>=0)return {tab:'styles',selector:`[data-style="${style}"]`};
   }

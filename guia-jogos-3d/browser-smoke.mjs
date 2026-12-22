@@ -99,6 +99,15 @@ try{
   await evaluate('document.querySelector("#tab-genres").focus()');await call('Input.dispatchKeyEvent',{type:'keyDown',key:'End'});assert.equal(await evaluate('document.activeElement.id'),'tab-performance');
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});assert.equal(await evaluate('document.activeElement.id'),'tab-styles');
   console.log('PASS: eight local real-game images, full-size scenes with sources, ten searchable genres, linked styles and five-tab keyboard navigation');
+  await call('Page.navigate',{url:base+'/?q=Plataforma#5'});await waitFor('document.querySelector("#tab-genres[aria-selected=true]")&&document.querySelector("[data-genre=\\"3\\"].search-match")');
+  await call('Page.navigate',{url:base+'/?q='+encodeURIComponent('proporções expressivas')+'#5'});await waitFor('document.querySelector(".style-card.search-match")');
+  assert.equal(await evaluate('document.querySelector(".style-card.search-match").tabIndex'),0);
+  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await call('Page.navigate',{url:base+'/?q='+encodeURIComponent('Gêneros de jogos')+'#5'});await waitFor('document.querySelector("#genre-search.search-match")');
+  assert.ok(await evaluate('(()=>{const r=document.querySelector("#genre-search").getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight})()'));
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await go(5);await click('[data-tab="styles"]');
+  console.log('PASS: exact Plataforma genre wins over multiplataforma; matched reference remains tabbable; genre overview search keeps mobile filter visible');
   await input('[data-filter="styles"]','tunic');assert.equal(await evaluate('document.querySelectorAll("main tbody tr").length'),1,await evaluate('document.querySelector("tbody").outerHTML'));
   await input('[data-filter="styles"]','');
   for(const n of [0,1,2,3])await click(`[data-index="${n}"]`);
