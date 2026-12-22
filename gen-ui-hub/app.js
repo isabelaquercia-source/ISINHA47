@@ -38,6 +38,10 @@ function setMenu(open){
  document.querySelector('#sidebar').classList.toggle('open',open);
  document.querySelector('.menu-toggle').setAttribute('aria-expanded',open);
 }
+function closeMenu(){
+ setMenu(false);
+ document.querySelector('.menu-toggle').focus();
+}
 function dashboard(){const done=state.tasks.filter(t=>t.done).length;return `${header('SEU UNIVERSO, EM MOVIMENTO',`Olá, Isabela <span class="greeting-spark">✧</span>`,'Um lugar para pensar livre, conectar ideias e criar do seu jeito.',newButton('Nova ideia','new-note'))}
  <section class="welcome-banner"><div class="welcome-copy"><span class="pill">✧ &nbsp; IDEIAS MERECEM ESPAÇO</span><h2>Seu próximo universo<br>começa com uma ideia.</h2><p>Das anotações soltas às interfaces que você imagina.<br>Está tudo aqui, esperando para se conectar.</p><button class="button dark" data-action="navigate" data-value="canvas">Explorar meu canvas ${icon('arrow')}</button></div><div class="orbital-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orbit-center">✳</div><span class="floating-icon orbit-book">${icon('book')}</span><span class="floating-icon orbit-card">${icon('layout')}</span><span class="floating-icon orbit-spark">${icon('sparkles')}</span><span class="orbit-tiny one">✧</span><span class="orbit-tiny two">✦</span><span class="orbit-tiny three">✧</span><span class="orbit-caption">tudo se conecta por aqui</span></div></section>
  <div class="stats-row"><div>${icon('folder')}<strong>${state.notes.length}</strong><span>ideias no canvas</span></div><div>${icon('sparkles')}<strong>${state.prompts.length}</strong><span>prompts guardados</span></div><div>${icon('map')}<strong>10</strong><span>formas de criar</span></div><div>${icon('check')}<strong>${done}<small>/${state.tasks.length}</small></strong><span>atividades concluídas</span></div></div>
@@ -167,6 +171,7 @@ document.addEventListener('click',async event=>{
  if(action==='reset-timer'){timerEnd=0;secondsLeft=25*60;render();return;}
  if(action==='export'){exportBackup();return;}
  if(action==='search'){searchDialog();return;}
+ if(action==='close-menu'){closeMenu();return;}
  if(action==='menu'){
   const open=el.getAttribute('aria-expanded')==='false';
   setMenu(open);
@@ -253,8 +258,7 @@ document.addEventListener('keydown',event=>{
  const menuToggle=document.querySelector('.menu-toggle');
  if(!modal.open&&menuToggle.getAttribute('aria-expanded')==='true'&&menuToggle.getClientRects().length){
   if(event.key==='Escape'){
-   setMenu(false);
-   menuToggle.focus();
+   closeMenu();
    return;
   }
   if(event.key==='Tab'){
