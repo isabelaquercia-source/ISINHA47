@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Livrão de Férias — 75 Ideias para Fazer com sua Filha (até 7 anos)</title>
+<meta name="description" content="Livrão interativo com 75 ideias de atividades de férias para fazer com crianças de até 7 anos: imprimir, recortar, construir, criar jogos online e explorar.">
+<style>
+  :root{
+    --bg:#f6f2ec; --bg2:#fffdf9; --ink:#2a2320; --ink2:#6b5f57;
+    --line:#e4dbd0; --card:#ffffff; --shadow:0 2px 10px rgba(90,70,50,.08);
+    --accent:#e2574c; --accent2:#3a8f6f; --accent3:#e8a13d; --accent4:#7a6ff0; --accent5:#3f8fb8;
+    --focus:#78a9ff; --ok:#2f9e63; --okbg:#e6f6ee;
+    color-scheme:dark light;
+  }
+  html[data-tema="escuro"]{ color-scheme:dark; }
+  html[data-tema="claro"]{ color-scheme:light; }
+  @media (prefers-color-scheme: dark){
+    html[data-tema="auto"]{
+      --bg:#181410; --bg2:#211b16; --ink:#f3ece4; --ink2:#b3a496;
+      --line:#3a312a; --card:#241d18; --shadow:0 2px 12px rgba(0,0,0,.5);
+      --focus:#8db3ff; --okbg:#12301f;
+    }
+  }
+  html[data-tema="escuro"]{
+    --bg:#181410; --bg2:#211b16; --ink:#f3ece4; --ink2:#b3a496;
+    --line:#3a312a; --card:#241d18; --shadow:0 2px 12px rgba(0,0,0,.5);
+    --focus:#8db3ff; --okbg:#12301f;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html.rm *, html.rm *::before, html.rm *::after{scroll-behavior:auto!important; transition:none!important; animation:none!important}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55; -webkit-text-size-adjust:100%;
+  }
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--focus); outline-offset:2px; border-radius:6px}
+
+  header.top{
+    background:linear-gradient(160deg,#e2574c 0%, #e8a13d 55%, #3a8f6f 100%);
+    color:#fff; padding:clamp(20px,4vw,44px) clamp(16px,4vw,32px) clamp(48px,7vw,72px);
+    text-align:center; border-radius:0 0 28px 28px;
+  }
+  header.top h1{margin:.1em 0 .2em; font-size:clamp(1.7rem,5vw,2.9rem); letter-spacing:-.02em}
+  header.top p{margin:.2em auto; max-width:640px; opacity:.95}
+  .tema-btn{
+    position:fixed; top:14px; right:14px; z-index:50;
+    background:var(--card); color:var(--ink); border:1px solid var(--line);
+    border-radius:999px; padding:8px 14px; font-size:.95rem; cursor:pointer; box-shadow:var(--shadow);
+  }
+
+  .progresso-wrap{
+    max-width:980px; margin:-34px auto 0; padding:0 16px; position:relative; z-index:5;
+  }
+  .progresso{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:16px 18px;
+  }
+  .progresso .linha-topo{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .progresso strong{font-size:1.05rem}
+  .barra{height:12px; background:var(--line); border-radius:999px; overflow:hidden; margin-top:10px}
+  .barra > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#e8a13d,#3a8f6f); border-radius:999px; transition:width .35s ease}
+
+  .controles{
+    max-width:980px; margin:18px auto 0; padding:0 16px;
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  .busca{
+    flex:1 1 240px; min-width:200px; display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; box-shadow:var(--shadow);
+  }
+  .busca input{
+    border:0; outline:0; background:transparent; color:var(--ink); font:inherit; width:100%;
+  }
+  .btn{
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:12px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; box-shadow:var(--shadow);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-destaque{background:var(--accent); border-color:var(--accent); color:#fff}
+
+  nav.vertentes{
+    max-width:980px; margin:14px auto 0; padding:0 16px;
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:6px;
+  }
+  nav.vertentes button{
+    flex:0 0 auto; display:flex; align-items:center; gap:7px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:999px; padding:9px 15px; font:inherit; font-weight:600; cursor:pointer; box-shadow:var(--shadow);
+    white-space:nowrap;
+  }
+  nav.vertentes button[aria-pressed="true"]{color:#fff; border-color:transparent}
+  nav.vertentes button .cnt{
+    background:rgba(127,127,127,.18); border-radius:999px; padding:1px 8px; font-size:.8rem; font-weight:700;
+  }
+  nav.vertentes button[data-v="0"][aria-pressed="true"]{background:var(--ink); }
+  nav.vertentes button[data-v="1"][aria-pressed="true"]{background:var(--accent3); color:#241d18}
+  nav.vertentes button[data-v="2"][aria-pressed="true"]{background:var(--accent)}
+  nav.vertentes button[data-v="3"][aria-pressed="true"]{background:var(--accent4)}
+  nav.vertentes button[data-v="4"][aria-pressed="true"]{background:var(--accent2)}
+  nav.vertentes button[data-v="5"][aria-pressed="true"]{background:var(--accent5)}
+
+  main{max-width:980px; margin:18px auto 60px; padding:0 16px}
+  .secao-v{margin:34px 0 8px; scroll-margin-top:20px}
+  .secao-v h2{font-size:clamp(1.3rem,3.5vw,1.8rem); display:flex; align-items:center; gap:10px; margin:0 0 4px; flex-wrap:wrap}
+  .secao-v .sub{color:var(--ink2); margin:0 0 14px}
+
+  .grade{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px}
+  article.card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:14px 16px; display:flex; flex-direction:column; gap:8px;
+    transition:transform .15s ease;
+  }
+  article.card:hover{transform:translateY(-2px)}
+  .card-head{display:flex; gap:10px; align-items:flex-start}
+  .check{
+    flex:0 0 auto; width:32px; height:32px; border-radius:50%;
+    border:2px solid var(--line); background:transparent; cursor:pointer;
+    font-size:1rem; line-height:1; color:transparent; display:grid; place-items:center;
+  }
+  .check[aria-pressed="true"]{
+    background:var(--ok); border-color:var(--ok); color:#fff;
+  }
+  article.card.done{background:var(--okbg)}
+  article.card.done h3{text-decoration:line-through; text-decoration-thickness:2px; color:var(--ink2)}
+  .card-head h3{margin:0; font-size:1.02rem; line-height:1.3}
+  .meta{display:flex; gap:8px; flex-wrap:wrap; font-size:.78rem; color:var(--ink2)}
+  .meta span{background:rgba(127,127,127,.12); border-radius:999px; padding:2px 9px}
+  details.det{border-top:1px dashed var(--line); padding-top:8px}
+  details.det summary{
+    cursor:pointer; font-weight:600; color:var(--ink2); list-style:none; user-select:none;
+  }
+  details.det summary::-webkit-details-marker{display:none}
+  details.det summary::before{content:"▸ Como fazer "; }
+  details.det[open] summary::before{content:"▾ Fechar "; }
+  details.det ol{margin:8px 0 4px; padding-left:20px}
+  details.det li{margin:4px 0}
+  .material{font-size:.9rem; margin:6px 0 0}
+  .dica{font-size:.88rem; background:rgba(232,161,61,.14); border-radius:10px; padding:7px 10px; margin:8px 0 0}
+
+  .vazio{display:none; text-align:center; color:var(--ink2); padding:40px 10px; font-size:1.05rem}
+
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--bg); border-radius:12px; padding:12px 20px;
+    font-weight:700; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+    z-index:60; max-width:90vw; text-align:center;
+  }
+  #toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  footer.rodape{max-width:980px; margin:40px auto 30px; padding:0 16px; color:var(--ink2); font-size:.9rem; text-align:center}
+  footer.rodape button{margin-top:10px}
+
+  @media (max-width:520px){
+    .grade{grid-template-columns:1fr}
+    .controles .btn{flex:1 1 auto; text-align:center}
+  }
+  @media print{
+    .tema-btn,.controles,nav.vertentes,#toast,.btn{display:none!important}
+    details.det{display:block!important}
+    header.top{border-radius:0}
+    body{background:#fff; color:#000}
+    article.card{break-inside:avoid; box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<button class="tema-btn" id="btnTema" type="button" aria-label="Alternar tema">🌓 Auto</button>
+
+<header class="top">
+  <h1>📖 LIVRÃO DE FÉRIAS</h1>
+  <p><strong>75 ideias super divertidas</strong> para fazer com sua filha (de 3 a 7 anos) nas férias —
+  para <em>imprimir</em>, <em>recortar</em>, <em>construir</em>, <em>criar jogos online</em> e <em>explorar</em>. Vamos brincar! 🎉</p>
+</header>
+
+<div class="progresso-wrap">
+  <div class="progresso" role="group" aria-label="Progresso das atividades">
+    <div class="linha-topo">
+      <strong id="txtProgresso">0 de 75 aventuras concluídas</strong>
+      <span id="txtNivel">Nível: Sócia das Férias Recém-Chegada 🌱</span>
+    </div>
+    <div class="barra" aria-hidden="true"><i id="barraFill"></i></div>
+  </div>
+</div>
+
+<div class="controles">
+  <div class="busca">
+    <span aria-hidden="true">🔎</span>
+    <input id="busca" type="search" placeholder="Buscar ideia (ex.: papelão, slime, pipa…)" aria-label="Buscar ideia">
+  </div>
+  <button class="btn btn-destaque" id="btnSorte" type="button">🎲 Ideia surpresa!</button>
+</div>
+
+<nav class="vertentes" id="navVertentes" aria-label="Filtrar por vertente"></nav>
+
+<main id="conteudo">
+  <div class="vazio" id="vazio">Nenhuma ideia encontrada com esse filtro… 🤔<br>Tente outra palavra ou limpe a busca!</div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer class="rodape">
+  <p>💕 Feito com amor para as férias de vocês. O progresso fica salvo neste navegador automaticamente.</p>
+  <p>✂️ Regra de ouro: tesoura com ponta redonda e sempre com um adulto por perto. E não esqueça: o objetivo é se divertir JUNTAS, não ficar perfeito!</p>
+  <button class="btn" id="btnReset" type="button">🔄 Zerar progresso</button>
+</footer>
+
+<script>
+"use strict";
+
+/* ================= DADOS: 5 VERTENTES x 15 IDEIAS = 75 ================= */
+
+const VERTENTES = [
+  {id:1, emoji:"🖨️", nome:"Imprimir e Colorir", cor:"#e8a13d",
+   sub:"Papel, canetinha e muita cor — para imprimir ou desenhar à mão e colorir juntas."},
+  {id:2, emoji:"✂️", nome:"Recortar e Colar", cor:"#e2574c",
+   sub:"Tesoura com ponta redonda, cola, papéis e materiais de casa — mãos à obra!"},
+  {id:3, emoji:"🔨", nome:"Fazer e Construir", cor:"#7a6ff0",
+   sub:"Brinquedos e brincadeiras construídas com caixas, garrafas e o que tiver em casa."},
+  {id:4, emoji:"💻", nome:"Criar Jogos Online", cor:"#3a8f6f",
+   sub:"Com a sua ajuda, ela vira criadora de jogos e histórias digitais — sem precisar saber ler ainda."},
+  {id:5, emoji:"🌿", nome:"Explorar e Descobrir", cor:"#3f8fb8",
+   sub:"Ciência maluca, cozininha, movimento e descobertas — dentro e fora de casa."}
+];
+
+const IDEIAS = [
+/* ================== VERTENTE 1 — IMPRIMIR E COLORIR ================== */
+[
+ {t:"Livrinho de colorir autoral", d:"Vocês duas criam os personagens e montam um livro de colorir do jeitinho de vocês.", m:"Folhas A4, canetinhas, grampeador ou fita adesiva",
+  p:["Cada folha vira uma página: desenhe um personagem, cenário ou padrão (bolinhas, listras, flores).","Deixe os contornos em preto grosso para ela colorir dentro.","Empilhe as folhas, faça uma capa e grampeie ou cole a lateral.","Inventem um título tipo “O Livro da Alice” e escrevam juntas."],
+  min:"30 min", tip:"Deixe-a desenhar algumas páginas com você — misturar desenhos das duas fica lindo."},
+ {t:"Jogo da memória caseiro", d:"Um clássico feito por vocês, com figuras que ela mesma escolheu.", m:"12 cartõezinhos de papelão ou cartolina, canetinhas, régua",
+  p:["Corte 6 pares de cartões iguais (pode usar fotos, figuras recortadas ou desenhos).","Desenhem uma figura em cada par: gato, estrela, coração…","Vire todos para baixo e joguem achando os pares.","Quem achar mais pares ganha um abraço apertado!"],
+  min:"25 min", tip:"Comece com só 4 pares para ela não frustrar e vá aumentando."},
+ {t:"Mapa do tesouro em papel", d:"Um mapa enrolado onde o X marca o tesouro escondido pela casa.", m:"Folha de papel, canetinha, sachê de chá ou café para envelhecer (opcional)",
+  p:["Desenhem juntos o mapa da casa ou do quarto com caminhos, armários e móveis.","Marque o X onde vai estar o tesouro (um biscoito, um brinquedo, uma moedinha).","Rasgue as bordas do papel e passe sachê de chá molhado para parecer antigo.","Ela segue o mapa e encontra o tesouro — depois troquem os papéis!"],
+  min:"30 min", tip:"Deixe-a esconder o próximo tesouro para você procurar — ela AMARÁ te guiar."},
+ {t:"Coroa de Rei ou Rainha das Férias", d:"Para coroar o começo (e cada dia!) incrível das férias.", m:"Cartolina dourada ou colorida, tesoura, cola, botões ou papel colorido",
+  p:["Corte uma tira de cartolina do tamanho da cabeça dela.","Recorte pontas triangulares em cima para virar coroa.","Ela decora com colagens, bolinhas e o nome dela.","Cole as pontas para fechar e pronto: longa vida à rainha das férias!"],
+  min:"20 min", tip:"Faça uma coroa para você também — elas fotografam lindas juntas."},
+ {t:"Cartaz das Regras das Férias", d:"As regras da casa nas férias, escritas e desenhadas pela própria dona da casa.", m:"Cartolina, canetinhas, adesivos",
+  p:["Perguntem juntas: o que é importante nas férias?","Escrevam 5 regras divertidas e desenhem um símbolo para cada uma.","Ela assina embaixo como “dona das regras”.","Cole na geladeira ou na porta do quarto."],
+  min:"25 min", tip:"Inclua uma regra pra você também — tipo “a mamãe tem que brincar de pelo menos 3 jogos por dia”."},
+ {t:"Diploma de Férias Incríveis", d:"Um certificado oficial (e emocionante) de aprovada com louvor nas férias.", m:"Folha, canetinha, fita ou lã",
+  p:["Desenhe uma moldura bem bonita e escreva “DIPLOMA DE FÉRIAS INCRÍVEIS”.","Deixe espaço para o nome dela e para estrelinhas.","No fim das férias (ou da semana), entregue o diploma com cerimônia.","Cole a fita como uma medalha e pendure na parede."],
+  min:"15 min", tip:"Faça um por semana de férias — no fim, ela terá uma coleção de conquistas."},
+ {t:"Máscaras de animais", d:"Gato, borboleta, leão… quem ela for hoje depende da máscara!", m:"Cartolina, elástico ou palha de churrasco, tesoura, cola, lápis de cor",
+  p:["Desenhe a máscara em cartolina (ou recorte um molde simples de gato ou borboleta).","Fure os olhos com a ponta da tesoura (essa parte é sua).","Ela colore e cola detalhes: bigodes, antenas, juba.","Prenda com elástico nas laterais ou cole numa palha para segurar."],
+  min:"30 min", tip:"Depois brinquem de adivinhar o animal: “quem é que faz miau e tem bigodes?”."},
+ {t:"Tabuleiro de trilha caseiro", d:"Um jogo de trilha desenhado por vocês, com desafios malucos.", m:"Papel kraft ou A3, dado (ou cubo de papelão), botões ou tampinhas",
+  p:["Desenhem uma trilha de casinhas numeradas de 1 a 30 com curvas malucas.","Em algumas casas, escreva desafios: “ruja como galinha”, “pule 3 vezes”, “volte 2 casas”.","Decorem o tabuleiro com desenhos de vocês.","Joguem com dado e marcadores — o primeiro a chegar vence!"],
+  min:"45 min", tip:"Ela mesma escolhe alguns desafios — é o tabuleiro DELA."},
+ {t:"Puzzle de foto ou desenho", d:"Um quebra-cabeça personalizado com uma foto de vocês duas.", m:"Foto impressa ou desenho, cartolina, cola, tesoura",
+  p:["Cole a foto/desenho numa cartolina e deixe secar bem.","Vire de costas e desenhe uma grade de peças (grandes para começar).","Você recorta nas linhas.","Misture e montem juntas — cronometrem para ver o recorde!"],
+  min:"30 min", tip:"Faça dois níveis: um fácil (6 peças) e um difícil (16 peças)."},
+ {t:"Bloquinho de “O que fizemos hoje”", d:"Um diário de férias com um desenho por dia — memória para sempre.", m:"Caderninho ou folhas presas, lápis de cor, adesivos",
+  p:["Cada dia, ela desenha UMA coisa divertida que fizeram.","Você escreve a data e uma frase do que ela contou.","Cole um adesivo ou carimbo de “nota do dia” (1 a 5 estrelas).","No fim das férias, leiam o bloquinho inteiro juntas."],
+  min:"10 min/dia", tip:"Esse vira um patrimônio de família — guarde bem!"},
+ {t:"Caça ao tesouro de figuras", d:"Uma lista ilustrada de coisas para encontrar pela casa ou rua.", m:"Folha, canetinha, prancheta ou papelão duro (opcional)",
+  p:["Listem 8 a 10 coisas para achar: algo vermelho, algo redondo, um ursinho…","Ela desenha cada item da lista (sem escrever, só desenhar!).","Vocês saem procurando — ela risca o que achou.","Prêmio: escolher o lanche da tarde."],
+  min:"30 min", tip:"Ótimo para dias de “estou entediada” — a caça tira o tédio na hora."},
+ {t:"Cenário de papel para teatrinho", d:"Uma casinha, floresta ou castelo desenhado em papel grande para o teatrinho.", m:"Folha grande (A3 ou Kraft), canetinhas, caixa de sapato (opcional)",
+  p:["Desenhem um cenário: casa, jardim, castelo…","Recortem janelas e portas que abrem (dobradinhas).","Usem bonequinhos ou dedoches para encenar.","Ela cria a história, você faz a voz dos personagens!"],
+  min:"40 min", tip:"Filmem o teatrinho com o celular — depois assistam juntas rindo."},
+ {t:"Álbum de adesivos e figurinhas", d:"Um álbum onde cada figurinha colada é uma memória das férias.", m:"Caderninho, revistas velhas, jornais, folhetos, cola",
+  p:["Cada página do álbum tem um tema: animais, comidas, cores…","Ela folheia revistas e recorta o que combina com o tema.","Cola as figurinhas e decora a página.","Escrevam legendas juntas: “esse leão parece o papai dormindo”."],
+  min:"35 min", tip:"Panfletos de supermercado são ótimos (e grátis) para recortar comidinhas."},
+ {t:"Cartões para dar de presente", d:"Cartões artesanais para o papai, avó, professora… espalhar amor!", m:"Cartolina dobrada ao meio, cola, papéis coloridos, botões, fitas",
+  p:["Dobre cartolinas ao meio para virar cartões.","Ela decora a capa com colagens e desenhos.","Escrevam juntos uma mensagem dentro (você anota o que ela ditar).","Entreguem para a família — ou colem no mural do amor da geladeira."],
+  min:"25 min", tip:"Alguns cartões podem ser “cupons”: “este cartão vale um abraço infinito”."},
+ {t:"Cores mágicas: papel + água", d:"Descobrir como as cores se misturam, com uma pintura de arrepio.", m:"Papel grosso, tinta guache ou anilina diluída, pincel, copo com água",
+  p:["Pintem manchinhas de duas cores primárias lado a lado (azul + amarelo).","Ela molha o pincel e mistura as bordas das cores… e a cor nova aparece!","Contem em voz alta: “azul com amarelo dá… VERDE!”","Depois deixem secar — vira uma pintura de “ciência artística”."],
+  min:"20 min", tip:"Cubra a mesa com jornal e vista uma camiseta velha — bagunça faz parte!"}
+],
+/* ================== VERTENTE 2 — RECURTAR E COLAR ================== */
+[
+ {t:"Mosaico de papel picado", d:"Uma obra de arte colorida feita de pedacinhos — terapia para as duas!", m:"Papéis coloridos, tesoura, cola, cartolina ou caixa de papelão",
+  p:["Ela pica papéis coloridos em pedacinhos (sem precisar ser perfeito).","Desenhe um contorno na cartolina: coração, arco-íris, peixe…","Ela cola os pedacinhos dentro do contorno, como um mosaico.","Decorem juntos o mural da sala com o resultado."],
+  min:"30 min", tip:"Excelente para treinar coordenação motora sem parecer tarefa."},
+ {t:"Colagem de folhas e natureza", d:"Arte com tesouros coletados no passeio: folhas, flores e gravetos.", m:"Folhas, flores secas, cartolina, cola branca",
+  p:["Primeiro, façam uma “caça de folhas” no quintal ou praça (formas e cores diferentes).","Ela organiza as folhas na cartolina até criar uma figura: um animal, uma árvore, um rosto.","Cole tudo com cola branca.","Deixe secar embaixo de livros pesados para ficar lisinha."],
+  min:"40 min", tip:"Fotografe a obra pronta — folhas secas quebram com o tempo."},
+ {t:"Boneco articulado de papel", d:"Um bonequinho com braços e pernas que mexem de verdade!", m:"Papel cartão, mini tachinhas ou linha, tesoura, furador",
+  p:["Desenhem um boneco com membros separados: cabeça, tronco, braços e pernas.","Ela colore e você recorta cada parte.","Junte as partes nos ombros e no quadril com tachinhas ou linha frouxa.","Ela move os membros e faz o boneco dançar!"],
+  min:"40 min", tip:"Façam dois bonecos e encenem uma conversa entre eles."},
+ {t:"Dedoches de animais", d:"Pequeninos personagens de papel para os dedos virarem atores.", m:"Papel sulfite ou cartolina, cola, canetinhas",
+  p:["Cortem tiras de papel que fechem em anel no dedo dela.","Cole uma cabecinha de animal em cima de cada anel: sapo, coelho, pato.","Decorem os rostinhos.","Montem um teatrinho de dedos atrás do sofá ou dentro de uma caixa!"],
+  min:"30 min", tip:"Guardem os dedoches numa caixinha de “elenco teatral”."},
+ {t:"Colagem com macarrão e grãos", d:"Textura de verdade na arte: feijão, macarrão e arroz viram quadro.", m:"Macarrão cru de formatos diferentes, feijão, arroz, cartolina, cola",
+  p:["Desenhe um contorno simples na cartolina (flor, casa, sol).","Ela passa cola dentro do contorno com o pincel ou o dedo.","Salpica e cola os grãos, explorando texturas e formatos.","Quando secar, é uma pintura “de verdade” que se sente!"],
+  min:"30 min", tip:"Ótima atividade sensorial — fale os nomes dos formatos enquanto colam."},
+ {t:"Vitral de papel de seda", d:"A janela de casa vira um vitral colorido que brilha com o sol.", m:"Papel de seda (ou celofane), cartolina, cola, tesoura, fita adesiva",
+  p:["Recorte uma moldura na cartolina (coração, estrela, flor).","Ela pica papéis de seda coloridos.","Cole os pedacinhos cobrindo o buraco da moldura (fica translúcido!).","Cole na janela e vejam a luz colorida entrando."],
+  min:"30 min", tip:"Façam vários em formatos diferentes — a janela vira um jardim de luz."},
+ {t:"Fantoche de sacola de papel", d:"Uma sacola de papel vira um personagem que fala e faz caretas.", m:"Sacola de papel (tipo lanche), cola, papel colorido, botões, fios de lã",
+  p:["A base do fantoche é a parte de baixo da sacola dobrada (é a boca do personagem).","Cole olhos de botão, cabelo de lã, língua de papel vermelho.","Dêem um nome e uma voz engraçada ao personagem.","Façam uma “entrevista na TV de casa” com ele!"],
+  min:"35 min", tip:"O fantoche pode “entrevistar” a sua filha — ela conta o dia inteiro pra ele."},
+ {t:"Relógio de papel com ponteiros", d:"Ela aprende as horas brincando de acertar o relógio.", m:"Papel cartão, tachinha, tesoura, canetinha, papelão (base)",
+  p:["Desenhem um círculo grande e marquem os números 1 a 12 (ela pode copiar).","Recortem dois ponteiros (um curto, um comprido) e prendam no centro com tachinha.","Cole o relógio num pedaço de papelão para ficar firme.","Brinquem: “que horas são pro lanche?” — ela move os ponteiros."],
+  min:"35 min", tip:"Comece só com as horas certas (3 horas, 7 horas) antes de falar em minutos."},
+ {t:"Corrente decorativa de papel", d:"Enfeitar o quarto com uma corrente de aneizinhos coloridos.", m:"Papéis coloridos, tesoura, cola ou fita adesiva",
+  p:["Cortem tiras de papel de mais ou menos 2 cm por 12 cm.","Ela cola (ou gruda com fita) as pontas de uma tira formando um anel.","Enfia a próxima tira pelo anel e fecha… e assim por diante!","Pendurem no quarto, na porta ou na janela."],
+  min:"25 min", tip:"Cada anel pode representar 1 dia de férias — desfaçam um por dia até acabar!"},
+ {t:"Cartão pop-up surpresa", d:"Abrir o cartão e… uma flor ou coração pula para fora!", m:"Cartolina, tesoura, cola, canetinhas",
+  p:["Dobre a cartolina ao meio.","Façam dois cortes pequenos paralelos na dobra central e dobrem para dentro (esse pedacinho vai “saltar”).","Cole uma flor, estrela ou coração nesse pedacinho saltitante.","Decorem a capa e escrevam a mensagem dentro."],
+  min:"30 min", tip:"Deem o cartão para alguém da família pessoalmente — a reação é impagável."},
+ {t:"Simetria mágica de tinta", d:"A arte do espelho: pinte metade e a outra metade se copia sozinha.", m:"Folha de papel, tinta guache líquida, pincel",
+  p:["Dobre a folha ao meio e abra de novo.","Ela pinta formas e bolinhas em SÓ UM lado, bem perto da dobra.","Feche a folha, aperte bem… e abra de novo!","A tinta se espelhou: nasceu uma borboleta (ou o que a imaginação mandar)."],
+  min:"15 min", tip:"Depois de secar, ela desenha detalhes por cima: olhos, asas, sorrisos."},
+ {t:"Porta-retrato de papelão", d:"Moldura linda para aquela foto de vocês duas de férias.", m:"Papelão de caixa, tesoura, cola, papéis coloridos, botões, lã",
+  p:["Corte duas molduras de papelão do tamanho da foto (uma atrás, uma na frente, com “janelinha”).","Ela decora a moldura da frente com colagens, laços, carinhas.","Cole as duas molduras deixando um buraquinho em cima para encaixar a foto.","Presenteiem alguém — ou deixe no cabeceiro da cama."],
+  min:"40 min", tip:"Tirem a foto ESPECIALMENTE para esse projeto — vira um ritual de férias."},
+ {t:"Recorte livre de revistas", d:"Praticar tesoura recortando figuras que ela escolher — sem regra!", m:"Revistas velhas, tesoura com ponta redonda, cola, caderno",
+  p:["Ela folheia revistas e recorta TUDO que achar legal: comidas, bichos, cores.","Cole as figuras num caderno, agrupando por tema se quiser.","Dêem nome a cada página: “minhas comidas preferidas”, “bichinhos fofos”.","Depois, usem as páginas para jogar adivinhação ou contar histórias."],
+  min:"25 min", tip:"Deixe recortar livremente — esse É o objetivo: o caderno é só desculpa para praticar."},
+ {t:"Casinha de papel para bonequinhos", d:"Uma casa inteira de papel para os bonequinhos morarem.", m:"Papel kraft ou caixa de cereal, tesoura, cola, canetinhas",
+  p:["Desenhem e recortem as paredes, telhado e janelas (os cortes difíceis são seus).","Ela decora cada cômodo: tapete, cama, quadros na parede.","Recortem mobília simples: mesa, cama, banheira.","Os dedoches de animais (da ideia anterior!) podem morar nela."],
+  min:"45 min", tip:"Façam um cômodo por dia — a casa cresce durante as férias."},
+ {t:"Colagem de retalhos de tecido", d:"Textura, cor e costurinha imaginária com retalhos de casa.", m:"Retalhos de tecido ou feltro, cola, cartolina, tesoura (para tecido)",
+  p:["Juntem retalhos de roupas velhas ou feltro em várias cores.","Ela recorta ou rasga pedacinhos (rasgar tecido é ótimo para os dedos!).","Cole formando uma “colcha de retalhos” ou um animal de feltro.","Passem a mão no quadro pronto e sintam as texturas juntas."],
+  min:"35 min", tip:"Se ela gostar, dê uma agulha de crochê sem fio para “costurar” de mentirinha."}
+],
+/* ================== VERTENTE 3 — FAZER E CONSTRUIR ================== */
+[
+ {t:"Cabana de lençóis", d:"A construção lendária: um esconderijo épico na sala.", m:"Lençóis, cadeiras, prendedores, almofadas",
+  p:["Prendam um lençol entre cadeiras ou na mesa para formar o teto.","Coloquem almofadas e cobertinhas dentro.","Entrem juntas com lanterna e lanchinho.","Dêem um nome à cabana: “Castelo da Alice” — e façam sessão de filmes dentro dela."],
+  min:"30 min", tip:"Pode virar a “casa” oficial das férias: ler histórias e cochilar dentro dela."},
+ {t:"Boliche de garrafinhas", d:"Um boliche inteiro feito de garrafas PET no corredor de casa.", m:"10 garrafas PET pequenas, areia ou arroz (para pesar), bola, fita colorida",
+  p:["Lavem bem as garrafas e coloquem um pouquinho de areia ou arroz dentro.","Ela decora cada garrafa com fita, papel e desenhos (números de 1 a 10).","Montem a pista no corredor e marquem a linha de arremesso com fita.","Joguem várias rodadas e somem os pontos (contar brincando é matemática disfarçada!)."],
+  min:"40 min", tip:"Registrem os recordes num papel colado na parede: “recorde da mamãe: 8 pontos”."},
+ {t:"Telefone de copos", d:"Comunicação secreta entre quartos — funciona de verdade!", m:"2 copos (papel ou plástico rígido), barbante de 3 a 5 m, pedacinho de palito, fita",
+  p:["Fure o fundo de cada copo (essa parte é sua).","Passe o barbante pelos furos e dê um nó em cada ponta (com pedacinho de palito para não escapar).","Cada uma vai para um cômodo e estica o barbante.","Falem baixinho no copo — e a voz viaja! Façam “telefonemas engraçados”."],
+  min:"20 min", tip:"Inventem uma senha secreta para começar cada ligação: “cus-cus, 1, 2, 3!”."},
+ {t:"Pista de bolinhas com rolos de papelão", d:"Um circuito maluco onde bolinhas descem, giram e saltam.", m:"Rolos de papel higiênico/papel toalha, caixa de papelão, fita adesiva, bolinhas ou pompons",
+  p:["Colem os rolos na caixa ou na parede formando caminhos: inclinados, curvos, em ziguezague.","Testem com uma bolinha e ajustem a inclinação juntos.","Ela decora os rolos com desenhos.","Inventem regras: a bolinha que rolar mais longe ganha!"],
+  min:"45 min", tip:"Cole alguns rolos na porta do armário — a pista fica na altura dos olhos dela."},
+ {t:"Castelo de caixas de papelão", d:"O castelo oficial da princesa (ou do dragão) da casa.", m:"Caixas de papelão grandes, tesoura/estilete (sua parte), tinta, fita",
+  p:["Fechem algumas caixas e empilhem formando torres.","Corte ameias no topo (em ziguezague) — com o estilete, você.","Colem papel de presente ou pintem tudo: pedras, bandeiras, portão.","Quando secar, ela entra e defende o reino!"],
+  min:"1 hora (bom para um dia inteiro)", tip:"Deixem uma janela de “espionagem” e um telhado de tecido — os detalhes fazem a mágica."},
+ {t:"Pote de calma com purpurina", d:"Quando a emoção transbordar, chacoalha o pote e respira junto.", m:"Pote de vidro com tampa (ou garrafa PET), água, cola líquida ou gel, purpurina, corante",
+  p:["Encha o pote quase até o topo com água morna e cola líquida.","Ela despeja purpurina e escolhe a cor do corante.","Fechem bem a tampa (cole com fita para garantir).","Chacoalhem e assistam à neve de purpurina assentar — respirem fundo juntas."],
+  min:"25 min", tip:"Use nas birras e antes de dormir: “vamos ver a neve caindo e respirar 3 vezes”."},
+ {t:"Barquinho que flutua de verdade", d:"Um navio que navega na banheira ou numa bacia.", m:"Caixa de leite lavada ou isopor, palito, papel colorido, fita, bacia grande",
+  p:["Corte a caixa de leite ao meio no sentido do comprimento — é o casco.","Ela decora com papel: velas, bandeirinhas, nome do navio.","Cole o palito no centro e prenda a vela de papel.","Testem na banheira ou bacia: flutua? E com bonequinhos a bordo?"],
+  min:"35 min", tip:"Brinquem de “contar quantos bonequinhos cabem antes de afundar” — física brincando!"},
+ {t:"Xilofone de copos com água", d:"Uma banda completa de copos: cada um com uma nota diferente.", m:"5 a 6 copos de vidro iguais, água, colher de pau ou colherzinha",
+  p:["Forrem a mesa (água vai molhar tudo, faz parte!).","Encham os copos com quantidades diferentes de água: do mais cheio ao mais vazio.","Batam com a colher e ouçam: mais água = som mais grave!","Ela arruma os copos até achar uma “música” — tentem tocar parabéns juntos."],
+  min:"25 min", tip:"Cantem enquanto tocam e gravem um vídeo da “Banda das Férias”."},
+ {t:"Maracas de garrafinha", d:"Instrumento musical com som de verdade, decorado com o estilo dela.", m:"Garrafinha PET pequena, arroz, feijão ou botões, fita, papel colorido",
+  p:["Coloquem um punhado de arroz ou botões dentro da garrafinha.","Fechem bem a tampa (colem com fita para não abrir).","Ela decora com papel, fita e desenhos.","Lancem a “Marcha das Maracas”: um ritmo para marchar pela casa!"],
+  min:"20 min", tip:"Façam uma para cada uma e formem a banda da família."},
+ {t:"Jogo de argolas de papelão", d:"Arremesso preciso com argolas feitas à mão.", m:"Papelão, tesoura, tinta ou fita colorida, garrafa ou cone de papel",
+  p:["Recortem argolas de papelão (desenhem círculos e cortem o centro — você ajuda nas curvas).","Ela pinta cada argola de uma cor.","Coem uma garrafa em pé num pedaço de papelão como alvo.","Brinquem de acertar as argolas — 1 ponto para perto, 3 pontos para longe."],
+  min:"30 min", tip:"Mudem a distância do alvo conforme ela melhora — sempre desafiador, nunca frustrante."},
+ {t:"Pipa de saquinho", d:"Uma pipa leve que voa de verdade no parque ou quintal.", m:"Saquinho de plástico (tipo mercado), varetas ou palitos de churrasco, linha, fita",
+  p:["Montem uma cruz com os palitos e prendam com fita.","Estiquem o saquinho sobre a cruz e colem as bordas no plástico.","Coem tirinhas de fita ou sacola no rabo (o “rabinho” equilibra a pipa).","Amarrem uma linha comprida e vão ao parque num dia de vento!"],
+  min:"45 min", tip:"Dias nublados com vento são perfeitos — e levem um lanche para a comemoração."},
+ {t:"Pista de carrinhos com fita", d:"Cidade inteira no chão da sala: ruas, estacionamento e semáforo.", m:"Fita crepe colorida, carrinhos, blocos",
+  p:["Coem fitas no chão formando ruas, cruzamentos e um estacionamento.","Coem quadrados como “casas” e um retângulo como “mercado”.","Ela dirige os carrinhos e inventa as regras do trânsito.","Coquem “multas” por correr demais — e riam muito."],
+  min:"30 min", tip:"A fita crepe sai fácil do piso — testem um cantinho antes por segurança."},
+ {t:"Hotel de insetos", d:"Uma casinha de verdade para os bichinhos do jardim.", m:"Caixa pequena de madeira ou garrafa PET cortada, gravetos, pinhas, cascas, folhas secas",
+  p:["Juntem materiais naturais no passeio: gravetos, cascas de pinha, folhas secas.","Encham a caixa/garrafa com os materiais, apertadinhos.","Ela decora o telhado e dá nome ao hotel: “Hotel Bichinho Feliz”.","Coloquem num canto do quintal, protegido da chuva, e visitem de vez em quando."],
+  min:"40 min", tip:"Sempre com um adulto ao observar os bichinhos — e sem tocar em formigas de fogo ou abelhas!"},
+ {t:"Bola de meia anti-tédio", d:"Uma bolinha macia para jogar dentro de casa sem quebrar nada.", m:"3 meias velhas, arroz ou retalhos, fita, canetinha de tecido",
+  p:["Encha uma meia com arroz ou retalhos e dê um nó.","Enrole a segunda meia em volta e prenda com fita — fica macia e pesada.","Ela desenha uma carinha na bola com a canetinha de tecido.","Brinquem de passar, rolar e arremessar dentro de casa sem medo."],
+  min:"15 min", tip:"Façam duas e joguem “passa-bola” sentadas no chão — ótimo para dias de chuva."},
+ {t:"Cinema de casa com ingressos", d:"O cinema oficial das férias, com ingressos desenhados e pipoca de verdade.", m:"Papel para ingressos, caixa de papelão, pipoca, cobertor",
+  p:["Montem o “cinema”: TV no desenho favorito ou storytelling com fantoches.","Ela desenha e recorta os ingressos (um para cada espectador).","Façam o quiosque de pipoca com uma caixa decorada.","Ela vende os ingressos e a pipoca — e vocês assistem juntas na cabana de lençóis."],
+  min:"1 hora", tip:"Registrem o “preço” dos ingressos em abraços: “ingresso = 1 abraço apertado”."}
+],
+/* ================== VERTENTE 4 — CRIAR JOGOS ONLINE ================== */
+[
+ {t:"Primeiro jogo no ScratchJr", d:"O app grátis ScratchJr é feito para crianças de 5 a 7: blocos coloridos, sem precisar ler.", m:"Tablet ou celular com o app ScratchJr (grátis)",
+  p:["Baixem o ScratchJr (grátis, criado por universidades — seguro e sem anúncios).","Juntas, criem um personagem e um cenário.","Ela arrasta blocos: “mover para a direita”, “falar”, “pular”.","Toquem em “play” e vejam o personagem obedecer — ela acabou de PROGRAMAR!"],
+  min:"30 min", tip:"Não precisa saber ler: os blocos são ícones. Sente junto e deixe ela comandar."},
+ {t:"O jogo do pulo", d:"Um jogo simples e viciante: tocar na tela faz o personagem pular obstáculos.", m:"ScratchJr",
+  p:["Criem um cenário com um chão e alguns obstáculos (blocos pretos).","Programem: “quando eu tocar no personagem, ele pula para cima”.","Ela programa os obstáculos para se moverem da direita para a esquerda.","Testem: consegue desviar de tudo? Aumentem a velocidade aos poucos!"],
+  min:"40 min", tip:"Aqui entra uma lição de ouro: se não funcionar, é só ajustar o bloco — “bug é parte do jogo”."},
+ {t:"Hora do Código pré-leitor", d:"Atividades do Code.org feitas para quem ainda não lê: setas e figuras.", m:"Computador ou tablet, site code.org (grátis)",
+  p:["Acessem code.org e procurem a atividade “Pré-Leitor” (tipo “Aventura no Gelo”).","Ela arrasta setas para dizer ao personagem para onde ir.","Cada fase ensina o caminho — quando erra, tenta de novo sem punição.","Comemorem cada fase: “você ensinou o computador a pensar!”"],
+  min:"30 min", tip:"O objetivo não é “ela sozinha”: sentem JUNTAS e conversem cada escolha em voz alta."},
+ {t:"Música para o jogo dela", d:"Todo jogo precisa de trilha — e ela vai compor a dela.", m:"Site Chrome Music Lab (grátis, sem conta)",
+  p:["Abram o “Song Maker” do Chrome Music Lab no navegador.","Ela clica nos quadradinhos coloridos e a música toca na hora.","Juntas, tentem ritmos: “agora só nas linhas azuis, agora só nas roxas”.","Gravem a música — pode ser a trilha do jogo do ScratchJr!"],
+  min:"20 min", tip:"Desenhem no papel a “receita” da música dela (quadradinhos coloridos) — música também se desenha."},
+ {t:"Labirinto de fita → versão digital", d:"Primeiro brincam no chão, depois recriam o mesmo labirinto no tablet.", m:"Fita crepe, ScratchJr",
+  p:["Façam um labirinto com fita no chão e ela percorre com os pés (ou com um carrinho).","Conversem: “como o computador faria para andar nesse caminho?”","No ScratchJr, recriem o labirinto com blocos de movimento para o personagem.","Comparem: o labirinto de fita e o digital são irmãos!"],
+  min:"45 min", tip:"Essa ponte entre o físico e o digital é assim que nasce o raciocínio de programação."},
+ {t:"Personagem desenhado vira sprite", d:"O desenho dela (no papel!) entra dentro do jogo de verdade.", m:"Papel, canetinhas, celular (para foto), ScratchJr",
+  p:["Ela desenha um personagem num papel branco, sem fundo.","Você fotografa e recorta o fundo (pode usar o próprio editor do celular ou do ScratchJr).","Importem a foto como personagem no ScratchJr (botão de câmera).","O boneco desenhado por ela agora anda, pula e fala no jogo!"],
+  min:"35 min", tip:"Ela pode fotografar o próprio rosto para virar a heroína do jogo — puro deslumbramento."},
+ {t:"Quiz da família digital", d:"Um jogo de perguntas sobre a própria família — com pontuação.", m:"Papel e caneta para rascunhar, Google Slides ou Canva (grátis)",
+  p:["Ela dita 5 perguntas sobre vocês: “quem cozinha melhor?”, “quem dorme mais tarde?”.","Montem cada pergunta num slide, com a resposta no slide seguinte.","Caprichem nas figuras e cores (ela escolhe tudo).","Apresentem o quiz para a família — quem errar paga uma prenda engraçada."],
+  min:"45 min", tip:"Ela pode errar de propósito ao responder — rir é permitido!"},
+ {t:"História interativa com escolhas", d:"Uma história que muda dependendo do que o jogador escolher.", m:"Papel, ScratchJr ou Google Slides",
+  p:["Inventem uma história com um momento de escolha: “a menina entra na porta vermelha ou na azul?”","Desenhem as duas continuações (cada porta leva a um fim diferente).","Montem no ScratchJr (duas cenas) ou no Slides (dois links).","Leiam juntas testando TODAS as escolhas possíveis."],
+  min:"50 min", tip:"Façam um “livro-jogo” com 3 escolhas — fica cada vez mais emaranhado e divertido."},
+ {t:"Caça ao bug", d:"Ela vira detetive de erros: encontrar o que está errado no programa.", m:"ScratchJr (um projeto que “não funciona”)",
+  p:["Você monta um programinha de propósito COM UM ERRO (o personagem anda para trás, por exemplo).","Diga: “esse jogo está com bug! Vamos ser detetives?”","Ela testa e aponta o que está errado.","Juntas, corrigem o bloco e celebram: “bug consertado!”."],
+  min:"20 min", tip:"Essa habilidade (encontrar e consertar erros) é a base de toda programação — e ela aprende rindo."},
+ {t:"Jogo da adivinhação numérico", d:"O computador “pensa” num número e ela descobre qual é.", m:"ScratchJr ou só papel + calculadora (para conferir)",
+  p:["No papel, simulem: “pensei num número de 1 a 10”.","Ela chuta e você diz “maior” ou “menor” até acertar.","Depois montem no ScratchJr: o personagem “fala” as dicas com balõezinhos.","Troquem os papéis: agora ela é o computador e você chuta!"],
+  min:"30 min", tip:"Essa brincadeira ensina “lógica de decisão” sem ninguém perceber."},
+ {t:"Trilha de tabuleiro digital", d:"O tabuleiro de trilha da Vertente 1, agora em versão digital.", m:"Canva ou Google Slides (grátis), ScratchJr (opcional)",
+  p:["Fotografem ou redesenhem o tabuleiro de papel de vocês no Canva/Slides.","Adicionem os desafios digitais: “clique aqui para ouvir a dica”.","Cada casa pode ter um som, uma imagem ou uma pergunta.","Joguem a versão digital no tablet com um dado de verdade."],
+  min:"50 min", tip:"Conectem os dois mundos: jogar a versão de papel E a digital no mesmo dia."},
+ {t:"Estúdio de desenhos animados", d:"Ela cria um mini desenho animado com voz e tudo.", m:"App Toontastic 3D (grátis) ou ScratchJr",
+  p:["Abram o Toontastic e escolham um cenário.","Ela posiciona os personagens e vocês gravam a voz da história.","O app transforma tudo num desenho animado com música.","Assistam ao episódio 1 e planejem o episódio 2!"],
+  min:"40 min", tip:"Uma série em episódios prende a atenção por semanas — e cada episódio é uma atividade nova."},
+ {t:"Vlog de gameplay (ela apresenta!)", d:"Ela apresenta e explica o jogo que criou, como uma youtuber.", m:"Celular, o jogo que ela criou, suporte de papelão para apoiar o celular",
+  p:["Montem um “estúdio” simples: mesa, luz boa, celular apoiado.","Ela ensaia: “oi! Hoje vou mostrar o MEU jogo!”.","Grave enquanto ela mostra as regras e joga.","Assistam juntas e “estreiem” para a família no jantar."],
+  min:"30 min", tip:"Aprender a EXPLICAR o que criou é tão importante quanto criar."},
+ {t:"Papo de tecnologia: como funciona?", d:"Uma conversa curiosa: o que tem DENTRO do computador/tablet?", m:"Um teclado velho (se tiver), imagens na internet, muita curiosidade",
+  p:["Desmontem (com você liderando) um teclado velho: teclas, circuitinhos…","Ou vejam juntos fotos de dentro de um computador.","Conversem: “como uma tela sabe onde desenhar?”, “como o toque do dedo virou movimento?”.","Ela desenha o “computador por dentro” como imaginou."],
+  min:"30 min", tip:"Não precisa ter todas as respostas — dizer “não sei, vamos descobrir?” é um presente."},
+ {t:"Festa de lançamento do jogo", d:"O grande final: o jogo dela é lançado oficialmente para a família!", m:"Convites, pipoca, o jogo pronto, muito orgulho",
+  p:["Façam convites digitais ou de papel para a “Festa de Lançamento”.","Montem o palco: ela apresenta o nome, a história e as regras do jogo.","A família joga no tablet sob a supervisão dela (ela é a “suporte técnico”!).","Entreguem o “Troféu de Criadora de Jogos” (pode ser de papel da Vertente 1!)."],
+  min:"1 hora", tip:"Tirem foto com o troféu — essa é a memória que ela vai lembrar da infância."}
+],
+/* ================== VERTENTE 5 — EXPLORAR E DESCOBRIR ================== */
+[
+ {t:"Vulcão de bicarbonato", d:"A experiência clássica que faz a boca abrir de espanto.", m:"Recipiente (copo ou garrafa), bicarbonato de sódio, vinagre, corante vermelho, bandeja, massa de modelar (opcional)",
+  p:["Montem o “vulcão” em volta da garrafa com massa de modelar (sobre uma bandeja).","Coloquem 2 colheres de bicarbonato dentro.","Ela despeja vinagre com corante vermelho…","A “lava” sobe borbulhando! Repitam quantas vezes quiserem."],
+  min:"30 min", tip:"Explique sem complicar: “o vinagre e o bicarbonato fazem bolhas de gás quando se encontram”."},
+ {t:"Feijão no algodão", d:"Plantar e ver nascer — a magia lenta de um feijão virando plantinha.", m:"Feijões crus, algodão, pote de vidro, água",
+  p:["Umedeça o algodão e forre o fundo do pote.","Ela coloca 2 ou 3 feijões em cima do algodão.","Todo dia, deem uma olhada e reguem uma gotinha se estiver seco.","Em 3 a 5 dias, nasce o brotinho! Fotografem cada fase."],
+  min:"15 min + visitas diárias", tip:"Façam um “diário da plantinha” com desenhos — ciência e arte juntas."},
+ {t:"Caça às cores do bairro", d:"Um passeio que vira missão: encontrar TODAS as cores do arco-íris.", m:"Cartão com círculos coloridos desenhados, sapatos confortáveis",
+  p:["Antes de sair, desenhem juntas 8 círculos coloridos (vermelho, laranja…).","Caminhem pelo bairro ou parque procurando cada cor: um carro vermelho, uma folha verde…","Quando achar, ela “marca” a cor no cartão (com um risco ou adesivo).","Terminar o arco-íris inteiro merece um sorvete!"],
+  min:"40 min", tip:"Podem adaptar para formas: círculo = placa, quadrado = janela…"},
+ {t:"Pizza de carinha", d:"A comida fica divertida quando tem olhos, nariz e sorriso.", m:"Massa de pizza pronta ou pão pita, molho, queijo, azeitonas, tomate, milho",
+  p:["Espalhem o molho na massa (cada uma faz a sua).","Ela monta a carinha: azeitonas para os olhos, tirinha de pimentão para o sorriso…","Assem e sirvam: “comemos a carinha da mamãe!” (humor dela, com certeza).","Comam juntas celebrando a “obra de arte comestível”."],
+  min:"40 min", tip:"Ótimo para dias chuvosos: cozinhar é ciência (misturas, calor, transformação)."},
+ {t:"Sorvete de fruta em 5 minutos", d:"Sobremesa saudável feita pelas próprias mãos dela.", m:"Bananas congeladas (ou fruta congelada), liquidificador ou mixer, coberturas",
+  p:["Congele bananas maduras em rodelas (de véspera).","Ela coloca as rodelas no liquidificador e você opera o botão.","A fruta vira um “creme” gelado, sem açúcar adicionado!","Servam em potinhos com granola, frutas e colheres coloridas."],
+  min:"10 min (mais o congelamento)", tip:"Testem sabores diferentes toda semana: manga + iogurte, morango + mel…"},
+ {t:"Caça às formas geométricas", d:"A casa inteira é um museu de formas — vamos descobrir!", m:"Papel para anotar (ou prancheta), lápis",
+  p:["Desenhem juntas 5 formas num papel: círculo, quadrado, triângulo, retângulo, estrela.","Corram pela casa encontrando cada forma: relógio (círculo), janela (quadrado), telhado (triângulo)…","Ela risca as formas achadas e desenha cada objeto ao lado.","Prêmio para quem encontrar a forma mais escondida!"],
+  min:"25 min", tip:"Excelente para aprender geometria sem parecer aula — e para gastar energia num dia chuvoso."},
+ {t:"Massinha de amido macia", d:"Uma gosmalinda macia que se estica, amassa e vira brinquedo.", m:"Amido de milho (maisena), condicionador de cabelo, corante alimentício (opcional), tigela",
+  p:["Misturem 2 xícaras de amido com cerca de 1 xícara de condicionador (aos poucos!).","Ela mexe com a mão até virar uma massa macia.","Adicionem corante se quiserem cores malucas.","Guardem num pote fechado — dura vários dias de brincadeira."],
+  min:"20 min", tip:"Se ficar grudenta, adicione amido; se esfarelar, adicione condicionador. Juntas, ajustem!"},
+ {t:"Teatro de sombras com lanterna", d:"Na escuridão, as mãos e o papel ganham vida na parede.", m:"Lanterna (ou celular), paredes escuras, papel preto e palitos (opcional)",
+  p:["Deixem o quarto escuro e acendam a lanterna apontada para a parede.","Façam sombras com as mãos: pássaro, cachorro, borboleta…","Recortem bonequinhos de papel preto e colem em palitos para o “elenco”.","Inventem uma história e encenem com as sombras."],
+  min:"30 min", tip:"Ótima para o ritual de dormir — a luz baixa acalma e a história relaxa."},
+ {t:"Corrida de colher e bolinha", d:"Equilíbrio, risada e corrida — tudo num jogo só.", m:"2 colheres de sopa, 2 bolinhas de ping-pong ou meias enroladas, espaço para “pista”",
+  p:["Marquem o início e a chegada (travesseiros ou fita no chão).","Cada uma segura a colher com a bolinha em cima (sem segurar a bola com a mão!).","Corram até a linha de chegada — se a bola cair, volta ao início!","Façam campeonatos: normal, de costas, pulando num pé só…"],
+  min:"20 min", tip:"Mudem a regra toda rodada — o jogo nunca fica igual e as risadas continuam."},
+ {t:"Mapa do bairro desenhado", d:"Ela desenha o mapa do território de vocês — e vocês o exploram de novo.", m:"Papel grande, canetinhas, o passeio de vocês",
+  p:["Caminhem juntas pela rua e observem: “cadê a padaria? E a árvore grande?”.","De volta a casa, ela desenha o mapa com os lugares que viram.","Marquem com X os lugares preferidos (banco do parque, árvore, portão…).","Pendurem o mapa e planejem: “amanhã vamos até aqui!”."],
+  min:"1 hora", tip:"Cada passeio novo pode adicionar um desenho no mapa — ele cresce com vocês."},
+ {t:"Jogo dos sons misteriosos", d:"Fechar os olhos e adivinhar o som — treina o ouvido (e a paciência!).", m:"Objetos de casa: chaves, copo, colher, papel, garrafa… e olhos fechados (ou uma venda)",
+  p:["Juntem 6 a 8 objetos que fazem sons diferentes.","Ela fecha os olhos e você faz um som: chacoalhe, bata, rasgue…","Ela adivinha: “é a chave!”.","Troquem os papéis — e descubram quem tem o melhor ouvido."],
+  min:"20 min", tip:"Incluam sons da natureza se estiverem no quintal: pássaro, vento, cachorro longe."},
+ {t:"Caixa de texturas misteriosas", d:"Só com o toque, descobrir o que tem dentro da caixa.", m:"Caixa de sapato com um furo, objetos: algodão, esponja, tampinha, brinquedo macio…",
+  p:["Faça um furo na caixa, grande o bastante para a mão dela.","Esconda um objeto dentro (ela não vê!).","Ela enfia a mão e descreve: “é macio? áspero? grande? frio?”.","Adivinhou? Confirme. Não? Coloque o segundo suspeito na caixa!"],
+  min:"20 min", tip:"Peça para ela DESCREVER antes de chutar: “é macio, tem furinhos… é a esponja!”."},
+ {t:"Piquenique de luxo na sala", d:"Um piquenique completo, com toalha e tudo, sem sair de casa.", m:"Toalha ou lençol, lanchinhos, copos, almofadas, um “cardápio” desenhado",
+  p:["Espalhem a toalha no chão da sala ou do quintal.","Ela desenha o “cardápio” do piquenique: sanduíches, frutas, suco.","Preparem os lanches juntas (ela pode montar sanduichinhos).","Comam no chão, com música de fundo e histórias — como num filme."],
+  min:"45 min", tip:"Convidem os bichinhos de pelúcia: cada um tem seu lugar na toalha."},
+ {t:"Bolhas de sabão gigantes", d:"Bolhas do tamanho de bolas — com uma receita secreta.", m:"Água, detergente, açúcar, 2 palitos e fio (para o bastão)",
+  p:["Misturem 6 xícaras de água + 1 de detergente + 1 colher de açúcar (o açúcar deixa as bolhas mais fortes!).","Façam o bastão: 2 palitos + fio formando um aro.","Mergulhem o aro na solução e movam devagar pelo ar…","Bolhas GIGANTES que flutuam como balões! Estoure-as juntas."],
+  min:"25 min", tip:"Façam no fim da tarde, com o sol baixo — as cores das bolhas ficam lindas."},
+ {t:"Dia do pijama com filmes e histórias", d:"O clássico absoluto das férias: fazer… nada. Juntas. E é perfeito.", m:"Pijamas, cobertas, pipoca, histórias, desenhos",
+  p:["Acordem sem hora marcada (ou tentem!).","Montem a “fronteira de cobertas” no sofá.","Escolham juntas os desenhos/filmes e façam pipoca.","Intercalem com histórias contadas por vocês duas — inventem o final juntas."],
+  min:"Dia inteiro", tip:"Um dia de preguiça combinada é TÃO importante quanto as atividades agitadas. Férias também é descansar juntas!"}
+]
+];
+
+/* ================= ESTADO ================= */
+
+const CHAVE = "livrao-ferias-v1";
+let feitas = {};
+try{ feitas = JSON.parse(localStorage.getItem(CHAVE) || "{}") || {}; }catch(e){ feitas = {}; }
+
+const TOTAL = VERTENTES.length * 15; /* 75 */
+let filtroV = 0; /* 0 = todas */
+let termoBusca = "";
+
+const $ = s => document.querySelector(s);
+const main = $("#conteudo");
+const vazio = $("#vazio");
+
+/* ================= RENDERIZAÇÃO ================= */
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function construir(){
+  /* navegação de vertentes */
+  const nav = $("#navVertentes");
+  const todas = document.createElement("button");
+  todas.type = "button"; todas.dataset.v = "0";
+  todas.innerHTML = '🌟 Todas <span class="cnt" data-cnt="0"></span>';
+  todas.setAttribute("aria-pressed","true");
+  nav.appendChild(todas);
+  VERTENTES.forEach((v,i)=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.v = String(i+1);
+    b.innerHTML = v.emoji+" "+esc(v.nome)+' <span class="cnt" data-cnt="'+(i+1)+'"></span>';
+    b.setAttribute("aria-pressed","false");
+    nav.appendChild(b);
+  });
+  nav.addEventListener("click", e=>{
+    const b = e.target.closest("button[data-v]");
+    if(!b) return;
+    filtroV = Number(b.dataset.v);
+    nav.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===filtroV)));
+    aplicarFiltros();
+  });
+
+  /* seções + cards */
+  VERTENTES.forEach((v,i)=>{
+    const sec = document.createElement("section");
+    sec.className = "secao-v"; sec.id = "vertente-"+(i+1);
+    sec.dataset.v = String(i+1);
+    const h2 = document.createElement("h2");
+    h2.innerHTML = '<span aria-hidden="true">'+v.emoji+'</span> '+esc(v.nome)+' <span class="cnt"></span>';
+    const sub = document.createElement("p");
+    sub.className = "sub"; sub.textContent = v.sub;
+    const grade = document.createElement("div");
+    grade.className = "grade";
+    sec.appendChild(h2); sec.appendChild(sub); sec.appendChild(grade);
+    IDEIAS[i].forEach((idea,j)=>{
+      const id = (i+1)+"-"+j;
+      const art = document.createElement("article");
+      art.className = "card"; art.dataset.id = id; art.dataset.v = String(i+1);
+
+      const head = document.createElement("div");
+      head.className = "card-head";
+      const chk = document.createElement("button");
+      chk.type = "button"; chk.className = "check";
+      chk.setAttribute("aria-pressed","false");
+      chk.setAttribute("aria-label","Marcar “"+idea.t+"” como feita");
+      chk.textContent = "✓";
+      const h3 = document.createElement("h3");
+      h3.textContent = idea.t;
+      head.appendChild(chk); head.appendChild(h3);
+
+      const desc = document.createElement("p");
+      desc.className = "desc"; desc.textContent = idea.d;
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const s1 = document.createElement("span"); s1.textContent = "⏱ "+idea.min;
+      const s2 = document.createElement("span"); s2.textContent = "👧 3–7 anos";
+      meta.appendChild(s1); meta.appendChild(s2);
+
+      const det = document.createElement("details");
+      det.className = "det";
+      const sum = document.createElement("summary"); sum.textContent = "Como fazer";
+      const mat = document.createElement("p");
+      mat.className = "material";
+      const strong = document.createElement("strong"); strong.textContent = "Material: ";
+      mat.appendChild(strong); mat.appendChild(document.createTextNode(idea.m));
+      const ol = document.createElement("ol");
+      idea.p.forEach(p=>{ const li = document.createElement("li"); li.textContent = p; ol.appendChild(li); });
+      const dica = document.createElement("p");
+      dica.className = "dica";
+      const dstr = document.createElement("strong"); dstr.textContent = "Dica: ";
+      dica.appendChild(document.createTextNode("💡 ")); dica.appendChild(dstr); dica.appendChild(document.createTextNode(idea.tip));
+      det.appendChild(sum); det.appendChild(mat); det.appendChild(ol); det.appendChild(dica);
+
+      art.appendChild(head); art.appendChild(desc); art.appendChild(meta); art.appendChild(det);
+      grade.appendChild(art);
+    });
+    main.appendChild(sec);
+  });
+
+  /* busca */
+  const inp = $("#busca");
+  inp.addEventListener("input", e=>{ termoBusca = e.target.value.trim().toLowerCase(); aplicarFiltros(); });
+  inp.addEventListener("keydown", e=>{
+    if(e.key==="Escape"){ e.target.value=""; termoBusca=""; aplicarFiltros(); }
+  });
+
+  main.addEventListener("click", e=>{
+    const chk = e.target.closest(".check");
+    if(chk) alternar(chk);
+  });
+
+  $("#btnSorte").addEventListener("click", ideiaSurpresa);
+  $("#btnReset").addEventListener("click", resetar);
+  $("#btnTema").addEventListener("click", alternarTema);
+
+  atualizarContagens();
+  aplicarFiltros();
+}
+
+function alternar(btn){
+  const card = btn.closest(".card");
+  const id = card.dataset.id;
+  const agora = !feitas[id];
+  if(agora) feitas[id] = 1; else delete feitas[id];
+  btn.setAttribute("aria-pressed", String(agora));
+  card.classList.toggle("done", agora);
+  try{ localStorage.setItem(CHAVE, JSON.stringify(feitas)); }catch(e){}
+  atualizarContagens();
+  if(agora){
+    const n = Object.keys(feitas).length;
+    mostrarToast(n>=TOTAL ? "🏆 FÉRIAS COMPLETAS! 75/75 — vocês são lendárias!" : frases[n % frases.length]+" ("+n+"/"+TOTAL+")");
+  }
+}
+
+const frases = [
+  "🎉 Boa! Mais uma aventura feita!",
+  "💪 Isso! Vocês são demais!",
+  "⭐ Uau, que dupla incrível!",
+  "🥳 Continuem assim, campeãs!",
+  "❤️ Memória guardada para sempre!",
+  "🚀 Vamos com tudo!"
+];
+
+function atualizarContagens(){
+  const n = Object.keys(feitas).length;
+  $("#txtProgresso").textContent = n+" de "+TOTAL+" aventuras concluídas";
+  $("#barraFill").style.width = (n/TOTAL*100).toFixed(1)+"%";
+  const niveis = [
+    [0,"Nível: Sócia das Férias Recém-Chegada 🌱"],
+    [5,"Nível: Exploradora de Brincadeiras 🔍"],
+    [15,"Nível: Dupla Dinâmica ⚡"],
+    [30,"Nível: Mestres das Férias 🏅"],
+    [50,"Nível: Lendas da Diversão 🏆"],
+    [75,"Nível: CAMPEÃS ABSOLUTAS 👑"]
+  ];
+  let nivel = niveis[0][1];
+  niveis.forEach(par=>{ if(n>=par[0]) nivel = par[1]; });
+  $("#txtNivel").textContent = nivel;
+
+  document.querySelectorAll("#navVertentes .cnt").forEach(el=>{
+    const v = el.dataset.cnt;
+    const total = v==="0" ? TOTAL : 15;
+    let feitasV = 0;
+    if(v!=="0"){
+      for(let j=0;j<15;j++) if(feitas[v+"-"+j]) feitasV++;
+    } else feitasV = n;
+    el.textContent = feitasV+"/"+total;
+  });
+  document.querySelectorAll(".secao-v").forEach(sec=>{
+    const v = sec.dataset.v;
+    let f=0; for(let j=0;j<15;j++) if(feitas[v+"-"+j]) f++;
+    const cnt = sec.querySelector("h2 .cnt");
+    if(cnt) cnt.textContent = "— "+f+"/15 feitas";
+  });
+}
+
+function aplicarFiltros(){
+  let visiveis = 0;
+  document.querySelectorAll(".secao-v").forEach(sec=>{
+    const vOk = filtroV===0 || Number(sec.dataset.v)===filtroV;
+    let naSecao = 0;
+    sec.querySelectorAll(".card").forEach(card=>{
+      const id = card.dataset.id;
+      const partes = id.split("-");
+      const vi = Number(partes[0]), ji = Number(partes[1]);
+      const idea = IDEIAS[vi-1][ji];
+      const texto = (idea.t+" "+idea.d+" "+idea.m).toLowerCase();
+      const bOk = !termoBusca || texto.indexOf(termoBusca) !== -1;
+      const ok = vOk && bOk;
+      card.style.display = ok ? "" : "none";
+      if(ok){ visiveis++; naSecao++; }
+    });
+    sec.style.display = (vOk && naSecao>0) ? "" : "none";
+  });
+  vazio.style.display = visiveis===0 ? "block" : "none";
+}
+
+function ideiaSurpresa(){
+  const candidatas = [];
+  document.querySelectorAll(".card").forEach(card=>{
+    if(card.style.display === "none") return;
+    if(!feitas[card.dataset.id]) candidatas.push(card);
+  });
+  if(candidatas.length===0){
+    mostrarToast("🌟 Vocês já fizeram todas as ideias visíveis! Mudem o filtro ou comemorem!");
+    return;
+  }
+  const escolhida = candidatas[Math.floor(Math.random()*candidatas.length)];
+  escolhida.scrollIntoView({behavior:"smooth", block:"center"});
+  escolhida.style.boxShadow = "0 0 0 4px var(--accent3), var(--shadow)";
+  const d = escolhida.querySelector("details"); if(d) d.open = true;
+  setTimeout(()=>{ escolhida.style.boxShadow = ""; }, 2200);
+  mostrarToast("🎲 O dado escolheu: “"+escolhida.querySelector("h3").textContent+"”!");
+}
+
+let toastTimer = null;
+function mostrarToast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+
+function resetar(){
+  if(!window.confirm || !confirm("Zerar todo o progresso das férias? Isso não pode ser desfeito!")) return;
+  feitas = {};
+  try{ localStorage.removeItem(CHAVE); }catch(e){}
+  document.querySelectorAll(".card.done").forEach(c=>{
+    c.classList.remove("done");
+    c.querySelector(".check").setAttribute("aria-pressed","false");
+  });
+  atualizarContagens();
+  mostrarToast("🔄 Progresso zerado. Novas férias, novas aventuras!");
+}
+
+/* ================= TEMA ================= */
+
+function aplicarTema(t){
+  document.documentElement.setAttribute("data-tema", t);
+  const b = $("#btnTema");
+  b.textContent = t==="claro" ? "☀️ Claro" : t==="escuro" ? "🌙 Escuro" : "🌓 Auto";
+}
+function alternarTema(){
+  const atual = document.documentElement.getAttribute("data-tema") || "auto";
+  const prox = atual==="auto" ? "claro" : atual==="claro" ? "escuro" : "auto";
+  try{ localStorage.setItem("livrao-tema", prox); }catch(e){}
+  aplicarTema(prox);
+}
+try{
+  const salvo = localStorage.getItem("livrao-tema");
+  if(salvo) aplicarTema(salvo);
+}catch(e){}
+
+/* redução de movimento (espelha prefers-reduced-motion) */
+if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
+  document.documentElement.classList.add("rm");
+}
+
+/* ================= INICIALIZAÇÃO ================= */
+
+function boot(){
+  try{ construir(); }
+  catch(err){
+    if(window.console && console.error) console.error(err);
+  }
+}
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", boot);
+} else { boot(); }
+</script>
+</body>
+</html>
