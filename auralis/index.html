@@ -38,13 +38,13 @@
         <div>
           <strong id="player-name"></strong>
           <div id="player-class"></div>
-          <div class="vital hp"><i></i><span></span></div>
-          <div class="vital mp"><i></i><span></span></div>
+          <div class="vital hp"><strong>Vida</strong><div class="track" aria-hidden="true"><i></i></div><span></span></div>
+          <div class="vital mp"><strong>Mana</strong><div class="track" aria-hidden="true"><i></i></div><span></span></div>
           <div id="coins"></div>
           <div id="fury" hidden></div>
         </div>
       </div>
-      <div id="objective" role="status"></div>
+      <div id="objective"><strong>Objetivo</strong><span id="objective-text" role="status"></span></div>
     </div>
     <div class="hud-messages">
       <p id="notice" role="status" aria-live="polite"></p>
@@ -52,7 +52,7 @@
     </div>
     <div id="aim" aria-hidden="true">✦</div>
     <div id="damage" aria-hidden="true"></div>
-    <div id="pad" aria-label="Joystick de movimento"><i></i></div>
+    <div id="pad" role="group" aria-label="Joystick de movimento"><i aria-hidden="true"></i></div>
     <div class="actions">
       <button id="act"><kbd>E</kbd><span>Ação</span></button>
       <button id="hit"><kbd>F</kbd><span>Ataque</span></button>

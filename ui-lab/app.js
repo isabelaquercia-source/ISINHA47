@@ -192,17 +192,17 @@ function renderJogo() {
     <section class="panel jogo">
       <div class="panel-head">
         <h1>Alvo relâmpago</h1>
-        <p>UI de jogo limpa: HUD, arena escura, alvo com pulso. 10 segundos.</p>
       </div>
       <div class="panel-body grid-2">
         <div>
-          <div class="hud">
-            <div class="stat"><span class="muted">agora</span><b>${state.score}</b></div>
-            <div class="stat"><span class="muted">recorde</span><b>${state.best}</b></div>
-            <div class="stat game-time${state.timeLeft <= 3 ? " urgent" : ""}"><span class="muted">tempo</span><b>${state.timeLeft}s</b></div>
+          <div class="game-hud">
+            <div class="stat game-time${state.timeLeft <= 3 ? " urgent" : ""}"><span>Tempo</span><b>${state.timeLeft}s</b></div>
+            <div class="stat"><span>Pontos</span><b id="game-score">${state.score}</b></div>
+            <div class="stat game-best"><span>Recorde</span><b>${state.best}</b></div>
           </div>
-          <div class="row mt-18">
-            <button class="btn btn-accent" id="play">${state.running ? "Reiniciar" : "Jogar"}</button>
+          <p class="game-objective"><strong>Objetivo</strong> Acerte o alvo o máximo de vezes em 10 segundos.</p>
+          <div class="row game-actions">
+            <button class="btn btn-soft" id="play">${state.running ? "Reiniciar" : "Jogar"}</button>
             <button class="btn btn-soft" data-go="veredito">Já vi o suficiente</button>
           </div>
         </div>
@@ -213,7 +213,7 @@ function renderJogo() {
             id="target"
             ${state.running ? "" : "disabled"}
             style="${targetStyle()}"
-            aria-label="alvo"
+            aria-label="Acertar o alvo"
           ></button>
         </div>
       </div>
@@ -404,8 +404,8 @@ function wireOnce() {
       state.score += 1;
       scramble();
       const target = document.getElementById("target");
-      const stats = stage.querySelectorAll(".hud b");
-      if (stats[0]) stats[0].textContent = String(state.score);
+      const score = document.getElementById("game-score");
+      if (score) score.textContent = String(state.score);
       if (target) {
         target.style.cssText = targetStyle();
       }
