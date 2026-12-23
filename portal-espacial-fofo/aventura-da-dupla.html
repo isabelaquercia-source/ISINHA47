@@ -339,6 +339,7 @@
   const keys = {};
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if ((k === ' ' || k === 'enter') && e.target.closest?.('button')) return;
     keys[k] = true;
     sfx.ensure();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
@@ -1643,12 +1644,13 @@
 
     const gamepads = connectedGamepads();
     updateGamepadBadges(gamepads);
+    const handlingModal = modalActive;
     updateModalPad(gamepads);
     const i1 = readPlayerInput(0, gamepads);
     const i2 = readPlayerInput(1, gamepads);
 
     // Hub gamepad/keyboard navigation
-    if (currentMode === 'hub') {
+    if (currentMode === 'hub' && !handlingModal) {
       hubNavCooldown = Math.max(0, hubNavCooldown - dt);
       if (hubNavCooldown <= 0) {
         if (i1.dx > 0.5 || i2.dx > 0.5) { hubFocusIdx = (hubFocusIdx + 1) % hubCards.length; updateHubFocus(); hubNavCooldown = 0.28; sfx.click(); }
@@ -1666,13 +1668,13 @@
     if (currentMode === 'hub') {
       drawHubScene(dt);
     } else if (currentMode === 'garden') {
-      if (!modalActive) updateGarden(dt, i1, i2);
+      if (!handlingModal) updateGarden(dt, i1, i2);
       drawGarden();
     } else if (currentMode === 'platformer') {
-      if (!modalActive) updatePlatformer(dt, i1, i2);
+      if (!handlingModal) updatePlatformer(dt, i1, i2);
       drawPlatformer();
     } else if (currentMode === 'cafe') {
-      if (!modalActive) updateCafe(dt, i1, i2);
+      if (!handlingModal) updateCafe(dt, i1, i2);
       drawCafe();
     }
 

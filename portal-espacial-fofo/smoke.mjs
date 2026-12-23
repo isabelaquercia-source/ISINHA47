@@ -175,6 +175,16 @@ try{
      assert(await evaluate(`${hub}.querySelector("#hubOverlay").classList.contains("hidden")`));
      await hubClick('#btnHub');
     }
+    if(!mobile){
+     await evaluate(`${hub}.querySelector('[data-game="garden"]').focus()`);
+     await beyKey('keyDown','Tab','Tab',9);
+     await beyKey('keyUp','Tab','Tab',9);
+     assert.equal(await evaluate(`${hub}.activeElement.dataset.game`),'platformer');
+     await beyKey('keyDown','Space',' ',32);
+     await beyKey('keyUp','Space',' ',32);
+     await waitFor(`${hub}.querySelector("#modeTitle").textContent==="Ilha das Estrelas"`);
+     await hubClick('#btnHub');
+    }
     await hubClick('[data-game="beyblade"]');
     await waitFor('!!document.querySelector(".bey-start")');
     await click('.bey-start');
