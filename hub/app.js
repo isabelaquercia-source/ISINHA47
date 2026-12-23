@@ -21,6 +21,9 @@ import {
 } from "./core.js";
 
 const ICONES = {
+  rocket: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 15c0-6 3-10 10-10 0 7-4 10-10 10zm0 0-3 3m4-8-5 1-2 4 6 0m5-1-1 5-4 2v-6"/><circle cx="15" cy="9" r="1.3"/></svg>`,
+  lantern: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4m0 12v4M8 6h8l2 3v6l-2 3H8l-2-3V9l2-3zm2 1v10m4-10v10"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3zM19 3v6m-3-3h6"/></svg>`,
   spark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.6 5.2L19 10l-5.4 1.8L12 17l-1.6-5.2L5 10l5.4-1.8L12 3z"/></svg>`,
   crown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16l2-9 4 4 2-6 2 6 4-4 2 9H4z"/><path d="M5 19h14"/></svg>`,
   body: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.2"/><path d="M8 21v-6l-2-4 6-2 6 2-2 4v6"/><path d="M9 11h6"/></svg>`,
@@ -82,15 +85,16 @@ function renderSalas() {
     .join("");
 }
 
-function portaisHtml() {
-  const lista = filtrarPortais({ grupo: ui.grupo, busca: ui.busca });
+function portaisHtml(grupo = ui.grupo) {
+  const lista = filtrarPortais({ grupo, busca: ui.busca });
   if (!lista.length) {
     return `<p class="empty" data-testid="portais-vazio">Nenhum portal combina com essa busca.</p>`;
   }
   return `<div class="portais" data-testid="portais">${lista
     .map((p) => {
       const g = grupoPorId(p.grupo);
-      return `<a class="portal" href="${escapar(p.href)}" data-portal="${escapar(p.id)}">
+      return `<a class="portal${p.capa ? " portal-ilustrado" : ""}" href="${escapar(p.href)}" data-portal="${escapar(p.id)}">
+        ${p.capa ? `<img class="portal-cover" src="${escapar(p.capa)}" alt="" width="360" height="240">` : ""}
         <div class="portal-top">
           <span class="icon" style="background:${g.cor}" aria-hidden="true">${ICONES[p.icone] || ""}</span>
           <span class="badge">${escapar(g.nome)}</span>
@@ -250,14 +254,34 @@ function renderPortais() {
     </section>`;
 }
 
+function renderArena() {
+  main.innerHTML = `
+    <section class="widget wide arena" aria-labelledby="titulo-view">
+      <p class="hint">Escolha um jogo para abrir.</p>
+      ${portaisHtml("arena")}
+    </section>`;
+}
+
 function render() {
   $("#saudacao").textContent = `${saudacao(new Date().getHours())} · ${dataHoje()}`;
-  $("#titulo-view").textContent = ui.view === "portais" ? "Portais da casa" : "Painel do dia";
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.classList.toggle("is-on", btn.dataset.view === ui.view);
+  $("#titulo-view").textContent = { painel: "Painel do dia", portais: "Portais da casa", arena: "Arena" }[ui.view];
+  document.querySelectorAll("[data-view]").forEach((link) => {
+    const ativa = link.dataset.view === ui.view;
+    link.classList.toggle("is-on", ativa);
+    if (ativa) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
   if (ui.view === "portais") renderPortais();
+  else if (ui.view === "arena") renderArena();
   else renderPainel();
+}
+
+function sincronizarRota() {
+  const view = location.hash.slice(1) || "painel";
+  if (!["painel", "portais", "arena"].includes(view)) return false;
+  ui.view = view;
+  render();
+  return true;
 }
 
 function aplicarBusca(valor) {
@@ -368,13 +392,17 @@ main.addEventListener("input", (ev) => {
   }
 });
 
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    ui.view = btn.dataset.view;
+document.querySelectorAll("[data-view]").forEach((link) => {
+  link.addEventListener("click", () => {
     document.body.classList.remove("menu-open");
     $("#menu-btn").setAttribute("aria-expanded", "false");
-    render();
   });
+});
+window.addEventListener("hashchange", sincronizarRota);
+
+$(".skip").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  main.focus();
 });
 
 $("#busca").addEventListener("input", (ev) => aplicarBusca(ev.target.value));
@@ -385,4 +413,4 @@ $("#menu-btn").addEventListener("click", () => {
 });
 
 renderSalas();
-render();
+if (!sincronizarRota()) render();

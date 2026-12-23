@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gameplay-colors.css">
+  <link rel="stylesheet" href="../hub/arcade.css">
+  <script type="module" src="./game.mjs"></script>
+  <title>Ecos da Lua · Central ISINHA</title>
+</head>
+<body class="moon">
+  <main class="arcade">
+    <header class="masthead">
+      <a class="back" href="../hub/#arena">← Voltar à Arena</a>
+      <button type="button" id="sound" aria-pressed="true">Som: ligado</button>
+    </header>
+    <div class="layout">
+      <section class="intro" aria-labelledby="title">
+        <span class="tag">Desafio de sequência</span>
+        <h1 id="title">Ecos da Lua</h1>
+        <p>Observe os sinais da Lua e repita a ordem. A cada rodada, a sequência ganha um sinal novo.</p>
+        <img class="cover" src="./cover.svg" alt="" width="360" height="240">
+      </section>
+      <section class="cabinet" aria-labelledby="level">
+        <div class="game-top"><div><span class="tag">Estação lunar</span><h2 id="level">Mesa de sinais</h2></div></div>
+        <div class="stats">
+          <span>Rodada <b id="round">—</b></span><span>Sinais repetidos <b id="progress">—</b></span>
+        </div>
+        <div class="pads" role="group" aria-label="Sinais lunares">
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">✦</span><span>1 · Estrela</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">☾</span><span>2 · Lua</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">◆</span><span>3 · Cristal</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">◎</span><span>4 · Órbita</span></button>
+        </div>
+        <p class="status" id="status" role="status">Comece para ver a primeira sequência.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="start">Começar partida</button>
+          <button type="button" id="replay" disabled>Rever sinais</button>
+        </div>
+        <p class="hint">Quando for sua vez, toque nos sinais ou use as teclas 1, 2, 3 e 4.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

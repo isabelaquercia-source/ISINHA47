@@ -27,8 +27,9 @@
 
     <p class="nav-label">Hoje</p>
     <nav class="nav" aria-label="Salas abertas">
-      <button type="button" class="nav-btn is-on" data-view="painel">Painel</button>
-      <button type="button" class="nav-btn" data-view="portais">Portais</button>
+      <a class="nav-btn is-on" href="#painel" data-view="painel">Painel</a>
+      <a class="nav-btn" href="#portais" data-view="portais">Portais</a>
+      <a class="nav-btn" href="#arena" data-view="arena">Arena</a>
     </nav>
 
     <p class="nav-label">Próximas salas</p>
@@ -39,7 +40,10 @@
 
   <div class="shell">
     <header class="topbar">
-      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <div class="mobile-nav">
+        <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+        <a class="arena-shortcut" href="#arena" data-view="arena">Arena</a>
+      </div>
       <div>
         <p class="eyebrow" id="saudacao">Central</p>
         <h1 id="titulo-view">Painel do dia</h1>
