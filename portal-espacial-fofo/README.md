@@ -14,9 +14,9 @@ Abra `http://127.0.0.1:8768/portal-espacial-fofo/`.
 
 ## Brincadeiras
 
-São 16 atividades: os 12 jogos do portal original, agora em português,
-mais **Ateliê das cores** (com desfazer e download PNG), **Ligue as estrelas**
-e **Confeitaria Lunar**, além do primeiro jogo **Multiplayer**.
+São 16 entradas no catálogo: os 12 jogos do portal original, agora em português,
+mais **Ateliê das cores** (com desfazer e download PNG), **Ligue as estrelas**,
+**Confeitaria Lunar** e o hub **Aventura da Dupla** em **Multiplayer**.
 Perguntas e palavras foram adaptadas para crianças pequenas; um adulto pode ler
 as instruções junto. Favoritos e categorias ajudam a escolher a brincadeira.
 
@@ -25,8 +25,10 @@ os botões de seta, e coloque o creme e os enfeites. Sirva o bolo ao Mochi
 para marcar pontos; preencher todos os espaços e usar os três tipos de
 enfeite rende 100 pontos. Não há cronômetro.
 
-Em **Multiplayer → Beyblade: Pião Estelar**, duas pessoas jogam na mesma
-tela, sem internet. O pião rosa se move com **W A S D** e o azul com as
+Em **Multiplayer → Aventura da Dupla**, vocês podem escolher Jardim dos
+Segredos, Ilha das Estrelas, Cafeteria Maluca ou **Beyblade: Pião Estelar**.
+No Beyblade, duas pessoas jogam na mesma tela, sem internet.
+O pião rosa se move com **W A S D** e o azul com as
 **setas**. Em telas de toque, cada pessoa segura as setas do seu lado.
 Empurre o outro pião para fora da arena ou deixe o giro dele acabar primeiro.
 Quem vencer duas rodadas ganha a partida; empates não contam. O placar vale
@@ -79,12 +81,13 @@ node portal-espacial-fofo/smoke.mjs
 
 Se necessário, defina `CHROME_PATH` com o executável do navegador. O teste abre
 um Chromium **headless** isolado, com servidor e perfil temporários, valida os
-16 atividades em desktop, tablet, celular, tela de 320 px e paisagem, com densidades
+16 entradas do catálogo em desktop, tablet, celular, tela de 320 px e paisagem, com densidades
 1/2/3, confere nitidez do canvas, imagens, ausência de rolagem horizontal, foco
 e retorno da surpresa, além de erros de console. Também abre o
 HTML diretamente por `file://` e faz a receita completa da Confeitaria Lunar
-em cada tamanho de tela. O teste também joga uma partida de Beyblade pelo
-teclado, testa dois toques simultâneos e lança os piões no HTML offline.
+em cada tamanho de tela. O teste também abre os quatro jogos do hub,
+joga uma partida de Beyblade pelo teclado, testa dois toques simultâneos
+e lança os piões no HTML offline.
 Para salvar as prévias desktop e celular, defina `CAKE_SCREENSHOT_DIR` ou
 `BEYBLADE_SCREENSHOT_DIR` com um diretório existente.
 
@@ -92,8 +95,12 @@ Para salvar as prévias desktop e celular, defina `CAKE_SCREENSHOT_DIR` ou
 
 O HTML é a fonte editável e o arquivo de distribuição. O segundo bloco de CSS
 contém o redesign. `META` configura nomes, descrições e categorias; `GAMES`
-registra os jogos (use a categoria `multiplayer` para novos jogos em dupla).
+registra as entradas do portal; os cartões de jogos em dupla ficam em
+`aventura-da-dupla.html`. O CSS compilado (Tailwind 3.4.17) e a fonte Fredoka
+estão em `aventura-da-dupla-assets.css`, com suas licenças.
 `ART` contém as duas imagens embutidas (menina ilustrada e
 Mochi extraído do HTML fornecido); `ART.hug` contém a nova cena ilustrada do
 abraço. `GameArt` centraliza os desenhos vetoriais e seus sprites/cenários
-pré-renderizados; `mkCanvas` cuida da resolução adaptativa. Não há etapa de build.
+pré-renderizados; `mkCanvas` cuida da resolução adaptativa. Depois de mudar o
+hub ou os seus estilos, execute `node portal-espacial-fofo/embed-dupla.mjs`
+para atualizar o conteúdo embutido no `index.html`. Não há build para jogar.

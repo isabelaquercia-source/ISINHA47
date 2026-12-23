@@ -1,6 +1,6 @@
 // Dependency-free regression smoke. Node 22+, Chromium (CHROME_PATH overrides).
 // Opens its own headless browser/profile and server; never touches the user's browser.
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdtemp,rm,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const folder=fileURLToPath(new URL('.',import.meta.url));
+execFileSync(process.execPath,[join(folder,'embed-dupla.mjs'),'--check']);
 let chrome;
 for(const candidate of [process.env.CHROME_PATH,'C:/devin/chrome/chrome-win64/chrome.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/chromium','/usr/bin/google-chrome'].filter(Boolean)){
  try{await access(candidate);chrome=candidate;break;}catch{}
@@ -35,14 +36,24 @@ try{
  const cmd=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
  const evaluate=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  const waitFor=async expression=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression+'; '+errors.join('; '));};
+ const navigate=async url=>{
+  let navigation=await cmd('Page.navigate',{url});
+  if(navigation.errorText==='net::ERR_ABORTED')navigation=await cmd('Page.navigate',{url});
+  assert(!navigation.errorText,`Opening ${url}: ${navigation.errorText}`);
+ };
  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+ const hub='document.querySelector(".dupla-frame")?.contentDocument';
+ const hubClick=selector=>evaluate(`${hub}.querySelector(${JSON.stringify(selector)}).click()`);
+ const hubReady=()=>waitFor(`${hub}?.querySelectorAll("#hubCards [data-game]").length===4`);
  const beyKey=(type,code,key,windowsVirtualKeyCode)=>cmd('Input.dispatchKeyEvent',{type,code,key,windowsVirtualKeyCode});
  const beyPositions='[...document.querySelectorAll(".bey-top")].map(g=>g.transform.baseVal.getItem(0).matrix.e)';
  await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
  for(const [name,width,height,mobile,dpr] of [['desktop',1440,1000,false,1],['tablet',768,1024,true,2],['phone',390,844,true,3],['small-phone',320,740,true,3],['landscape',844,390,true,2]]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
-  await cmd('Page.navigate',{url});
-  await waitFor('document.querySelectorAll(".world-open").length===16');
+  await navigate(url);
+  await waitFor('document.querySelectorAll(".world-open").length===16').catch(async error=>{
+   throw Error(`${name}: ${error.message}; ${await evaluate('JSON.stringify({url:location.href,games:[...document.querySelectorAll(".world-open")].map(b=>b.dataset.game),state:document.readyState})')}`);
+  });
   await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
   assert.equal(await evaluate('document.documentElement.lang'),'pt-BR');
   await click('#skipIntro');
@@ -52,7 +63,7 @@ try{
   assert(await evaluate('!document.getElementById("surpriseStar")&&!document.getElementById("mochiSurprise")'),'No separate surprise trigger or old boxed scene');
   await click('[data-filter="multiplayer"]');
   assert(await evaluate('!document.getElementById("multiplayerNote").hidden'));
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".world-open")].map(b=>b.dataset.game)'),['beyblade']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".world-open")].map(b=>b.dataset.game)'),['dupla']);
   await click('[data-filter="all"]');
   const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
   for(const game of ids){
@@ -149,8 +160,23 @@ try{
     assert.equal(await evaluate('document.getElementById("gScore").textContent'),'0');
     assert.equal(await evaluate('document.getElementById("gBest").textContent'),'100');
    }
-   if(game==='beyblade'){
+   if(game==='dupla'){
     assert(await evaluate('document.querySelector(".hud").hidden'),'Multiplayer shows its own scoreboard');
+    await hubReady();
+    assert.deepEqual(await evaluate(`[...${hub}.querySelectorAll("#hubCards [data-game]")].map(b=>b.dataset.game)`),['garden','platformer','cafe','beyblade']);
+    assert(await evaluate(`${hub}.defaultView.getComputedStyle(${hub}.querySelector("#hubCards")).display==="grid"`),'Bundled hub CSS loaded');
+    if(process.env.BEYBLADE_SCREENSHOT_DIR&&name==='desktop'){
+     const {data}=await cmd('Page.captureScreenshot',{format:'png'});
+     await writeFile(join(process.env.BEYBLADE_SCREENSHOT_DIR,'aventura-da-dupla-desktop.png'),Buffer.from(data,'base64'));
+    }
+    for(const [mode,title] of [['garden','Jardim dos Segredos'],['platformer','Ilha das Estrelas'],['cafe','Cafeteria Maluca']]){
+     await hubClick(`[data-game="${mode}"]`);
+     assert.equal(await evaluate(`${hub}.querySelector("#modeTitle").textContent`),title);
+     assert(await evaluate(`${hub}.querySelector("#hubOverlay").classList.contains("hidden")`));
+     await hubClick('#btnHub');
+    }
+    await hubClick('[data-game="beyblade"]');
+    await waitFor('!!document.querySelector(".bey-start")');
     await click('.bey-start');
     if(!mobile){
      await beyKey('keyDown','KeyD','d',68);
@@ -184,6 +210,8 @@ try{
      }
      assert.deepEqual(await evaluate('[...document.querySelectorAll(".bey-wins")].map(n=>n.textContent)'),['0 vitórias','0 vitórias'],'Rematch resets both players’ wins');
     }
+    await click('#backBtn');
+    await hubReady();
    }else assert(await evaluate('!document.querySelector(".hud").hidden'));
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
@@ -223,20 +251,31 @@ try{
   results.push({viewport:name,width,height,dpr,games:ids.length,consoleErrors:errors.length});
  }
  // Confirm the delivered file works without a server, including embedded artwork.
- await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});
+ await navigate(pathToFileURL(join(folder,'index.html')).href);
  await waitFor('document.querySelectorAll(".world-open").length===16');
  await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');await click('#skipIntro');
  await click('[data-game="cake"]');await click('.cake-next');await click('.cake-place');
  assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^1 de 12/,'Cake decoration runs from the standalone file');
  await click('#backBtn');await click('#moonVisit');
- await click('[data-filter="multiplayer"]');await click('[data-game="beyblade"]');
+ await click('[data-filter="multiplayer"]');await click('[data-game="dupla"]');
+ await hubReady();
+ assert(await evaluate(`${hub}.defaultView.getComputedStyle(${hub}.querySelector("#hubCards")).display==="grid"`),'Offline hub styling loads');
+ await waitFor(`${hub}.querySelector("#gp1Text").textContent==="J1: WASD + E"`);
+ await evaluate('document.querySelector(".dupla-frame").contentWindow.focus()');
+ await beyKey('keyDown','ArrowLeft','ArrowLeft',37);
+ await waitFor(`${hub}.querySelector("#hubCards .focused").dataset.game==="beyblade"`);
+ await beyKey('keyUp','ArrowLeft','ArrowLeft',37);
+ await delay(300);
+ await beyKey('keyDown','KeyE','e',69);
+ await waitFor('!!document.querySelector(".bey-start")');
+ await beyKey('keyUp','KeyE','e',69);
  const restingTops=await evaluate(beyPositions);
  await click('.bey-start');
  await waitFor(`JSON.stringify(${beyPositions})!==${JSON.stringify(JSON.stringify(restingTops))}`);
  assert.equal(errors.length,0,errors.join('\n'));
  // No remotely hosted assets; all functionality is embedded.
  assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
- console.log(JSON.stringify({passed:true,browser:await cmd('Browser.getVersion'),viewports:results,fileProtocol:true,beyblade:{keyboardMatch:true,multitouchCollision:true,standaloneLaunch:true},externalAssets:0,consoleErrors:errors.length},null,2));
+ console.log(JSON.stringify({passed:true,browser:await cmd('Browser.getVersion'),viewports:results,fileProtocol:true,hubGames:4,beyblade:{keyboardMatch:true,multitouchCollision:true,standaloneLaunch:true},externalAssets:0,consoleErrors:errors.length},null,2));
 }finally{
  ws?.close();child.kill();await new Promise(r=>server.close(r));await delay(300);
  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
