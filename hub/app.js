@@ -402,6 +402,11 @@ document.querySelectorAll("[data-view]").forEach((link) => {
 });
 window.addEventListener("hashchange", sincronizarRota);
 
+$(".skip").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  main.focus();
+});
+
 $("#busca").addEventListener("input", (ev) => aplicarBusca(ev.target.value));
 
 $("#menu-btn").addEventListener("click", () => {
