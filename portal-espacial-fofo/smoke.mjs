@@ -37,8 +37,8 @@ try{
  const waitFor=async expression=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression+'; '+errors.join('; '));};
  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
  await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
- for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['tablet',768,1024,true],['phone',390,844,true],['small-phone',320,740,true]]){
-  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+ for(const [name,width,height,mobile,dpr] of [['desktop',1440,1000,false,1],['tablet',768,1024,true,2],['phone',390,844,true,3],['small-phone',320,740,true,3],['landscape',844,390,true,2]]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
   await cmd('Page.navigate',{url});
   await waitFor('document.querySelectorAll(".world-open").length===14');
   await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
@@ -47,16 +47,18 @@ try{
   await delay(500);
   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: horizontal overflow`);
   assert((await evaluate('document.getElementById("welcomeTitle").innerText')).replace(/\s+/g,' ').includes('brincar entre'),`${name}: headline word spacing`);
-  await click('#surpriseStar');
-  assert(await evaluate('document.getElementById("mochiSurprise").open'),'Hug surprise dialog');
-  assert.equal(await evaluate('document.activeElement.id'),'closeSurprise');
-  await click('#closeSurprise');await waitFor('document.activeElement.id==="surpriseStar"');
+  assert(await evaluate('!document.getElementById("surpriseStar")&&!document.getElementById("mochiSurprise")'),'No separate surprise trigger or old boxed scene');
   const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
   for(const game of ids){
    await click(`[data-game="${game}"]`);
    assert(await evaluate('document.querySelector("#screen-play").classList.contains("is-active")'),`${name}: ${game} open`);
    assert(await evaluate('document.querySelector("#gBody").children.length>0'),`${name}: ${game} mounted`);
    await delay(100);
+   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: ${game} horizontal overflow`);
+   if(['runner','platform','pong','brick','flappy','snake'].includes(game)){
+    assert(await evaluate('(()=>{const c=document.querySelector(".arcade-stage canvas");return c.width>=c.getBoundingClientRect().width*devicePixelRatio-6;})()'),`${name}: ${game} backing canvas is sharp at display density`);
+   }
+   if(game==='merge')assert(await evaluate('document.querySelectorAll(".tile.has .cast-art").length===2'),'Merge uses illustrated characters');
    if(game==='clicker'){assert(await evaluate('!!document.querySelector(".pet svg #pk1")&&!document.querySelector(".pet img")'),'Original pet artwork');await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
    if(game==='memory'){assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));assert.equal(await evaluate('document.querySelectorAll(".mem-illustration svg").length'),12,'Vector memory artwork');}
    if(game==='drawing'){
@@ -117,13 +119,21 @@ try{
    }
    await click('#backBtn');
    assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),14);
+   if(game===ids[0]){
+    assert(await evaluate('!document.getElementById("moonVisit").hidden&&document.getElementById("app").inert'),'Returning from the first game starts the moon visit');
+    assert.equal(await evaluate('document.querySelectorAll("#moonVisit button,#moonVisit h2,#moonVisit p").length'),0,'Visit has no buttons or visible copy');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await waitFor('document.getElementById("moonVisit").hidden&&!document.getElementById("app").inert');
+    assert.equal(await evaluate('document.activeElement.dataset.game'),game,'Visit dismissal restores focus');
+   }else assert(await evaluate('document.getElementById("moonVisit").hidden'),'Cooldown prevents repeated interruptions');
   }
   // Replaying from the footer must return a visible keyboard focus to the hero.
   await evaluate('window.scrollTo(0,document.body.scrollHeight)');await click('#replayIntro');await click('#skipIntro');
   assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'exploreBtn');
   assert.equal(await evaluate('!!document.getElementById("heroPlay")'),false,'Mochi play CTA removed');
   assert.equal(errors.length,0,errors.join('\n'));
-  results.push({viewport:name,width,height,games:ids.length,consoleErrors:errors.length});
+  results.push({viewport:name,width,height,dpr,games:ids.length,consoleErrors:errors.length});
  }
  // Confirm the delivered file works without a server, including embedded artwork.
  await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});

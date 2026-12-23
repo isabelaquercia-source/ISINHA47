@@ -22,10 +22,23 @@ as instruções junto. Favoritos e categorias ajudam a escolher a brincadeira.
 A abertura animada pode ser pulada ou revista pelo rodapé. O som começa
 desligado em novos navegadores; o botão no topo liga os efeitos.
 
-A estrelinha com **psiu…** abre uma surpresa: o fundo escurece, Mochi flutua
-e a menina aparece abraçando o amiguinho roxo. O botão de voltar ou Escape
-fecha a cena. O bichinho original do jogo de carinho foi preservado; Mochi
-não o substitui. Não há mais uma chamada de “Brincar com o Mochi” na página.
+Ao voltar da primeira brincadeira, uma surpresa sem texto nem botão escurece
+a página suavemente: a menina aparece atrás da Lua, abraça o Mochi, solta o
+amigo para uma pirueta e desaparece. Tudo volta ao normal após 6,8 segundos;
+toque ou Escape encerram antes. As próximas visitas ocorrem a cada quatro
+retornos, com intervalo mínimo de 90 segundos. Não existe estrelinha separada.
+Mochi também flutua e faz uma pirueta ocasional na página inicial. O bichinho
+original do jogo de carinho foi preservado, com respiração e piscadinhas;
+Mochi não o substitui. Movimento reduzido mostra um abraço estático e breve.
+
+Os jogos de ação usam um elenco ilustrado compartilhado: coelho astronauta,
+menininha astronauta, pedrinhas lunares, estrela alada e bolinha perolada. O
+Merge tem ovos, filhotes e animais desenhados, não emojis dependentes do sistema.
+Os sprites são desenhados uma vez e reutilizados, assim como os cenários em
+camadas. O canvas adapta a resolução ao tamanho real e à densidade da tela
+(limite de escala 3 para memória); o observador de tamanho é encerrado ao sair.
+Em paisagem de pouca altura, os controles ficam ao lado do jogo. As regras,
+velocidades, pontuações e colisões não mudaram.
 
 As cartas da memória usam seis ilustrações SVG leves, independentes de fontes
 de emoji. O ateliê tem pincel, canetinha, borracha e carimbos; dez cores,
@@ -53,8 +66,9 @@ node portal-espacial-fofo/smoke.mjs
 
 Se necessário, defina `CHROME_PATH` com o executável do navegador. O teste abre
 um Chromium **headless** isolado, com servidor e perfil temporários, valida os
-14 jogos em desktop, tablet, celular e tela de 320 px, confere imagens, ausência
-de rolagem horizontal, foco após a abertura e erros de console. Também abre o
+14 jogos em desktop, tablet, celular, tela de 320 px e paisagem, com densidades
+1/2/3, confere nitidez do canvas, imagens, ausência de rolagem horizontal, foco
+e retorno da surpresa, além de erros de console. Também abre o
 HTML diretamente por `file://`. Não é uma simulação de partidas completas de
 todos os jogos.
 
@@ -64,4 +78,5 @@ O HTML é a fonte editável e o arquivo de distribuição. O segundo bloco de CS
 contém o redesign. `META` configura nomes, descrições e categorias; `GAMES`
 registra os jogos. `ART` contém as duas imagens embutidas (menina ilustrada e
 Mochi extraído do HTML fornecido); `ART.hug` contém a nova cena ilustrada do
-abraço. Não há etapa de build.
+abraço. `GameArt` centraliza os desenhos vetoriais e seus sprites/cenários
+pré-renderizados; `mkCanvas` cuida da resolução adaptativa. Não há etapa de build.
