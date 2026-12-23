@@ -282,7 +282,7 @@
   class SoundFX {
     constructor() {
       this.ctx = null;
-      this.muted = false;
+      this.muted = document.documentElement.dataset.portalMuted === 'true';
     }
     ensure() {
       if (this.muted) return null;
@@ -835,9 +835,16 @@
   }
   updateHubFocus();
 
-  document.getElementById('btnMute').addEventListener('click', () => {
-    sfx.muted = !sfx.muted;
+  const muteButton = document.getElementById('btnMute');
+  function updateMuteButton() {
     document.getElementById('muteIcon').textContent = sfx.muted ? '🔇' : '🔊';
+    muteButton.setAttribute('aria-label', sfx.muted ? 'Ligar som' : 'Desligar som');
+  }
+  updateMuteButton();
+  muteButton.addEventListener('click', () => {
+    sfx.muted = !sfx.muted;
+    updateMuteButton();
+    if (window.parent !== window) window.parent.postMessage(sfx.muted ? 'portal-fofo:sound-off' : 'portal-fofo:sound-on', '*');
   });
 
   // Animated hub background clouds

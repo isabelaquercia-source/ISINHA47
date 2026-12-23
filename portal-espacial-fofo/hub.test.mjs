@@ -11,14 +11,14 @@ function hub(code){
   if(!elements.has(id)){
    const listeners={};
    const element={
-    addEventListener(type,callback){listeners[type]=callback;},getContext(){return {setTransform(){}};},
+    addEventListener(type,callback){listeners[type]=callback;},getContext(){return {setTransform(){}};},setAttribute(){},
     classList:{add(){},remove(){},toggle(){}},
     focus(){document.activeElement=this;},click(){listeners.click?.();}
    };
    elements.set(id,element);
   }
   return elements.get(id);
- },querySelectorAll:()=>[]};
+ },querySelectorAll:()=>[],documentElement:{dataset:{}}};
  const window={innerWidth:1280,innerHeight:720,addEventListener(){}};
  return runInNewContext(source.replace(/\}\)\(\);\s*$/,`sfx.muted=true; ${code} })();`),{window,document,setTimeout(){}});
 }

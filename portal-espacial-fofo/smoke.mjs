@@ -184,6 +184,9 @@ try{
      await beyKey('keyUp','Space',' ',32);
      await waitFor(`${hub}.querySelector("#modeTitle").textContent==="Ilha das Estrelas"`);
      await hubClick('#btnHub');
+     assert.equal(await evaluate(`${hub}.querySelector("#muteIcon").textContent`),'🔇','Hub inherits portal mute');
+     await hubClick('#btnMute');
+     await waitFor('document.getElementById("soundBtn").getAttribute("aria-pressed")==="true"');
     }
     await hubClick('[data-game="beyblade"]');
     await waitFor('!!document.querySelector(".bey-start")');
@@ -222,6 +225,11 @@ try{
     }
     await click('#backBtn');
     await hubReady();
+    if(!mobile){
+     assert.equal(await evaluate(`${hub}.querySelector("#muteIcon").textContent`),'🔊','Sound preference survives returning from Beyblade');
+     await hubClick('#btnMute');
+     await waitFor('document.getElementById("soundBtn").getAttribute("aria-pressed")==="false"');
+    }
    }else assert(await evaluate('!document.querySelector(".hud").hidden'));
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
