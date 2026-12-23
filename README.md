@@ -12,6 +12,21 @@ python -m http.server 8080 --bind 127.0.0.1
 node --test jogo-de-contar/core.test.cjs
 ```
 
+## Garra Mágica — Clube dos Ursinhos
+
+Máquina de garra 3D com nove ursinhos de pelúcia colecionáveis e rodadas de três
+minutos. Use as **setas**, **WASD** ou os botões para mirar e **Espaço** para
+capturar. No modo opcional de câmera, mova a mão aberta e feche o punho para
+baixar a garra. A câmera requer HTTPS ou localhost; o rastreamento roda no
+navegador e não envia o vídeo. Three.js e MediaPipe são carregados por CDN.
+
+```bash
+python -m http.server 8775 --bind 127.0.0.1 --directory garra-magica
+node --test garra-magica/core.test.mjs
+```
+
+Abra http://127.0.0.1:8775/. Não é necessário instalar dependências.
+
 ## Vale dos Bichinhos
 
 Cuide de três bichinhos mágicos, cresça a dragãozinha Lilás e explore o vale
