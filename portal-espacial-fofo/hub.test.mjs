@@ -4,7 +4,6 @@ import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
 const source=readFileSync(new URL('aventura-da-dupla.html',import.meta.url),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
-const idle={dx:0,dy:0};
 
 function hub(code){
  const element={
@@ -25,4 +24,18 @@ test('Garden stage one: both players can leave the plate and reach the star',()=
   return gardenState;
  `);
  assert.equal(result.won,true,JSON.stringify(result));
+});
+
+test('Island: both players recover from a shared fall without losing stars',()=>{
+ const state=hub(`
+  initPlatformerLevel(0);
+  platState.score=1; platState.stars[0].taken=true;
+  for(const p of platState.players){p.x=610;p.y=799;p.vy=14;}
+  const still={dx:0,dy:0};
+  updatePlatformer(1/60,still,still);
+  return platState;
+ `);
+ assert(state.players.every(p=>!p.inBubble&&p.y===480));
+ assert.equal(state.score,1);
+ assert.equal(state.stars[0].taken,true);
 });

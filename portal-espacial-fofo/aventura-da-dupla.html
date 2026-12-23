@@ -1160,6 +1160,10 @@
     }
   ];
 
+  function spawnPlatformerPlayers() {
+    return [140, 220].map(x => ({ x, y: 480, vx: 0, vy: 0, r: 22, facing: 1, grounded: false, jumpsLeft: 2, scaleX: 1, scaleY: 1, walk: 0, inBubble: false }));
+  }
+
   function initPlatformerLevel(idx) {
     platLevelIdx = idx;
     const def = PLAT_LEVELS[idx];
@@ -1167,10 +1171,7 @@
       name: def.name,
       width: def.width,
       camX: 0,
-      players: [
-        { x: 140, y: 480, vx: 0, vy: 0, r: 22, facing: 1, grounded: false, jumpsLeft: 2, scaleX: 1, scaleY: 1, walk: 0, inBubble: false },
-        { x: 220, y: 480, vx: 0, vy: 0, r: 22, facing: 1, grounded: false, jumpsLeft: 2, scaleX: 1, scaleY: 1, walk: 0, inBubble: false }
-      ],
+      players: spawnPlatformerPlayers(),
       islands: def.islands.map(i => ({ ...i })),
       mushrooms: def.mushrooms.map(m => ({ ...m, bounce: 0 })),
       stars: def.stars.map(s => ({ ...s, taken: false })),
@@ -1196,7 +1197,7 @@
       if (p.inBubble) {
         p.x += (partner.x - p.x) * 0.06;
         p.y += (partner.y - 60 - p.y) * 0.06;
-        if (Math.hypot(p.x - partner.x, p.y - (partner.y - 60)) < 25) {
+        if (!partner.inBubble && partner.y < WORLD_H && Math.hypot(p.x - partner.x, p.y - (partner.y - 60)) < 25) {
           p.inBubble = false;
           p.vy = -6;
           sfx.pop();
@@ -1283,6 +1284,8 @@
         sfx.pop();
       }
     });
+
+    if (platState.players.every(p => p.inBubble)) platState.players = spawnPlatformerPlayers();
 
     // Enemies patrol
     for (const e of platState.enemies) {
