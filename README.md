@@ -1,5 +1,17 @@
 # ISINHA47
 
+## Mundo em Peças
+
+Doze quebra-cabeças ilustrados com temas diferentes, três dificuldades e
+recordes locais. Jogue no computador ou no celular, sem instalar nada.
+
+```bash
+python -m http.server 8775 --bind 127.0.0.1
+node quebra-cabeca-temas/smoke.mjs
+```
+
+Abra http://127.0.0.1:8775/quebra-cabeca-temas/.
+
 ## Vale dos Bichinhos
 
 Cuide de três bichinhos mágicos, cresça a dragãozinha Lilás e explore o vale

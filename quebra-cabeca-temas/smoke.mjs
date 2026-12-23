@@ -1,0 +1,189 @@
+// Dependency-free browser smoke. Requires Node 22+ and Chrome (CHROME_PATH overrides).
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {access, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const candidates=[
+ process.env.CHROME_PATH,
+ 'C:/devin/chrome/chrome-win64/chrome.exe',
+ 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+ '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+ '/usr/bin/chromium',
+ '/usr/bin/google-chrome'
+].filter(Boolean);
+let chrome;
+for(const candidate of candidates){
+ try{await access(candidate);chrome=candidate;break;}catch{}
+}
+assert(chrome,'Set CHROME_PATH to a Chrome or Chromium executable');
+
+const file=new URL('index.html',import.meta.url);
+const html=await readFile(file);
+const server=createServer((req,res)=>{
+ if(req.url!=='/'){res.writeHead(404).end();return;}
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const url='http://127.0.0.1:'+server.address().port+'/';
+const profile=await mkdtemp(join(tmpdir(),'mundo-em-pecas-'));
+const child=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const errors=[];
+let ws;
+
+try{
+ const browser=await new Promise((resolve,reject)=>{
+  const deadline=setTimeout(()=>reject(Error('Chrome startup timed out')),15000);
+  let stderr='';
+  child.stderr.on('data',chunk=>{
+   stderr+=chunk;
+   const match=stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+   if(match){clearTimeout(deadline);resolve(new URL(match[1]));}
+  });
+  child.once('error',error=>{clearTimeout(deadline);reject(error);});
+  child.once('exit',code=>{clearTimeout(deadline);reject(Error('Chrome exited: '+code));});
+ });
+ const targets=await fetch('http://'+browser.host+'/json/list').then(response=>response.json());
+ ws=new WebSocket(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{
+  ws.addEventListener('open',resolve,{once:true});
+  ws.addEventListener('error',reject,{once:true});
+ });
+ let id=0;
+ const pending=new Map();
+ ws.addEventListener('message',event=>{
+  const message=JSON.parse(event.data);
+  const {params}=message;
+  if(message.id){
+   const handler=pending.get(message.id);
+   pending.delete(message.id);
+   if(message.error)handler.reject(Error(message.error.message));
+   else handler.resolve(message.result);
+  }else if(message.method==='Runtime.exceptionThrown'){
+   errors.push(params.exceptionDetails.exception?.description||params.exceptionDetails.text);
+  }else if(message.method==='Runtime.consoleAPICalled'&&params.type==='error'){
+   errors.push(params.args.map(arg=>arg.value??arg.description).join(' '));
+  }else if(message.method==='Log.entryAdded'&&params.entry.level==='error'){
+   errors.push(params.entry.text);
+  }
+ });
+ const cmd=(method,params={})=>new Promise((resolve,reject)=>{
+  const next=++id;
+  pending.set(next,{resolve,reject});
+  ws.send(JSON.stringify({id:next,method,params}));
+ });
+ const evalPage=async expression=>{
+  const value=await cmd('Runtime.evaluate',{expression,returnByValue:true,userGesture:true});
+  if(value.exceptionDetails)throw Error(value.exceptionDetails.exception?.description||value.exceptionDetails.text);
+  return value.result.value;
+ };
+ const waitFor=async expression=>{
+  for(let i=0;i<100;i++){
+   if(await evalPage(expression))return;
+   await delay(50);
+  }
+  throw Error('Timeout: '+expression);
+ };
+ const click=selector=>evalPage('document.querySelector('+JSON.stringify(selector)+').click()');
+ const load=async page=>{
+  await cmd('Page.navigate',{url:page});
+  await waitFor('document.readyState==="complete"&&document.querySelectorAll(".card").length===12');
+ };
+ const center=async selector=>evalPage('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()');
+ const drag=async (piece,slot,touch=false,offset=0)=>{
+  const source='[data-piece="'+piece+'"]', destination='[data-slot="'+slot+'"]';
+  const initial=[(await center(source)).y,(await center(destination)).y].sort((a,b)=>a-b);
+  const height=await evalPage('innerHeight');
+  if(initial[1]>height-25||initial[0]<25){
+   await evalPage('window.scrollBy(0,'+(Math.round((initial[0]+initial[1]-height)/2))+')');
+  }
+  const from=await center(source);
+  const to=await center(destination);
+  to.x+=offset;
+  assert.equal(await evalPage('document.elementFromPoint('+from.x+','+from.y+')?.closest(".piece")?.dataset.piece'),String(piece),'Pointer can reach the piece');
+  assert(from.y>=0&&to.y>=0&&from.y<(await evalPage('innerHeight'))&&to.y<(await evalPage('innerHeight')),'Drag endpoints visible');
+  const mid={x:Math.round((from.x+to.x)/2),y:Math.round((from.y+to.y)/2)};
+  if(touch){
+   for(const [type,touchPoints] of [['touchStart',[from]],['touchMove',[mid]],['touchMove',[to]],['touchEnd',[]]])await cmd('Input.dispatchTouchEvent',{type,touchPoints});
+  }else{
+   for(const [type,point,buttons] of [['mousePressed',from,1],['mouseMoved',mid,1],['mouseMoved',to,1],['mouseReleased',to,0]]){
+    await cmd('Input.dispatchMouseEvent',{type,...point,button:'left',buttons,clickCount:type==='mouseMoved'?0:1});
+   }
+  }
+ };
+ const solve=()=>evalPage('(()=>{for(const piece of [...document.querySelectorAll(".piece")]){piece.click();document.querySelector("[data-slot=\\""+piece.dataset.piece+"\\"]").click();}})()');
+ await Promise.all([cmd('Page.enable'),cmd('Runtime.enable'),cmd('Log.enable')]);
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await load(url);
+ assert.equal(await evalPage('document.documentElement.lang'),'pt-BR');
+ const names=['Ela','Bichinho','Sereia','Viajando','Emilly Vick','Corinthians','Cachorrinho pompom','Chocolate','Ovelhinha','Espaço','Unicórnio','Doces'];
+ assert.deepEqual(await evalPage('[...document.querySelectorAll(".card-label")].map(card=>card.textContent)'),names);
+ const scenes=[];
+ for(const [i,name] of names.entries()){
+  await click('[data-theme="'+i+'"]');
+  assert.equal(await evalPage('document.querySelector("#themeName").textContent'),name);
+  assert.equal(await evalPage('document.querySelectorAll(".piece").length'),9);
+  assert.equal(await evalPage('document.querySelectorAll(".slot").length'),9);
+  assert.equal(await evalPage('document.querySelector(".card[aria-pressed=true] svg").innerHTML===document.querySelector("#preview svg").innerHTML'),true);
+  scenes.push(await evalPage('document.querySelector("#preview svg").innerHTML'));
+ }
+ assert.equal(new Set(scenes).size,names.length);
+ await click('[data-theme="0"]');
+ await click('#hint');
+ assert.equal(await evalPage('document.querySelector("#preview").hidden'),false);
+ await click('#hint');
+ assert.equal(await evalPage('document.querySelector("#preview").hidden'),true);
+ await drag(0,8);
+ assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),0);
+ assert.equal(await evalPage('document.querySelector("#moves").textContent'),'1');
+ await drag(0,0,false,9);
+ assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),1);
+ await solve();
+ assert.equal(await evalPage('document.querySelector("#victory").open'),true);
+ assert.equal(await evalPage('document.querySelector("#winStars").textContent'),'★★☆');
+ assert.equal(await evalPage('document.querySelector("#moves").textContent'),'10');
+ assert.equal(await evalPage('document.querySelector("#meter").value'),9);
+ await click('#next');
+ assert.equal(await evalPage('document.querySelector("#themeName").textContent'),names[1]);
+ assert.equal(await evalPage('document.querySelector("#victory").open'),false);
+ await cmd('Page.navigate',{url:'about:blank'});
+ await waitFor('location.href==="about:blank"');
+ await load(url);
+ assert.match(await evalPage('document.querySelector("#best").textContent'),/^Melhor: .*★★☆$/);
+ await click('[data-size="4"]');
+ assert.equal(await evalPage('document.querySelectorAll(".piece").length'),16);
+ await solve();
+ assert.equal(await evalPage('document.querySelector("#winStars").textContent'),'★★★');
+ await click('#replay');
+ assert.equal(await evalPage('document.querySelectorAll(".piece").length'),16);
+ assert.equal(await evalPage('document.querySelector("#moves").textContent'),'0');
+
+ for(const width of [390,320]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
+  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await waitFor('innerWidth==='+width);
+  await click('[data-theme="1"]');
+  await click('[data-size="5"]');
+  assert.equal(await evalPage('document.querySelectorAll(".piece").length'),25);
+  assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'Mobile overflow at '+width);
+  await drag(0,0,true);
+  assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),1,'Touch drop at '+width);
+  await solve();
+  assert.equal(await evalPage('document.querySelector("#victory").open'),true);
+  assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'Mobile victory overflow at '+width);
+  await click('#closeVictory');
+ }
+ await load(file.href);
+ assert.equal(await evalPage('document.querySelectorAll(".piece").length'),9);
+ assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({passed:true,themes:names.length,grids:[3,4,5],mouseDrag:true,touchWidths:[390,320],recordsPersist:true,fileProtocol:true,externalAssets:0,consoleErrors:errors.length}));
+}finally{
+ ws?.close();
+ child.kill();
+ await new Promise(resolve=>server.close(resolve));
+ await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
+}
