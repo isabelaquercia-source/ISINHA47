@@ -340,7 +340,7 @@ dialog{color:var(--ink);width:min(590px,calc(100% - 28px));max-height:85dvh;over
 <section class="screen is-active" id="screen-home" aria-label="Portal de brincadeiras">
 <header class="portal-header"><a class="brand" href="#" aria-label="Portal Espacial Fofo, início"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#c0a2ed"/><ellipse cx="24" cy="24" rx="23" ry="7" transform="rotate(-30 24 24)" fill="none" stroke="#ffcaad" stroke-width="3"/><circle cx="20" cy="20" r="3" fill="#e2cbff"/></svg><span>portal espacial <b>fofo<span>✦</span></b></span></a><span class="header-note"><i></i> Um universo só seu</span><div class="header-actions"><button id="soundBtn" class="quiet-btn" aria-pressed="false" aria-label="Ligar som">♪ <span>Som desligado</span></button><button id="parentsBtn" class="quiet-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6z"/><path d="m8 12 3 3 5-6"/></svg><span>Para adultos</span></button></div></header>
 <main>
-<section class="hero" aria-labelledby="welcomeTitle"><div class="hero-copy"><span class="eyebrow"><span aria-hidden="true">✦</span> PEQUENA EXPLORADORA, GRANDE UNIVERSO</span><h1 id="welcomeTitle">Vamos brincar <br>entre as <em>estrelas?</em></h1><p>Seu cantinho de aventuras, cores e descobertas.<br>O Mochi já está esperando por você!</p><div class="hero-buttons"><button class="primary" id="heroPlay">Brincar com o Mochi →</button><button id="exploreBtn" class="secondary">Ver brincadeiras <span aria-hidden="true">↓</span></button></div><div class="hero-footnote"><span class="tiny-star" aria-hidden="true">✧</span> Um pouquinho de magia em cada brincadeira.</div></div>
+<section class="hero" aria-labelledby="welcomeTitle"><div class="hero-copy"><span class="eyebrow"><span aria-hidden="true">✦</span> PEQUENA EXPLORADORA, GRANDE UNIVERSO</span><h1 id="welcomeTitle">Vamos brincar <br>entre as <em>estrelas?</em></h1><p>Seu cantinho de aventuras, cores e descobertas.<br>Escolha sua próxima brincadeira!</p><div class="hero-buttons"><button id="exploreBtn" class="primary">Ver brincadeiras <span aria-hidden="true">↓</span></button></div><div class="hero-footnote"><span class="tiny-star" aria-hidden="true">✧</span> Um pouquinho de magia em cada brincadeira.</div></div>
 <div class="hero-visual"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span><span class="spark spark-three">✦</span><div class="mini-planet" aria-hidden="true"></div><div class="duo" role="img" aria-label="Uma menininha de pele clara, cabelo preto comprido e franja, sentada na Lua ao lado de Mochi, seu amigo roxo e peludinho."><img class="girl" data-art="girl" alt="" draggable="false"><img class="mochi" data-art="mochi" alt="" draggable="false"></div><div class="speech-label">Oi, vamos brincar? <span>♡</span></div><span class="duo-label"><i></i> Melhores amigos de toda a galáxia</span></div></section>
 <section class="adventures" aria-labelledby="adventures" ><div class="section-top"><div><span class="eyebrow">ESCOLHA UM MUNDINHO</span><h2 id="adventures" tabindex="-1">Sua próxima aventura<span>✦</span></h2></div><span id="gameCount" class="game-count">14 brincadeiras</span></div><nav class="filters" aria-label="Tipos de brincadeiras"><button data-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> Todas</button><button data-filter="favorites" aria-pressed="false"><span aria-hidden="true">♡</span> Favoritas <b id="favoriteCount">0</b></button><button data-filter="calm" aria-pressed="false"><span aria-hidden="true">☾</span> Tranquilinhas</button><button data-filter="create" aria-pressed="false"><span aria-hidden="true">✎</span> Criar</button><button data-filter="learn" aria-pressed="false"><span aria-hidden="true">✧</span> Descobrir</button><button data-filter="adventure" aria-pressed="false"><span aria-hidden="true">↗</span> Aventurar</button></nav><div class="world-grid" id="gameGrid"></div><p id="emptyState" class="empty-state" aria-live="polite" hidden></p></section>
 <section class="little-journey"><div class="journey-icon" aria-hidden="true">✧</div><div><h2>Cada descoberta é uma estrelinha.</h2><p>Brinque no seu ritmo. O importante é se divertir!</p></div><div class="journey-stat"><b id="statTotal">0</b><span>pontos de aventuras</span></div><div class="journey-stat"><b id="statPlays">0</b><span>partidas completas</span></div></section>
@@ -555,7 +555,7 @@ try { var savedPrefs=JSON.parse(localStorage.getItem('portal_fofo_preferences')|
 function savePrefs(){try{localStorage.setItem('portal_fofo_preferences',JSON.stringify(prefs));}catch(e){}}
 var META={
 memory:['Jogo da memória','Encontre os pares de amiguinhos.','calm','Bem tranquilinho','pink'],
-clicker:['Carinho no Mochi','Um moranguinho, mil abraços.','calm','Bem tranquilinho','lilac'],
+clicker:['Carinho no bichinho','Um moranguinho, mil abraços.','calm','Bem tranquilinho','lilac'],
 drawing:['Ateliê das cores','Solte a imaginação e desenhe!','create','Para criar','peach'],
 constellation:['Ligue as estrelas','Desenhe um céu cheio de magia.','create','Para criar','blue'],
 runner:['Pulinhos na Lua','Pule as pedrinhas e pegue estrelas.','adventure','Para se aventurar','blue'],
@@ -580,7 +580,7 @@ function renderHome(){
  visible.forEach(function(g,i){
   var best=Store.best(g.id), favorite=prefs.favorites.indexOf(g.id)>=0;
   var card=document.createElement('article');card.className='world-card '+g.color;card.style.setProperty('--i',Math.min(i,7));
-  var icon=g.id==='clicker'?'<img src="'+ART.mochi+'" alt="" draggable="false">':ICONS[g.id];
+  var icon=ICONS[g.id];
   card.innerHTML='<button class="world-open" data-game="'+g.id+'" aria-label="Jogar '+g.name+'"><span class="world-category">'+g.categoryName+'</span><span class="planet-art">'+icon+'</span><span class="world-name">'+g.name+'</span><span class="world-desc">'+g.tag+'</span><span class="world-bottom"><span>'+(best?'★ Recorde: '+best:'Vamos brincar?')+'</span><span class="play-arrow" aria-hidden="true">↗</span></span></button><button class="favorite" aria-label="'+(favorite?'Tirar dos favoritos: ':'Favoritar: ')+g.name+'" aria-pressed="'+favorite+'" data-fav="'+g.id+'">'+(favorite?'♥':'♡')+'</button>';
   card.querySelector('.world-open').addEventListener('click',function(){SFX.tap();openGame(g.id);});
   card.querySelector('.favorite').addEventListener('click',function(){var n=prefs.favorites.indexOf(g.id);if(n<0)prefs.favorites.push(g.id);else prefs.favorites.splice(n,1);savePrefs();renderHome();var next=document.querySelector('[data-fav="'+g.id+'"]');if(next)next.focus();else document.querySelector('[data-filter="favorites"]').focus();});
@@ -593,21 +593,17 @@ function renderHome(){
  $('#favoriteCount').textContent=prefs.favorites.filter(function(id){return prefs.hidden.indexOf(id)<0;}).length;
  var top=GAMES.filter(function(g){return prefs.hidden.indexOf(g.id)<0&&Store.best(g.id)>0;}).sort(function(a,b){return Store.best(b.id)-Store.best(a.id);}).slice(0,3);
  $('#hallWrap').hidden=!top.length;$('#hall').innerHTML=top.map(function(g,i){return '<div class="hall-row"><span class="hall-rank">'+(i+1)+'</span><span class="hall-name">'+g.name+'</span><b class="hall-pts">'+Store.best(g.id)+' ★</b></div>';}).join('');
- var heroGame=prefs.hidden.indexOf('clicker')<0?'clicker':(GAMES.find(function(g){return prefs.hidden.indexOf(g.id)<0;})||{}).id;
- $('#heroPlay').disabled=!heroGame;$('#heroPlay').dataset.target=heroGame||'';
- $('#heroPlay').innerHTML=heroGame==='clicker'?'<span aria-hidden="true">♡</span> Brincar com o Mochi <span aria-hidden="true">→</span>':'Escolher uma aventura <span aria-hidden="true">→</span>';
 }
 function updateSound(){var b=$('#soundBtn');b.setAttribute('aria-pressed',String(SFX.on));b.setAttribute('aria-label',SFX.on?'Desligar som':'Ligar som');b.innerHTML='<span aria-hidden="true">'+(SFX.on?'♫':'♪')+'</span><span>Som '+(SFX.on?'ligado':'desligado')+'</span>';}
 $('#soundBtn').addEventListener('click',function(){SFX.on=!SFX.on;Store.data.sound=SFX.on;Store.save();updateSound();if(SFX.on){SFX.init();SFX.tap();}});
 $('#resetBtn').addEventListener('click',function(){if(confirm('Apagar os recordes e as partidas? Isso não pode ser desfeito.')){Store.data.best={};Store.data.plays=0;Store.save();renderHome();$('#parentNotice').textContent='Recordes apagados. Prontinho para novas aventuras!';}});
-function closeIntro(){clearTimeout(introTimer);$('#intro').hidden=true;$('#app').inert=false;document.body.classList.remove('intro-open');window.scrollTo(0,0);$('#heroPlay').focus({preventScroll:true});}
+function closeIntro(){clearTimeout(introTimer);$('#intro').hidden=true;$('#app').inert=false;document.body.classList.remove('intro-open');window.scrollTo(0,0);$('#exploreBtn').focus({preventScroll:true});}
 function showIntro(){clearTimeout(introTimer);$('#intro').hidden=false;$('#app').inert=true;document.body.classList.add('intro-open');$('#skipIntro').focus();introTimer=setTimeout(closeIntro,5200);}
 function initPortal(){
  document.querySelectorAll('[data-art]').forEach(function(img){img.src=ART[img.dataset.art];});
  var stage=$('.duo').cloneNode(true);stage.removeAttribute('aria-label');stage.setAttribute('aria-hidden','true');$('#introArt').appendChild(stage);
  updateSound();
  document.querySelectorAll('[data-filter]').forEach(function(b){b.addEventListener('click',function(){filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(function(t){t.setAttribute('aria-pressed',String(t===b));});renderHome();});});
- $('#heroPlay').addEventListener('click',function(){var id=this.dataset.target;if(id)openGame(id);});
  $('#exploreBtn').addEventListener('click',function(){$('#adventures').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('#adventures').focus({preventScroll:true});});
  $('#skipIntro').addEventListener('click',closeIntro);$('#enterPortal').addEventListener('click',function(){closeIntro();SFX.tap();});$('#replayIntro').addEventListener('click',showIntro);
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#intro').hidden)closeIntro();});
@@ -849,12 +845,38 @@ function mountClicker(body){
   var wrap=document.createElement('div'); wrap.className='pet-wrap';
   stage.appendChild(wrap);
 
-  var bubble=document.createElement('div'); bubble.className='bubble'; bubble.textContent='Oi! Eu sou o Mochi 💜';
+  var bubble=document.createElement('div'); bubble.className='bubble'; bubble.textContent='Oi! Eu sou o Mochi 🐱';
   wrap.appendChild(bubble);
 
   var pet=document.createElement('div'); pet.className='pet';
-  pet.innerHTML='<img src="'+ART.mochi+'" alt="Mochi, seu amiguinho roxo" draggable="false" style="width:100%;display:block">';
-  pet.tabIndex=0; pet.setAttribute('role','button'); pet.setAttribute('aria-label','Fazer carinho no Mochi');
+  pet.innerHTML='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">'+
+    '<defs>'+
+    '<radialGradient id="pk1" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fffdfb"/><stop offset="1" stop-color="#ffe3f1"/></radialGradient>'+
+    '<linearGradient id="pk2" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#d6c9f4" stop-opacity=".8"/></linearGradient>'+
+    '<linearGradient id="pk3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efff"/><stop offset="1" stop-color="#ddd0f8"/></linearGradient>'+
+    '</defs>'+
+    '<path d="M52 74L44 30l40 18z" fill="#ffd9ec" stroke="#ffb8dc" stroke-width="3" stroke-linejoin="round"/>'+
+    '<path d="M148 74L156 30l-40 18z" fill="#ffd9ec" stroke="#ffb8dc" stroke-width="3" stroke-linejoin="round"/>'+
+    '<path d="M60 66L56 44l24 11z" fill="#ff9ed2" opacity=".7"/>'+
+    '<path d="M140 66L144 44l-24 11z" fill="#ff9ed2" opacity=".7"/>'+
+    '<rect x="72" y="128" width="56" height="56" rx="26" fill="url(#pk3)"/>'+
+    '<ellipse cx="84" cy="182" rx="14" ry="8" fill="#c9b4ff"/>'+
+    '<ellipse cx="116" cy="182" rx="14" ry="8" fill="#c9b4ff"/>'+
+    '<rect x="58" y="140" width="16" height="30" rx="8" fill="#f6efff"/>'+
+    '<rect x="126" y="140" width="16" height="30" rx="8" fill="#f6efff"/>'+
+    '<circle cx="100" cy="98" r="52" fill="url(#pk2)" fill-opacity=".3" stroke="#fff" stroke-opacity=".65" stroke-width="3"/>'+
+    '<circle cx="100" cy="104" r="38" fill="url(#pk1)"/>'+
+    '<ellipse cx="86" cy="100" rx="4.4" ry="5.6" fill="#3b2a5e"/>'+
+    '<ellipse cx="114" cy="100" rx="4.4" ry="5.6" fill="#3b2a5e"/>'+
+    '<circle cx="87.6" cy="98" r="1.5" fill="#fff"/><circle cx="115.6" cy="98" r="1.5" fill="#fff"/>'+
+    '<ellipse cx="76" cy="112" rx="6" ry="3.8" fill="#ff9ed2" opacity=".55"/>'+
+    '<ellipse cx="124" cy="112" rx="6" ry="3.8" fill="#ff9ed2" opacity=".55"/>'+
+    '<path d="M96 107h8l-4 4.5z" fill="#ff8fc7"/>'+
+    '<path d="M100 111.5q-4.5 5-8.5 .5M100 111.5q4.5 5 8.5 .5" stroke="#3b2a5e" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+    '<path d="M68 96l-14 4M68 104l-14 3M132 96l14 4M132 104l14 3" stroke="#3b2a5e" stroke-opacity=".3" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<path d="M74 80q10-14 26-16" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>'+
+    '</svg>';
+  pet.tabIndex=0; pet.setAttribute('role','button'); pet.setAttribute('aria-label','Fazer carinho no bichinho');
   pet.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pet.click();}});
   wrap.appendChild(pet);
 
@@ -868,7 +890,7 @@ function mountClicker(body){
   body.appendChild(feed);
 
   var help=document.createElement('div'); help.className='help';
-  help.innerHTML='Toque no Mochi para fazer carinho. Dê moranguinhos e encha a barrinha para ganhar um superabraço!';
+  help.innerHTML='Toque no bichinho para fazer carinho. Dê moranguinhos e encha a barrinha para ganhar um superabraço!';
   body.appendChild(help);
 
   var score=0, meter=0, lastTap=0, streak=0;

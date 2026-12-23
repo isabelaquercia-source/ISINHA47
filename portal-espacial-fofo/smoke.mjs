@@ -53,7 +53,7 @@ try{
    assert(await evaluate('document.querySelector("#screen-play").classList.contains("is-active")'),`${name}: ${game} open`);
    assert(await evaluate('document.querySelector("#gBody").children.length>0'),`${name}: ${game} mounted`);
    await delay(100);
-   if(game==='clicker'){await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
+   if(game==='clicker'){assert(await evaluate('!!document.querySelector(".pet svg #pk1")&&!document.querySelector(".pet img")'),'Original pet artwork');await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
    if(game==='memory')assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
@@ -79,7 +79,8 @@ try{
   }
   // Replaying from the footer must return a visible keyboard focus to the hero.
   await evaluate('window.scrollTo(0,document.body.scrollHeight)');await click('#replayIntro');await click('#skipIntro');
-  assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'heroPlay');
+  assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'exploreBtn');
+  assert.equal(await evaluate('!!document.getElementById("heroPlay")'),false,'Mochi play CTA removed');
   assert.equal(errors.length,0,errors.join('\n'));
   results.push({viewport:name,width,height,games:ids.length,consoleErrors:errors.length});
  }
