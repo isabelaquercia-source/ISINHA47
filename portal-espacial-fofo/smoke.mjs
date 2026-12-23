@@ -57,7 +57,22 @@ try{
    if(game==='memory')assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
-   if(game==='word')await click('.letter');
+   if(game==='reaction'){
+    await evaluate('document.querySelector(".react-zone").focus()');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await evaluate('document.getElementById("rmsg").textContent'),'Espere a luz verde…');
+   }
+   if(game==='word'){
+    await click('.letter');await evaluate('document.querySelector(".slot").focus()');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await evaluate('document.querySelectorAll(".letter.used").length'),0,'Keyboard undo');
+    await evaluate(`(()=>{const answers={'Ela aparece no céu da noite.':'LUA','Ele ilumina o nosso dia.':'SOL','É o planeta onde moramos.':'TERRA','Um veículo que viaja pelo espaço.':'NAVE','Nosso amiguinho roxo e fofinho.':'MOCHI','Um pontinho brilhante no céu.':'ESTRELA','Saturno tem vários ao seu redor.':'ANEL','O planeta vermelho.':'MARTE'};const word=answers[document.querySelector('.q-text').textContent];for(const ch of word){[...document.querySelectorAll('.letter:not(.used)')].find(b=>b.dataset.ch===ch).click();}const score=document.getElementById('gScore').textContent;document.querySelector('.slot:last-child').click();[...document.querySelectorAll('.letter')].forEach(b=>b.click());if(document.getElementById('gScore').textContent!==score)throw Error('Word awarded twice');})()`);
+    assert.equal(await evaluate('document.getElementById("gScore").textContent'),'120');
+    await delay(850);
+    assert.equal(await evaluate('document.querySelector(".q-num").textContent'),'Palavra 2 de 8','Solved feedback must advance only once');
+   }
    await click('#backBtn');
    assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),14);
   }

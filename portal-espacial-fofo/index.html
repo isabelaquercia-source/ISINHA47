@@ -2052,7 +2052,7 @@ function mountTrivia(body){
   function render(){
     answered=false; left=30;
     var q=qs[idx];
-    var html='<div class="q-num">Question '+(idx+1)+' of '+qs.length+'</div>'+
+    var html='<div class="q-num">Pergunta '+(idx+1)+' de '+qs.length+'</div>'+
       '<div class="timerbar"><i id="tbar" style="width:100%"></i></div>'+
       '<p class="q-text">'+q.q+'</p>';
     q.o.forEach(function(o,k){
@@ -2138,7 +2138,7 @@ function mountWord(body){
     var letters=word.split('');
     for(var i=letters.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=letters[i]; letters[i]=letters[j]; letters[j]=t; }
 
-    var html='<div class="q-num">Word '+(idx+1)+' of '+list.length+'</div>'+
+    var html='<div class="q-num">Palavra '+(idx+1)+' de '+list.length+'</div>'+
       '<p class="q-text" style="font-size:15px;color:var(--muted);font-weight:700;margin-bottom:14px">'+item.h+'</p>'+
       '<div class="word-slots" id="slots">';
     for(var s=0;s<word.length;s++) html+='<button type="button" class="slot" data-i="'+s+'" aria-label="Posição '+(s+1)+' vazia" disabled></button>';
@@ -2215,6 +2215,7 @@ function mountWord(body){
     }
   }
   function done(){
+    dead=true;
     var r=finish('word',score);
     SFX.win();
     showOver(stage,{
