@@ -1,30 +1,19 @@
 # ISINHA47
 
-## Criador de Games
+## Garra Mágica — Clube dos Ursinhos
 
-Estúdio de jogos de plataforma em português, sem instalação ou dependências.
-Abra `criador-de-games/index.html` ou sirva a pasta com:
-
-```bash
-python -m http.server 8173 --bind 127.0.0.1 --directory criador-de-games
-```
-
-Escolha um dos três mundos, desenhe plataformas, estrelas e espinhos, posicione
-o herói e a chegada e teste com setas/A/D e espaço. Há controles de toque,
-desfazer/refazer, pausa, dificuldade e personalização. O rascunho e a coleção
-ficam apenas no armazenamento do navegador (até 40 versões na coleção).
-“Baixar jogo” exporta um HTML independente, que funciona offline.
-No celular, alterne entre Rolar (sem pintar) e Desenhar. Um segundo dedo
-cancela o traço; “Ampliar cenário” facilita acertar as células pequenas.
-Os saltos têm tolerância ao sair da plataforma e ao apertar pouco antes de
-aterrissar. Segure o botão de pulo para saltar mais alto.
-As fontes do estúdio usam Google Fonts, com alternativas locais automáticas.
-
-Testes de modelos, validação, física e condições de vitória/derrota:
+Máquina de garra 3D com nove ursinhos de pelúcia colecionáveis e rodadas de três
+minutos. Use as **setas**, **WASD** ou os botões para mirar e **Espaço** para
+capturar. No modo opcional de câmera, mova a mão aberta e feche o punho para
+baixar a garra. A câmera requer HTTPS ou localhost; o rastreamento roda no
+navegador e não envia o vídeo. Three.js e MediaPipe são carregados por CDN.
 
 ```bash
-node --test criador-de-games/engine.test.js criador-de-games/editor.test.js criador-de-games/export.test.js
+python -m http.server 8775 --bind 127.0.0.1 --directory garra-magica
+node --test garra-magica/core.test.mjs
 ```
+
+Abra http://127.0.0.1:8775/. Não é necessário instalar dependências.
 
 ## Vale dos Bichinhos
 
@@ -189,3 +178,29 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory dq-heroes-jrpg
 ```
 
 Depois acesse `http://127.0.0.1:8769`.
+
+## Criador de Games
+
+Estúdio de jogos de plataforma em português, sem instalação ou dependências.
+Abra `criador-de-games/index.html` ou sirva a pasta com:
+
+```bash
+python -m http.server 8173 --bind 127.0.0.1 --directory criador-de-games
+```
+
+Escolha um dos três mundos, desenhe plataformas, estrelas e espinhos, posicione
+o herói e a chegada e teste com setas/A/D e espaço. Há controles de toque,
+desfazer/refazer, pausa, dificuldade e personalização. O rascunho e a coleção
+ficam apenas no armazenamento do navegador (até 40 versões na coleção).
+“Baixar jogo” exporta um HTML independente, que funciona offline.
+No celular, alterne entre Rolar (sem pintar) e Desenhar. Um segundo dedo
+cancela o traço; “Ampliar cenário” facilita acertar as células pequenas.
+Os saltos têm tolerância ao sair da plataforma e ao apertar pouco antes de
+aterrissar. Segure o botão de pulo para saltar mais alto.
+As fontes do estúdio usam Google Fonts, com alternativas locais automáticas.
+
+Testes de modelos, validação, física e condições de vitória/derrota:
+
+```bash
+node --test criador-de-games/engine.test.js criador-de-games/editor.test.js criador-de-games/export.test.js
+```
