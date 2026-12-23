@@ -39,3 +39,19 @@ test('Island: both players recover from a shared fall without losing stars',()=>
  assert.equal(state.score,1);
  assert.equal(state.stars[0].taken,true);
 });
+
+test('Café: a player can return an ingredient to pick up a prepared order',()=>{
+ const state=hub(`
+  initCafeGame();
+  const prep=cafeState.stations.find(s=>s.kind==='prep');
+  const [a,b]=cafeState.players;
+  a.holding='morango'; b.holding='leite'; prep.output='suco';
+  const action={dx:0,dy:0,actionPressed:true},still={dx:0,dy:0};
+  a.x=220;a.y=255;updateCafe(1/60,action,still);
+  a.x=640;a.y=270;updateCafe(1/60,action,still);
+  return {holding:a.holding,other:b.holding,output:prep.output};
+ `);
+ assert.equal(state.holding,'suco');
+ assert.equal(state.other,'leite');
+ assert.equal(state.output,null);
+});

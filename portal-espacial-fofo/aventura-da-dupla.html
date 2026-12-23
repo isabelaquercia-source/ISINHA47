@@ -797,7 +797,7 @@
     } else if (game === 'cafe') {
       modeIcon.textContent = '🧁';
       modeTitle.textContent = 'Cafeteria Maluca';
-      inGameHint.textContent = 'Ação (E / Enter / X): pegar, colocar no Liquidificador/Forno e entregar no Balcão!';
+      inGameHint.textContent = 'Ação (E / Enter / X): pegar ou devolver ingredientes, preparar e entregar!';
       initCafeGame();
     }
   }
@@ -1501,8 +1501,8 @@
         for (const st of cafeState.stations) {
           const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
           if (Math.hypot(p.x - cx, p.y - cy) < 95) {
-            if (st.kind === 'source' && !p.holding) {
-              p.holding = st.item;
+            if (st.kind === 'source' && (!p.holding || p.holding === st.item)) {
+              p.holding = p.holding ? null : st.item;
               sfx.click();
               return;
             }
