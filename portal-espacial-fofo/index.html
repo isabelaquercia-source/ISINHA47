@@ -2236,6 +2236,8 @@ function mountReaction(body){
   var T=mkTimers(), dead=false;
   var stage=mkStage(body);
   var zone=document.createElement('button'); zone.type='button'; zone.className='react-zone';
+  // One held Enter must not become a second, early reaction.
+  zone.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.repeat)e.preventDefault();});
   zone.style.width='100%'; zone.style.color='inherit'; zone.style.font='inherit';
   zone.setAttribute('aria-label','Jogo de reação: toque, Enter ou Espaço para começar e responder quando ficar verde');
   zone.innerHTML='<div><div class="react-orb" id="orb">🌙</div>'+

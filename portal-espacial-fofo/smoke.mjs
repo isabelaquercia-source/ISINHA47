@@ -60,6 +60,7 @@ try{
    if(game==='reaction'){
     await evaluate('document.querySelector(".react-zone").focus()');
     await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13,autoRepeat:true});
     await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     assert.equal(await evaluate('document.getElementById("rmsg").textContent'),'Espere a luz verde…');
    }
