@@ -381,6 +381,36 @@ dialog{color:var(--ink);width:min(590px,calc(100% - 28px));max-height:85dvh;over
  .cake-steps{margin-bottom:9px}
 }
 @media(orientation:landscape) and (max-height:500px){.cake-stage svg{max-height:235px}}
+
+.multiplayer-note{color:#ded0ed;margin:0 0 16px}
+.multiplayer-note h3{color:#fff2fa;margin:0 0 4px;font-size:1.2rem}
+.multiplayer-note p{margin:0}
+.hud[hidden]{display:none}
+.beyblade{display:grid;gap:12px;max-width:620px;margin:auto}
+.bey-arena{overflow:hidden;border:1px solid #bda6ff55;border-radius:24px;background:#201637}
+.bey-arena svg{display:block;width:100%;height:auto}
+.bey-console{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bey-player{--team:#ffc0e4;display:grid;gap:5px;align-content:start;min-width:0;padding:10px;border:1px solid #bda6ff55;border-radius:18px;background:#2c2045}
+.bey-player:nth-child(2){--team:#a4edff}
+.bey-player strong{color:var(--team);font-size:.95rem}
+.bey-player small{color:#ebdef8;font-size:.74rem;line-height:1.3}
+.bey-player progress{width:100%;height:8px;appearance:none;border:0;border-radius:6px;background:#17112a;color:var(--team);overflow:hidden}
+.bey-player progress::-webkit-progress-bar{background:#17112a}
+.bey-player progress::-webkit-progress-value{background:var(--team)}
+.bey-player progress::-moz-progress-bar{background:var(--team)}
+.bey-pad{display:grid;grid-template-columns:repeat(3,minmax(0,44px));justify-content:center;gap:3px;margin-top:4px}
+.bey-pad button{touch-action:none;user-select:none;height:44px;border:1px solid #bda6ff66;border-radius:10px;background:#493666;color:#fff;font-size:1.15rem;padding:0}
+.bey-pad button:first-child{grid-column:2}
+.bey-pad button:nth-child(2){grid-column:1}
+.bey-pad button.is-held{background:var(--team);color:#281a43}
+.bey-pad button:disabled{opacity:.55}
+.bey-actions{grid-column:1/-1;text-align:center}
+.bey-status{color:#fff0fa;font-size:.9rem;margin:0 0 7px}
+.bey-actions .primary{min-height:44px}
+@media(orientation:landscape) and (max-height:540px){
+ .beyblade{max-width:none;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+ .bey-arena svg{max-height:280px}
+}
 </style></head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -391,7 +421,7 @@ dialog{color:var(--ink);width:min(590px,calc(100% - 28px));max-height:85dvh;over
 <main>
 <section class="hero" aria-labelledby="welcomeTitle"><div class="hero-copy"><span class="eyebrow"><span aria-hidden="true">✦</span> PEQUENA EXPLORADORA, GRANDE UNIVERSO</span><h1 id="welcomeTitle">Vamos brincar <br>entre as <em>estrelas?</em></h1><p>Seu cantinho de aventuras, cores e descobertas.<br>Escolha sua próxima brincadeira!</p><div class="hero-buttons"><button id="exploreBtn" class="primary">Ver brincadeiras <span aria-hidden="true">↓</span></button></div><div class="hero-footnote"><span class="tiny-star" aria-hidden="true">✧</span> Um pouquinho de magia em cada brincadeira.</div></div>
 <div class="hero-visual"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="spark spark-one" aria-hidden="true">✦</span><span class="spark spark-two">✧</span><span class="spark spark-three">✦</span><div class="mini-planet" aria-hidden="true"></div><div class="duo" role="img" aria-label="Uma menininha de pele clara, cabelo preto comprido e franja, sentada na Lua ao lado de Mochi, seu amigo roxo e peludinho."><img class="girl" data-art="girl" alt="" draggable="false"><img class="mochi" data-art="mochi" alt="" draggable="false"></div><div class="speech-label">Oi, vamos brincar? <span>♡</span></div><span class="duo-label"><i></i> Melhores amigos de toda a galáxia</span></div></section>
-<section class="adventures" aria-labelledby="adventures" ><div class="section-top"><div><span class="eyebrow">ESCOLHA UM MUNDINHO</span><h2 id="adventures" tabindex="-1">Sua próxima aventura<span>✦</span></h2></div><span id="gameCount" class="game-count">15 brincadeiras</span></div><nav class="filters" aria-label="Tipos de brincadeiras"><button data-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> Todas</button><button data-filter="favorites" aria-pressed="false"><span aria-hidden="true">♡</span> Favoritas <b id="favoriteCount">0</b></button><button data-filter="calm" aria-pressed="false"><span aria-hidden="true">☾</span> Tranquilinhas</button><button data-filter="create" aria-pressed="false"><span aria-hidden="true">✎</span> Criar</button><button data-filter="learn" aria-pressed="false"><span aria-hidden="true">✧</span> Descobrir</button><button data-filter="adventure" aria-pressed="false"><span aria-hidden="true">↗</span> Aventurar</button></nav><div class="world-grid" id="gameGrid"></div><p id="emptyState" class="empty-state" aria-live="polite" hidden></p></section>
+<section class="adventures" aria-labelledby="adventures" ><div class="section-top"><div><span class="eyebrow">ESCOLHA UM MUNDINHO</span><h2 id="adventures" tabindex="-1">Sua próxima aventura<span>✦</span></h2></div><span id="gameCount" class="game-count">16 brincadeiras</span></div><nav class="filters" aria-label="Tipos de brincadeiras"><button data-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> Todas</button><button data-filter="favorites" aria-pressed="false"><span aria-hidden="true">♡</span> Favoritas <b id="favoriteCount">0</b></button><button data-filter="calm" aria-pressed="false"><span aria-hidden="true">☾</span> Tranquilinhas</button><button data-filter="create" aria-pressed="false"><span aria-hidden="true">✎</span> Criar</button><button data-filter="learn" aria-pressed="false"><span aria-hidden="true">✧</span> Descobrir</button><button data-filter="adventure" aria-pressed="false"><span aria-hidden="true">↗</span> Aventurar</button><button data-filter="multiplayer" aria-pressed="false"><span aria-hidden="true">✿</span> Multiplayer</button></nav><div class="multiplayer-note" id="multiplayerNote" hidden><h3>Multiplayer</h3><p>Jogos para brincar em dupla, na mesma tela.</p></div><div class="world-grid" id="gameGrid"></div><p id="emptyState" class="empty-state" aria-live="polite" hidden></p></section>
 <section class="little-journey"><div class="journey-icon" aria-hidden="true">✧</div><div><h2>Cada descoberta é uma estrelinha.</h2><p>Brinque no seu ritmo. O importante é se divertir!</p></div><div class="journey-stat"><b id="statTotal">0</b><span>pontos de aventuras</span></div><div class="journey-stat"><b id="statPlays">0</b><span>partidas completas</span></div></section>
 <section id="hallWrap" hidden><div class="section-top"><h2>Suas pequenas conquistas</h2></div><div id="hall"></div></section>
 </main><footer class="portal-footer"><span>Feito de estrelas, carinho e imaginação.</span><button id="replayIntro">Rever a abertura <span aria-hidden="true">↻</span></button><span class="offline-note"><i></i> Brinca até sem internet</span></footer>
@@ -646,6 +676,7 @@ function openGame(id){
   currentId=id; lastGame=id;
   $('#gTitle').textContent=g.name;
   $('#gTag').textContent=g.tag;
+  screenPlay.querySelector('.hud').hidden=g.category==='multiplayer';
   setScore(0); setBest(Store.best(id));
   var body=$('#gBody'); body.innerHTML='';
   screenHome.classList.remove('is-active');
@@ -708,16 +739,19 @@ trivia:['Pequenas descobertas','Explore o espaço com um adulto.','learn','Para 
 word:['Palavrinhas do céu','Brinque de juntar as letrinhas.','learn','Para descobrir','pink'],
 reaction:['Acendeu? Tocou!','Espere o verde e seja rapidinha.','adventure','Para se aventurar','peach'],
 pong:['Pingue-pongue lunar','Rebata o cometa com a raquete.','adventure','Para se aventurar','lilac'],
-brick:['Chuva de bloquinhos','Faça os bloquinhos virarem pontos.','adventure','Para se aventurar','pink']
+brick:['Chuva de bloquinhos','Faça os bloquinhos virarem pontos.','adventure','Para se aventurar','pink'],
+beyblade:['Beyblade: Pião Estelar','Uma batalha de piões para duas pessoas na mesma tela.','multiplayer','Multiplayer · 2 pessoas','lilac']
 };
-GAMES.push({id:'drawing',mount:mountDrawing},{id:'constellation',mount:mountConstellation},{id:'cake',mount:mountCake});
+GAMES.push({id:'drawing',mount:mountDrawing},{id:'constellation',mount:mountConstellation},{id:'cake',mount:mountCake},{id:'beyblade',mount:mountBeyblade});
 GAMES.forEach(function(g){var m=META[g.id];g.name=m[0];g.tag=m[1];g.category=m[2];g.categoryName=m[3];g.color=m[4];});
 GAMES.sort(function(a,b){return Object.keys(META).indexOf(a.id)-Object.keys(META).indexOf(b.id);});
 ICONS.drawing='<svg viewBox="0 0 64 64"><rect x="8" y="11" width="44" height="43" rx="12" fill="#fff1da" transform="rotate(-8 30 32)"/><path d="M15 40q8-23 18-10t17 2" fill="none" stroke="#c68dff" stroke-width="6" stroke-linecap="round"/><path d="m38 35 12-24 7 4-14 23-7 5z" fill="#ffab8a"/><path d="m36 43 2-8 5 3z" fill="#624984"/></svg>';
 ICONS.constellation='<svg viewBox="0 0 64 64"><path d="m12 42 13-25 16 19 12-24" stroke="#b9e6ff" stroke-width="2" fill="none" stroke-dasharray="3 3"/><g fill="#ffdc8f" stroke="#fff3c9" stroke-width="1.5"><path d="m12 33 3 6 7 3-7 3-3 6-3-6-6-3 6-3z"/><path d="m25 8 3 6 7 3-7 3-3 6-3-6-6-3 6-3z"/><path d="m41 27 3 6 7 3-7 3-3 6-3-6-6-3 6-3z"/><path d="m53 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g></svg>';
 ICONS.cake='<svg viewBox="0 0 64 64"><ellipse cx="32" cy="49" rx="27" ry="6" fill="#b99ee0"/><path d="M10 30h44v15c0 10-44 10-44 0z" fill="#de8ab2"/><ellipse cx="32" cy="30" rx="22" ry="9" fill="#ffdfec"/><path d="M10 37q7 7 13 3t12 1 11-1 8-3" fill="none" stroke="#fff0f6" stroke-width="2" stroke-linecap="round"/><path d="m32 8 2.6 6.3 6.7.6-5.2 4.4 1.6 6.5-5.7-3.5-5.7 3.5 1.6-6.5-5.2-4.4 6.7-.6z" fill="#ffe299"/></svg>';
+ICONS.beyblade='<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="38" rx="28" ry="15" fill="#704ca3" stroke="#dfc4ff" stroke-width="2"/><ellipse cx="32" cy="36" rx="23" ry="11" fill="none" stroke="#ae8cdf"/><path d="m12 37 9 7 9-7-9-7z" fill="#de72b2"/><ellipse cx="21" cy="34" rx="12" ry="6" fill="#ffbde3"/><circle cx="21" cy="32" r="3" fill="#fff3fa"/><path d="m35 30 9 7 9-7-9-7z" fill="#5ba4da"/><ellipse cx="44" cy="27" rx="12" ry="6" fill="#a4edff"/><circle cx="44" cy="25" r="3" fill="#f0fcff"/><path d="m30 7 2 4 5 1-5 2-2 4-1-4-5-2 5-1z" fill="#ffdc91"/></svg>';
 function renderHome(){
  var grid=$('#gameGrid'); if(!grid)return; grid.innerHTML='';
+ $('#multiplayerNote').hidden=filter!=='multiplayer';
  var visible=GAMES.filter(function(g){return prefs.hidden.indexOf(g.id)<0&&(filter==='all'||filter==='favorites'&&prefs.favorites.indexOf(g.id)>=0||g.category===filter);});
  visible.forEach(function(g,i){
   var best=Store.best(g.id), favorite=prefs.favorites.indexOf(g.id)>=0;
@@ -997,6 +1031,156 @@ function mountCake(body){
  return function(){if(drag&&svg.hasPointerCapture(drag.id))svg.releasePointerCapture(drag.id);drag=null;};
 }
 /* ================= 1. MEMORY ================= */
+function mountBeyblade(body){
+ var directions=[['↑','cima',0,-1],['←','esquerda',-1,0],['↓','baixo',0,1],['→','direita',1,0]];
+ var teams=[
+  {name:'Rosa',tone:'#ffc0e4',shadow:'#a64892',keys:['KeyW','KeyA','KeyS','KeyD'],hint:'W A S D'},
+  {name:'Azul',tone:'#a4edff',shadow:'#3f86ca',keys:['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'],hint:'Setas ↑ ← ↓ →'}
+ ];
+ var radius=116, center=18, topRadius=19, collisionFlash=0, running=false, keys=new Set(), pointers=new Map(), nudges=new Map();
+ var players=[], wins=[0,0];
+ body.innerHTML=`<section class="beyblade" aria-label="Batalha para duas pessoas">
+  <div class="bey-arena" tabindex="-1" role="img" aria-label="Arena lunar com um pião rosa e um pião azul">
+   <svg viewBox="0 0 480 272" aria-hidden="true">
+    <defs>
+     <radialGradient id="bey-sky"><stop stop-color="#553573"/><stop offset="1" stop-color="#1c1436"/></radialGradient>
+     <radialGradient id="bey-ring"><stop stop-color="#7756a0"/><stop offset=".88" stop-color="#543876"/><stop offset="1" stop-color="#352151"/></radialGradient>
+    </defs>
+    <rect width="480" height="272" fill="url(#bey-sky)"/>
+    <g fill="#d9b9ff" opacity=".65">
+     <path d="M77 53l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM403 185l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+     <circle cx="105" cy="181" r="3"/><circle cx="370" cy="59" r="4"/><circle cx="51" cy="150" r="2"/><circle cx="431" cy="117" r="2"/>
+    </g>
+    <g transform="translate(240 136)">
+     <circle cy="4" r="124" fill="#170e2a"/>
+     <circle r="122" fill="url(#bey-ring)" stroke="#bc96ea" stroke-width="2"/>
+     <circle r="${radius}" fill="none" stroke="#ffdfa2" stroke-width="2" stroke-dasharray="3 6"/>
+     <g fill="none" stroke="#ceb3f257"><circle r="91"/><circle r="66"/><circle r="33" stroke-dasharray="3 4"/></g>
+     <path d="M0-20 5-5 20 0 5 5 0 20-5 5-20 0-5-5Z" fill="#e0c0ff75"/>
+     ${teams.map(function(team,i){return `<g class="bey-top">
+      <ellipse cy="6" rx="21" ry="19" fill="#1d112a88"/>
+      <g class="bey-spin">
+       <path d="M0-21 9-15 18-12 22-2 16 8 13 17 2 22-8 17-17 14-22 3-17-7-13-17Z" fill="${team.shadow}" stroke="${team.tone}" stroke-width="2"/>
+       <path d="M0-17 7-9 16-7 8 0 7 8 0 16-6 8-16 7-8 0-7-8Z" fill="${team.tone}"/>
+      </g>
+      <circle r="8" fill="#fff4fb"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#352151">${i+1}</text>
+     </g>`;}).join('')}
+     <circle class="bey-spark" r="22" fill="none" stroke="#ffdfa2" stroke-width="3" opacity="0"/>
+    </g>
+   </svg>
+  </div>
+  <div class="bey-console">
+   ${teams.map(function(team,i){return `<div class="bey-player" role="group" aria-label="Jogador ${i+1}, pião ${team.name.toLowerCase()}">
+    <strong>${i+1} · ${team.name}</strong><small class="bey-wins">0 vitórias</small>
+    <progress max="100" value="100" aria-label="Giro do pião ${team.name.toLowerCase()}"></progress>
+    <small>${team.hint} ou toque</small>
+    <div class="bey-pad">${directions.map(function(dir,j){return `<button type="button" data-code="${team.keys[j]}" aria-label="${team.name}: mover para ${dir[1]}" disabled>${dir[0]}</button>`;}).join('')}</div>
+   </div>`;}).join('')}
+   <div class="bey-actions"><p class="bey-status" role="status">Desvie da borda e derrube o outro pião. Quem ganhar duas rodadas vence!</p>
+   <button class="primary bey-start" type="button">Lançar piões <span aria-hidden="true">✦</span></button></div>
+  </div>
+ </section>`;
+ var arena=body.querySelector('.bey-arena'), start=body.querySelector('.bey-start'), status=body.querySelector('.bey-status');
+ var tops=body.querySelectorAll('.bey-top'), spinners=body.querySelectorAll('.bey-spin'), meters=body.querySelectorAll('progress');
+ var winLabels=body.querySelectorAll('.bey-wins'), buttons=body.querySelectorAll('.bey-pad button'), spark=body.querySelector('.bey-spark');
+ var codes=teams.flatMap(function(team){return team.keys;});
+ function reset(){
+  players=[{x:-62,y:-center,vx:60,vy:20,spin:100,angle:0},{x:62,y:center,vx:-60,vy:-20,spin:100,angle:0}];
+  collisionFlash=0;
+ }
+ function clearInput(){keys.clear();pointers.clear();nudges.clear();}
+ function pressed(code){return keys.has(code)||nudges.has(code)||Array.from(pointers.values()).includes(code);}
+ function render(){
+  players.forEach(function(p,i){
+   tops[i].setAttribute('transform','translate('+p.x.toFixed(2)+' '+p.y.toFixed(2)+')');
+   spinners[i].setAttribute('transform','rotate('+p.angle.toFixed(1)+')');
+   var spin=Math.ceil(p.spin);
+   if(meters[i].value!==spin)meters[i].value=spin;
+  });
+  spark.setAttribute('opacity',(collisionFlash*4).toFixed(2));
+  buttons.forEach(function(button){button.classList.toggle('is-held',pressed(button.dataset.code));});
+ }
+ function endRound(lost){
+  var winner=lost[0]===lost[1]?-1:lost[0]?1:0;
+  running=false;clearInput();
+  if(winner>=0)wins[winner]++;
+  winLabels.forEach(function(label,i){label.textContent=wins[i]+(wins[i]===1?' vitória':' vitórias');});
+  var match=winner>=0&&wins[winner]===2;
+  status.textContent=winner<0?'Empate! Bora girar de novo?':'Pião '+teams[winner].name.toLowerCase()+' venceu '+(match?'a partida!':'a rodada!');
+  start.textContent=match?'Jogar de novo':'Próxima rodada';
+  start.hidden=false;
+  if(body.contains(document.activeElement))start.focus({preventScroll:true});
+  buttons.forEach(function(button){button.disabled=true;});
+  SFX.pop();
+ }
+ function step(dt){
+  var dtDrag=Math.exp(-2.9*dt);
+  collisionFlash=Math.max(0,collisionFlash-dt);
+  players.forEach(function(p,i){
+   var dx=0,dy=0;
+   teams[i].keys.forEach(function(code,j){if(pressed(code)){dx+=directions[j][2];dy+=directions[j][3];}});
+   var length=Math.hypot(dx,dy)||1;
+   p.vx=(p.vx+(dx/length*575-p.x*.7)*dt)*dtDrag;
+   p.vy=(p.vy+(dy/length*575-p.y*.7)*dt)*dtDrag;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   p.spin=Math.max(0,p.spin-(dx||dy?8:7)*dt);
+   p.angle=(p.angle+(i===0?1:-1)*(90+p.spin*7)*dt)%360;
+  });
+  var a=players[0],b=players[1],dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
+  if(distance<2*topRadius){
+   var nx=distance?dx/distance:1,ny=distance?dy/distance:0;
+   var overlap=topRadius-distance/2;
+   a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;
+   var speed=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+   if(speed>0){
+    var bump=speed*.9;
+    var pushA=Math.max(0,a.vx*nx+a.vy*ny),pushB=Math.max(0,-b.vx*nx-b.vy*ny);
+    a.vx-=bump*nx;a.vy-=bump*ny;b.vx+=bump*nx;b.vy+=bump*ny;
+    if(speed>55){
+     var impact=Math.min(14,speed*.05);
+     a.spin=Math.max(0,a.spin-impact*(pushB>pushA?1:.45));
+     b.spin=Math.max(0,b.spin-impact*(pushA>pushB?1:.45));
+     spark.setAttribute('cx',(a.x+b.x)/2);spark.setAttribute('cy',(a.y+b.y)/2);
+     collisionFlash=.22;SFX.pop();
+    }
+   }
+  }
+  nudges.forEach(function(time,code){if(time<=dt)nudges.delete(code);else nudges.set(code,time-dt);});
+  var lost=players.map(function(p){return Math.hypot(p.x,p.y)>radius||p.spin<=0;});
+  if(lost.some(Boolean))endRound(lost);
+ }
+ start.addEventListener('click',function(){
+  if(wins.includes(2)){wins=[0,0];winLabels.forEach(function(label){label.textContent='0 vitórias';});}
+  reset();clearInput();running=true;
+  status.textContent='Girando! Fique na arena e tente empurrar o outro pião.';
+  start.hidden=true;arena.focus({preventScroll:true});
+  buttons.forEach(function(button){button.disabled=false;});
+  SFX.tap();render();
+ });
+ function down(e){
+  if(!running||!codes.includes(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();keys.add(e.code);
+ }
+ function up(e){if(keys.delete(e.code))e.preventDefault();}
+ window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clearInput);
+ buttons.forEach(function(button){
+  button.addEventListener('pointerdown',function(e){
+   if(!running||e.button!==0)return;
+   button.setPointerCapture(e.pointerId);pointers.set(e.pointerId,button.dataset.code);
+  });
+  function release(e){pointers.delete(e.pointerId);}
+  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
+  button.addEventListener('click',function(e){if(running&&e.detail===0)nudges.set(button.dataset.code,.15);});
+ });
+ reset();render();
+ var stop=mkLoop(function(dt){
+  if(!running)return;
+  var count=Math.ceil(dt/.016);
+  for(var i=0;i<count&&running;i++)step(dt/count);
+  render();
+ });
+ return function(){stop();clearInput();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clearInput);};
+}
 function memoryArt(symbol){
  var art={
  '🐱':'<path d="M22 36L18 15l22 13M58 36l4-21-22 13" fill="#ffcadf" stroke="#c9a7dc" stroke-width="2"/><circle cx="40" cy="44" r="28" fill="#c8eaf4" stroke="#fff" stroke-width="3"/><circle cx="40" cy="46" r="21" fill="#fff8f3"/><path d="M20 34q4-12 16-14" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="32" cy="44" r="2.6" fill="#513953"/><circle cx="48" cy="44" r="2.6" fill="#513953"/><path d="M37 51h6l-3 4z" fill="#ed91b8"/><path d="M34 57q6 5 12 0" fill="none" stroke="#513953" stroke-width="2" stroke-linecap="round"/><ellipse cx="25" cy="52" rx="4" ry="2" fill="#ffc3da"/><ellipse cx="55" cy="52" rx="4" ry="2" fill="#ffc3da"/>',

@@ -36,11 +36,13 @@ try{
  const evaluate=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  const waitFor=async expression=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression+'; '+errors.join('; '));};
  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+ const beyKey=(type,code,key,windowsVirtualKeyCode)=>cmd('Input.dispatchKeyEvent',{type,code,key,windowsVirtualKeyCode});
+ const beyPositions='[...document.querySelectorAll(".bey-top")].map(g=>g.transform.baseVal.getItem(0).matrix.e)';
  await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
  for(const [name,width,height,mobile,dpr] of [['desktop',1440,1000,false,1],['tablet',768,1024,true,2],['phone',390,844,true,3],['small-phone',320,740,true,3],['landscape',844,390,true,2]]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
   await cmd('Page.navigate',{url});
-  await waitFor('document.querySelectorAll(".world-open").length===15');
+  await waitFor('document.querySelectorAll(".world-open").length===16');
   await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
   assert.equal(await evaluate('document.documentElement.lang'),'pt-BR');
   await click('#skipIntro');
@@ -48,6 +50,10 @@ try{
   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: horizontal overflow`);
   assert((await evaluate('document.getElementById("welcomeTitle").innerText')).replace(/\s+/g,' ').includes('brincar entre'),`${name}: headline word spacing`);
   assert(await evaluate('!document.getElementById("surpriseStar")&&!document.getElementById("mochiSurprise")'),'No separate surprise trigger or old boxed scene');
+  await click('[data-filter="multiplayer"]');
+  assert(await evaluate('!document.getElementById("multiplayerNote").hidden'));
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".world-open")].map(b=>b.dataset.game)'),['beyblade']);
+  await click('[data-filter="all"]');
   const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
   for(const game of ids){
    await click(`[data-game="${game}"]`);
@@ -143,6 +149,42 @@ try{
     assert.equal(await evaluate('document.getElementById("gScore").textContent'),'0');
     assert.equal(await evaluate('document.getElementById("gBest").textContent'),'100');
    }
+   if(game==='beyblade'){
+    assert(await evaluate('document.querySelector(".hud").hidden'),'Multiplayer shows its own scoreboard');
+    await click('.bey-start');
+    if(!mobile){
+     await beyKey('keyDown','KeyD','d',68);
+     await beyKey('keyDown','ArrowLeft','ArrowLeft',37);
+     await waitFor('Number(document.querySelector(".bey-spark").getAttribute("opacity"))>0');
+     await beyKey('keyUp','KeyD','d',68);
+     await beyKey('keyUp','ArrowLeft','ArrowLeft',37);
+     assert(await evaluate('[...document.querySelectorAll(".bey-player progress")].every(p=>p.value<97)'),'Collision costs spin on both tops');
+    }
+    if(name==='tablet'){
+     const touchPoints=await evaluate('["KeyD","ArrowLeft"].map((code,id)=>{const r=document.querySelector(`[data-code="${code}"]`).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,id};})');
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+     await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});
+     await waitFor('document.querySelectorAll(".bey-pad .is-held").length===2');
+     await waitFor('Number(document.querySelector(".bey-spark").getAttribute("opacity"))>0');
+     await cmd('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+     await waitFor('document.querySelectorAll(".bey-pad .is-held").length===0');
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});
+    }
+    if(process.env.BEYBLADE_SCREENSHOT_DIR&&['desktop','phone'].includes(name)){
+     const {data}=await cmd('Page.captureScreenshot',{format:'png'});
+     await writeFile(join(process.env.BEYBLADE_SCREENSHOT_DIR,`beyblade-${name}.png`),Buffer.from(data,'base64'));
+    }
+    if(!mobile){
+     for(const result of ['rodada','partida']){
+      await beyKey('keyDown','KeyA','a',65);
+      await waitFor('!document.querySelector(".bey-start").hidden');
+      await beyKey('keyUp','KeyA','a',65);
+      assert.equal(await evaluate('document.querySelector(".bey-status").textContent'),`Pião azul venceu a ${result}!`);
+      await click('.bey-start');
+     }
+     assert.deepEqual(await evaluate('[...document.querySelectorAll(".bey-wins")].map(n=>n.textContent)'),['0 vitórias','0 vitórias'],'Rematch resets both players’ wins');
+    }
+   }else assert(await evaluate('!document.querySelector(".hud").hidden'));
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
    if(game==='reaction'){
@@ -163,7 +205,7 @@ try{
     assert.equal(await evaluate('document.querySelector(".q-num").textContent'),'Palavra 2 de 8','Solved feedback must advance only once');
    }
    await click('#backBtn');
-   assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),15);
+   assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),16);
    if(game===ids[0]){
     assert(await evaluate('!document.getElementById("moonVisit").hidden&&document.getElementById("app").inert'),'Returning from the first game starts the moon visit');
     assert.equal(await evaluate('document.querySelectorAll("#moonVisit button,#moonVisit h2,#moonVisit p").length'),0,'Visit has no buttons or visible copy');
@@ -182,14 +224,19 @@ try{
  }
  // Confirm the delivered file works without a server, including embedded artwork.
  await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});
- await waitFor('document.querySelectorAll(".world-open").length===15');
+ await waitFor('document.querySelectorAll(".world-open").length===16');
  await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');await click('#skipIntro');
  await click('[data-game="cake"]');await click('.cake-next');await click('.cake-place');
  assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^1 de 12/,'Cake decoration runs from the standalone file');
+ await click('#backBtn');await click('#moonVisit');
+ await click('[data-filter="multiplayer"]');await click('[data-game="beyblade"]');
+ const restingTops=await evaluate(beyPositions);
+ await click('.bey-start');
+ await waitFor(`JSON.stringify(${beyPositions})!==${JSON.stringify(JSON.stringify(restingTops))}`);
  assert.equal(errors.length,0,errors.join('\n'));
  // No remotely hosted assets; all functionality is embedded.
  assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
- console.log(JSON.stringify({passed:true,browser:await cmd('Browser.getVersion'),viewports:results,fileProtocol:true,externalAssets:0,consoleErrors:errors.length},null,2));
+ console.log(JSON.stringify({passed:true,browser:await cmd('Browser.getVersion'),viewports:results,fileProtocol:true,beyblade:{keyboardMatch:true,multitouchCollision:true,standaloneLaunch:true},externalAssets:0,consoleErrors:errors.length},null,2));
 }finally{
  ws?.close();child.kill();await new Promise(r=>server.close(r));await delay(300);
  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
