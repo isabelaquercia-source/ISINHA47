@@ -845,6 +845,7 @@
     sfx.muted = !sfx.muted;
     updateMuteButton();
     if (window.parent !== window) window.parent.postMessage(sfx.muted ? 'portal-fofo:sound-off' : 'portal-fofo:sound-on', '*');
+    if (currentMode !== 'hub') muteButton.blur();
   });
 
   // Animated hub background clouds

@@ -183,10 +183,17 @@ try{
      await beyKey('keyDown','Space',' ',32);
      await beyKey('keyUp','Space',' ',32);
      await waitFor(`${hub}.querySelector("#modeTitle").textContent==="Ilha das Estrelas"`);
-     await hubClick('#btnHub');
      assert.equal(await evaluate(`${hub}.querySelector("#muteIcon").textContent`),'🔇','Hub inherits portal mute');
+     await evaluate(`${hub}.querySelector("#btnMute").focus()`);
      await hubClick('#btnMute');
      await waitFor('document.getElementById("soundBtn").getAttribute("aria-pressed")==="true"');
+     assert.notEqual(await evaluate(`${hub}.activeElement.id`),'btnMute','The sound button releases gameplay focus');
+     await beyKey('keyDown','Space',' ',32);
+     await beyKey('keyUp','Space',' ',32);
+     await beyKey('keyDown','Enter','Enter',13);
+     await beyKey('keyUp','Enter','Enter',13);
+     assert.equal(await evaluate(`${hub}.querySelector("#muteIcon").textContent`),'🔊','Gameplay keys do not toggle sound');
+     await hubClick('#btnHub');
     }
     await hubClick('[data-game="beyblade"]');
     await waitFor('!!document.querySelector(".bey-start")');
