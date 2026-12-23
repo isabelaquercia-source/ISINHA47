@@ -35,7 +35,7 @@ button:disabled { cursor: default; opacity: .5; }
 .layout { display: grid; grid-template-columns: minmax(145px, .75fr) minmax(360px, 2.25fr) minmax(190px, .87fr); align-items: center; gap: clamp(14px, 2vw, 32px); padding: 24px 0 19px; }
 .eyebrow { color: var(--cyan); font-weight: 800; font-size: 10px; letter-spacing: .17em; margin: 0; }
 i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 12px var(--cyan); }
-h1 { font-size: clamp(42px, 5.9vw, 96px); line-height: .88; letter-spacing: -.083em; margin: 17px 0 20px; }
+h1 { font-size: clamp(42px, 5.25vw, 88px); line-height: .88; letter-spacing: -.083em; margin: 17px 0 20px; }
 h1 span { color: #efa9fb; }
 h2 { margin: 3px 0 11px; letter-spacing: -.04em; line-height: 1.12; }
 .intro { color: var(--muted); max-width: 23ch; }
@@ -62,7 +62,7 @@ h2 { margin: 3px 0 11px; letter-spacing: -.04em; line-height: 1.12; }
 .menu-card .primary span { font-size: 16px; }
 .camera-button { width: 100%; margin-top: 8px; background: #ffffff0b; }
 .menu-card .camera-note:not([hidden]) { margin: 9px 0 0; }
-.toast { position: absolute; z-index: 1; top: 23%; left: 50%; transform: translateX(-50%); border-radius: 30px; background: #96e9ff; color: #12213b; padding: 10px 16px; max-width: 95%; font-weight: 850; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.toast { position: absolute; z-index: 1; top: 20%; left: 50%; transform: translateX(-50%); border-radius: 30px; background: #96e9ff; color: #12213b; padding: 10px 16px; max-width: 95%; font-weight: 850; font-size: 12px; white-space: nowrap; pointer-events: none; }
 #preview { position: absolute; width: 105px; max-width: 25%; bottom: 10px; left: 10px; border: 1px solid #68e2ff80; border-radius: 10px; transform: scaleX(-1); }
 .side { display: grid; gap: 13px; }
 .card { padding: 15px; }
@@ -107,4 +107,8 @@ footer span { color: var(--cyan); margin-right: 4px; }
   .side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 9px; }
   .collection { order: 2; }
   .card { padding: 10px; }
+}
+@media (max-width: 575px), (pointer: coarse) {
+  .actions button, .view, .control-pad button { min-width: 44px; min-height: 44px; }
+  .control-pad { grid-template-columns: repeat(3, minmax(44px, 1fr)); }
 }

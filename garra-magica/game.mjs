@@ -11,6 +11,7 @@ const cameraNote = byId('camera-note');
 const preview = byId('preview');
 const dropButton = byId('drop');
 const soundButton = byId('sound');
+const directions = [...document.querySelectorAll('[data-dir]')];
 const toast = byId('toast');
 const keys = new Set();
 const pointers = new Map();
@@ -25,6 +26,7 @@ let lastGesture = 0;
 let audio;
 let muted = false;
 let nextNote = 0;
+let nextMotor = 0;
 let musicIndex = 0;
 let toastUntil = 0;
 let lastFrame;
@@ -56,6 +58,18 @@ function unlockAudio() {
     audio ??= new AudioContext();
     audio.resume().catch(() => {});
   } catch {}
+}
+
+function playMotor(now) {
+  if (now < nextMotor) return;
+  play([111], .015, 'triangle');
+  nextMotor = now + .135;
+}
+
+function clearMovement() {
+  keys.clear();
+  pointers.clear();
+  for (const button of directions) button.classList.remove('is-held');
 }
 
 function announce(message, now) {
@@ -98,6 +112,7 @@ function begin(usesCamera = false) {
   if (!usesCamera) stopCamera();
   round = createRound();
   round.phase = 'aim';
+  clearMovement();
   lastFrame = performance.now();
   unlockAudio();
   menu.hidden = true;
@@ -162,10 +177,7 @@ function moveInput(now) {
 }
 
 function onEvent(event, now) {
-  if (event === 'grab') {
-    announce('🧸 Ursinho capturado!', now);
-    play([520, 690, 890]);
-  } else if (event === 'win') {
+  if (event === 'win') {
     const win = round.aim.bear;
     announce(`✨ ${win.name} na cesta!`, now);
     byId('collection-note').textContent = `Último resgate: ${win.name} · ${win.rarity}.`;
@@ -177,14 +189,19 @@ function onEvent(event, now) {
     play([317, 240], .047, 'triangle');
   } else if (event === 'end') {
     stopCamera();
+    clearMovement();
     menu.hidden = false;
     cameraNote.hidden = true;
     byId('menu-kicker').textContent = 'FIM DA PARTIDA';
-    byId('menu-title').textContent = round.score === BEARS.length ? 'Coleção completa!' : 'Boa jogada!';
+    byId('menu-title').textContent = round.score === BEARS.length ? 'Coleção completa!' : endReason();
     byId('menu-copy').textContent = `Você capturou ${round.score} de ${BEARS.length} ursinhos. Quer tentar mais uma vez?`;
     byId('start').firstChild.textContent = 'Jogar de novo ';
     byId('start').focus();
   }
+}
+
+function endReason() {
+  return round.time === 0 ? 'Tempo esgotado!' : 'Acabaram as fichas!';
 }
 
 function updateHud() {
@@ -194,13 +211,14 @@ function updateHud() {
   byId('credits').textContent = String(round.credits).padStart(2, '0');
   byId('score').textContent = `${round.score} / ${BEARS.length}`;
   dropButton.disabled = round.phase !== 'aim';
+  for (const button of directions) button.disabled = round.phase === 'menu' || round.phase === 'end' || round.time === 0;
   const ready = target(round);
   const text = {
     menu: 'Escolha como jogar para começar.',
     aim: ready ? `Na mira: ${ready.bear.name} · ${ready.bear.rarity}` : 'Mova a garra até o anel acender.',
     down: 'Descendo a garra…', close: 'Fechando as garras…', up: 'Puxando o cabo…',
     carry: 'Levando para a cesta…', release: 'Soltando na cesta…', return: 'Voltando para a vitrine…',
-    end: 'Partida encerrada.',
+    end: endReason(),
   }[round.phase];
   if (status.textContent !== text) status.textContent = text;
 }
@@ -213,7 +231,8 @@ byId('view').addEventListener('click', event => {
   scene?.orbit();
   if (event.detail > 0) event.currentTarget.blur();
 });
-soundButton.addEventListener('click', () => {
+soundButton.addEventListener('click', event => {
+  if (event.detail > 0) event.currentTarget.blur();
   muted = !muted;
   soundButton.setAttribute('aria-pressed', String(!muted));
   soundButton.querySelector('span').textContent = muted ? 'Sem som' : 'Som';
@@ -230,28 +249,37 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => {
-  keys.clear();
-  pointers.clear();
-  document.querySelectorAll('.is-held').forEach(button => button.classList.remove('is-held'));
-});
+window.addEventListener('blur', clearMovement);
 window.addEventListener('pagehide', stopCamera);
-for (const button of document.querySelectorAll('[data-dir]')) {
+for (const button of directions) {
+  const endPress = event => {
+    if (pointers.get(event.pointerId) !== button.dataset.dir) return;
+    pointers.delete(event.pointerId);
+    button.classList.toggle('is-held', [...pointers.values()].includes(button.dataset.dir));
+  };
   button.addEventListener('pointerdown', event => {
+    if (button.disabled || event.button !== 0) return;
     button.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, button.dataset.dir);
     button.classList.add('is-held');
     event.preventDefault();
   });
-  button.addEventListener('lostpointercapture', event => {
-    pointers.delete(event.pointerId);
-    button.classList.toggle('is-held', [...pointers.values()].includes(button.dataset.dir));
+  for (const event of ['pointerleave', 'pointercancel', 'pointerup', 'lostpointercapture']) {
+    button.addEventListener(event, endPress);
+  }
+  button.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    const bounds = button.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom) endPress(event);
   });
   button.addEventListener('click', event => {
     if (event.detail === 0 && round.phase === 'aim') {
       const dir = button.dataset.dir;
       const movement = { x: dir === 'right' ? 1 : dir === 'left' ? -1 : 0, z: dir === 'down' ? 1 : dir === 'up' ? -1 : 0 };
+      const { x, z } = round;
       moveClaw(round, .08, movement);
+      if (round.x !== x || round.z !== z) playMotor(performance.now() / 1000);
     }
   });
 }
@@ -270,7 +298,9 @@ function frame(now) {
   const movement = moveInput(now);
   lastFrame = Math.max(lastFrame ?? now, now);
   const sec = now / 1000;
+  const { x, z } = round;
   for (const event of tick(round, Math.min(.05, elapsed), movement, undefined, elapsed)) onEvent(event, sec);
+  if (round.phase === 'aim' && (round.x !== x || round.z !== z)) playMotor(sec);
   if (sec > toastUntil) toast.hidden = true;
   if (round.phase === 'aim' && sec > nextNote) {
     const melody = [392, 523, 659, 587, 523, 440, 349, 440, 523, 587, 659, 523, 392, 494, 587, 523];
