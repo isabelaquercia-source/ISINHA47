@@ -1,7 +1,9 @@
 export const ROUND_SECONDS = 180;
 export const TOP = 4.42;
-export const CHUTE = { x: -1.55, z: 1.03 };
+export const CHUTE = { x: -1.55, z: .96, halfWidth: .42, floor: -1.30 };
 export const BOUNDS = { x: 1.62, z: 1.10 };
+export const GRAB_RADIUS = .57;
+export const GRAVITY = 9.8;
 
 export const BEARS = [
   { name: 'Mirtilo', color: '#a7baff', light: '#e5ecff', accent: '#ff659c', outfit: 'bow', rarity: 'Clássico', x: -.61, z: .81 },
@@ -18,21 +20,21 @@ export const BEARS = [
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
-const TIMES = { down: .86, close: .25, up: .92, carry: 1.0, release: .70, return: .78 };
+const TIMES = { down: .86, close: .25, up: .92, carry: 1.0, release: 1.04, return: .78 };
 
 export function createRound() {
   return {
     phase: 'menu', age: 0, time: ROUND_SECONDS, score: 0, credits: BEARS.length,
     x: .13, z: .75, y: TOP, grip: 0, held: null, aim: null,
-    bears: BEARS.map((bear, index) => ({ ...bear, index, y: 0, vy: 0, won: false })),
+    bears: BEARS.map((bear, index) => ({ ...bear, index, y: 0, vy: 0, binned: false, won: false })),
   };
 }
 
 export function target(game) {
   let closest = null;
-  let distance = .57;
+  let distance = GRAB_RADIUS;
   for (const bear of game.bears) {
-    if (bear.won || bear.y > .35) continue;
+    if (bear.binned || bear.y > .35) continue;
     const d = Math.hypot(game.x - bear.x, game.z - bear.z);
     if (d < distance) {
       closest = bear;
@@ -46,6 +48,12 @@ export function drop(game, elapsed = 0) {
   if (game.phase !== 'aim' || game.credits === 0 || game.time <= elapsed) return false;
   game.credits--;
   game.aim = target(game);
+  game.low = .88;
+  for (const bear of game.bears) {
+    if (bear.binned || Math.hypot(game.x - bear.x, game.z - bear.z) > .73) continue;
+    const crown = bear.outfit === 'hat' ? 1.27 : 1.14;
+    game.low = Math.max(game.low, bear.y + crown + .52);
+  }
   game.phase = 'down';
   game.age = 0;
   return true;
@@ -61,8 +69,8 @@ function advance(game, events, random) {
       if (game.aim) {
         const { bear, distance } = game.aim;
         game.held = bear;
+        game.hang = { x: bear.x - game.x, y: game.y - bear.y, z: bear.z - game.z };
         game.slip = distance > .29 && random() < (distance - .25) * 2.6;
-        events.push('grab');
       }
       game.phase = 'up';
       break;
@@ -78,13 +86,16 @@ function advance(game, events, random) {
       game.phase = 'release';
       break;
     case 'release':
-      game.held.won = true;
+      game.held.binned = true;
+      if (game.time > 0) {
+        game.held.won = true;
+        game.score++;
+        events.push('win');
+      }
       game.held = null;
-      game.score++;
       game.fromX = game.x;
       game.fromZ = game.z;
       game.phase = 'return';
-      events.push('win');
       break;
     case 'return':
       game.aim = null;
@@ -93,6 +104,13 @@ function advance(game, events, random) {
       if (game.phase === 'end') events.push('end');
       break;
   }
+}
+
+function carryBear(game, center = 1, fall = 0) {
+  const { held, hang } = game;
+  held.x = game.x + hang.x * (1 - center);
+  held.y = game.y - hang.y - fall;
+  held.z = game.z + hang.z * (1 - center);
 }
 
 export function moveClaw(game, dt, movement) {
@@ -108,8 +126,8 @@ export function tick(game, dt, movement = {}, random = Math.random, elapsed = dt
   if (game.phase === 'menu' || game.phase === 'end') return events;
   game.time = Math.max(0, game.time - elapsed);
   for (const bear of game.bears) {
-    if (bear === game.held || bear.won || (bear.y === 0 && bear.vy === 0)) continue;
-    bear.vy -= 9.8 * dt;
+    if (bear === game.held || bear.binned || (bear.y === 0 && bear.vy === 0)) continue;
+    bear.vy -= GRAVITY * dt;
     bear.y += bear.vy * dt;
     if (bear.y <= 0) {
       bear.y = 0;
@@ -125,7 +143,7 @@ export function tick(game, dt, movement = {}, random = Math.random, elapsed = dt
     return events;
   }
   const t = clamp((game.age += dt) / TIMES[game.phase], 0, 1);
-  const low = game.aim ? 1.29 : .88;
+  const low = game.low;
   switch (game.phase) {
     case 'down':
       game.y = lerp(TOP, low, ease(t));
@@ -135,20 +153,27 @@ export function tick(game, dt, movement = {}, random = Math.random, elapsed = dt
       break;
     case 'up':
       game.y = lerp(low, TOP, ease(t));
-      if (game.held && game.slip && t > .57) {
-        game.held.y = game.y - low;
-        game.held.vy = .6;
-        game.held = null;
-        events.push('slip');
+      if (game.held) {
+        carryBear(game, ease(clamp(t * 2.5, 0, 1)));
+        if (game.slip && t > .57) {
+          game.held.vy = .6;
+          game.held = null;
+          events.push('slip');
+        }
       }
       break;
     case 'carry':
       game.x = lerp(game.fromX, CHUTE.x, ease(t));
       game.z = lerp(game.fromZ, CHUTE.z, ease(t));
+      carryBear(game);
       break;
-    case 'release':
-      game.grip = 1 - ease(clamp(t * 3, 0, 1));
+    case 'release': {
+      const fallTime = Math.max(0, game.age - .10);
+      game.grip = 1 - ease(clamp(game.age / .18, 0, 1));
+      carryBear(game, 1, GRAVITY * fallTime ** 2 / 2);
+      game.held.y = Math.max(CHUTE.floor, game.held.y);
       break;
+    }
     case 'return':
       game.x = lerp(game.fromX, .13, ease(t));
       game.z = lerp(game.fromZ, .75, ease(t));

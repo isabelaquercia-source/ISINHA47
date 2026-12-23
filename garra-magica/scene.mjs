@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { BEARS, CHUTE, TOP, target } from './core.mjs';
+import { BEARS, CHUTE, GRAB_RADIUS, target } from './core.mjs';
 
 const sphere = new T.SphereGeometry(1, 24, 16);
 const cube = new T.BoxGeometry();
@@ -140,6 +140,13 @@ export function createScene(el) {
   renderer.domElement.setAttribute('role', 'img');
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, .1, 50);
+  const cabinetCenter = new T.Vector3(0, 2.36, 0);
+  const cameraBack = new T.Vector3();
+  const cameraRight = new T.Vector3();
+  const cameraUp = new T.Vector3();
+  const corners = [-2.22, 2.22].flatMap(x => [-.70, 5.43].flatMap(y =>
+    [-1.55, 1.55].map(z => new T.Vector3(x, y, z).sub(cabinetCenter))));
+  const field = Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * .91;
   let orbit = 0;
   let nextOrbit = 0;
   new ResizeObserver(() => {
@@ -201,7 +208,7 @@ export function createScene(el) {
     box(steel, a * 1.84, 4.53, 0, .045, .06, 2.63);
   }
   const rail = box(steel, 0, 4.51, 0, 3.68, .058, .081);
-  const cable = box(steel, 0, TOP, 0, .028, 1, .028);
+  const cable = box(steel, 0, 4.51, 0, .028, 1, .028);
   const claw = new T.Group();
   scene.add(claw);
   mesh(claw, cylinder, blue, 0, .015, 0, .185, .173, .185);
@@ -220,25 +227,28 @@ export function createScene(el) {
     fingers.push(finger);
   }
 
-  const { x: chuteX, z: chuteZ } = CHUTE;
-  box(dark, chuteX, .012, chuteZ, .65, .032, .62);
+  const { x: chuteX, z: chuteZ, halfWidth } = CHUTE;
+  const chuteWidth = halfWidth * 2 + .05;
+  box(dark, chuteX, .008, chuteZ, chuteWidth, .023, chuteWidth);
   for (const s of [-1, 1]) {
-    box(dimCyan, chuteX + s * .32, .22, chuteZ, .05, .44, .67);
-    box(dimCyan, chuteX, .22, chuteZ + s * .32, .67, .44, .05);
-    box(cyan, chuteX + s * .32, .443, chuteZ, .052, .021, .67);
-    box(cyan, chuteX, .443, chuteZ + s * .32, .67, .021, .052);
+    box(dimCyan, chuteX + s * halfWidth, .22, chuteZ, .05, .44, chuteWidth);
+    box(dimCyan, chuteX, .22, chuteZ + s * halfWidth, chuteWidth, .44, .05);
+    box(cyan, chuteX + s * halfWidth, .443, chuteZ, .052, .021, chuteWidth);
+    box(cyan, chuteX, .443, chuteZ + s * halfWidth, chuteWidth, .021, .052);
   }
   const label = canvasTexture(256, 109, c => {
     c.fillStyle = '#143052'; c.fillRect(0, 0, 256, 109);
     c.textAlign = 'center'; c.fillStyle = '#c7faff';
     c.font = 'bold 31px system-ui'; c.fillText('PRÊMIOS', 128, 62);
   });
-  box(new T.MeshBasicMaterial({ map: label }), chuteX, .22, chuteZ + .349, .48, .23, .006);
-  const guide = mesh(scene, new T.RingGeometry(.37, .403, 50), flat('#7cecff'), 0, .018, 0);
+  box(new T.MeshBasicMaterial({ map: label }), chuteX, .22, chuteZ + halfWidth + .028, .55, .23, .006);
+  const guideShape = new T.RingGeometry(GRAB_RADIUS - .027, GRAB_RADIUS, 64);
+  const guide = mesh(scene, guideShape, flat('#7cecff'), 0, .018, 0);
   guide.rotation.x = -Math.PI / 2;
-  const halo = mesh(scene, new T.RingGeometry(.409, .447, 50),
-    new T.MeshBasicMaterial({ color: '#61ddff', transparent: true, opacity: .2, depthWrite: false }), 0, .02, 0);
+  const halo = mesh(scene, guideShape,
+    new T.MeshBasicMaterial({ color: '#7cecff', transparent: true, opacity: .31, depthTest: false, depthWrite: false }), 0, .018, 0);
   halo.rotation.x = -Math.PI / 2;
+  halo.renderOrder = 6;
 
   const fabric = fabricTexture();
   const toys = BEARS.map((bear, i) => {
@@ -246,8 +256,8 @@ export function createScene(el) {
     toy.rotation.y = [-.09, .1, -.13, .14, -.09, .22, .03, -.14, -.18][i];
     return toy;
   });
-  const shadowMat = new T.MeshBasicMaterial({ color: '#0e1229', transparent: true, opacity: .34, depthWrite: false });
   const shadows = BEARS.map(b => {
+    const shadowMat = new T.MeshBasicMaterial({ color: '#0e1229', transparent: true, opacity: .34, depthWrite: false });
     const dot = mesh(scene, new T.CircleGeometry(.32, 32), shadowMat, b.x, .009, b.z, 1, .8, 1);
     dot.rotation.x = -Math.PI / 2;
     return dot;
@@ -261,9 +271,16 @@ export function createScene(el) {
 
   function render(game, sec) {
     orbit += (nextOrbit - orbit) * .075;
-    const distance = Math.max(11.65, 1.6 + 7.9 / Math.max(camera.aspect, .42));
-    camera.position.set(Math.sin(orbit) * distance, 3.51 + orbit * .8, Math.cos(orbit) * distance);
-    camera.lookAt(0, 2.34, 0);
+    const elevation = .235;
+    cameraBack.set(Math.sin(orbit) * Math.cos(elevation), Math.sin(elevation), Math.cos(orbit) * Math.cos(elevation));
+    cameraRight.set(Math.cos(orbit), 0, -Math.sin(orbit));
+    cameraUp.crossVectors(cameraBack, cameraRight);
+    const distance = Math.max(...corners.map(point => point.dot(cameraBack) + Math.max(
+      Math.abs(point.dot(cameraRight)) / (field * camera.aspect),
+      Math.abs(point.dot(cameraUp)) / field,
+    )));
+    camera.position.copy(cameraBack).multiplyScalar(distance).add(cabinetCenter);
+    camera.lookAt(cabinetCenter);
     const { x, y, z, phase, held } = game;
     rail.position.z = z;
     claw.position.set(x, y, z);
@@ -272,25 +289,25 @@ export function createScene(el) {
     for (const f of fingers) f.rotation.z = .18 - game.grip * .9;
     const aligned = target(game);
     guide.position.set(x, .018, z);
-    halo.position.set(x, .02, z);
+    halo.position.copy(guide.position);
     guide.visible = halo.visible = phase === 'aim';
     guide.material.color.set(aligned ? '#77eeff' : '#6d82af');
-    halo.material.opacity = aligned ? .19 + .1 * Math.sin(sec * 7) : .08;
+    halo.material.color.copy(guide.material.color);
+    halo.material.opacity = aligned ? .45 : .32;
     for (const bear of game.bears) {
       const { index } = bear;
       const toy = toys[index];
-      toy.visible = shadows[index].visible = !bear.won;
-      if (bear.won) continue;
+      const shadow = shadows[index];
+      toy.visible = shadow.visible = !bear.binned;
+      if (bear.binned) continue;
       const bob = .04 + .027 * Math.sin(sec * 2.3 + index * 2);
-      if (held === bear) {
-        const offsets = phase === 'up' ? Math.max(0, 1 - game.age * 4) : 0;
-        const fall = phase === 'release' ? Math.min(y - 1.26, 8 * game.age ** 2) : 0;
-        toy.position.set(x + (bear.x - x) * offsets, y - 1.26 - fall, z + (bear.z - z) * offsets);
-        toy.rotation.z = Math.sin(sec * 8) * .09;
-      } else {
-        toy.position.set(bear.x, bear.y + bob, bear.z);
-        toy.rotation.z = Math.sin(sec * 2.1 + index) * .041;
-      }
+      toy.position.set(bear.x, bear.y + bob, bear.z);
+      toy.rotation.z = Math.sin(sec * 2.1 + index) * (held === bear ? .056 : .041);
+      const rise = Math.max(0, bear.y);
+      shadow.position.set(bear.x, .009, bear.z);
+      shadow.material.opacity = .34 * Math.max(0, 1 - rise / 2);
+      shadow.scale.set(1 + rise * .12, .8 + rise * .12, 1);
+      shadow.visible &&= phase !== 'release' || held !== bear;
     }
     lights.forEach((lamp, i) => lamp.material.color.setHSL(.53, .88, .71 + Math.sin(sec * 2.1 - i * .52) * .20));
     const e = sec - confettiAt;
