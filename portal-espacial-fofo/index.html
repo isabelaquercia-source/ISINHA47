@@ -2175,7 +2175,8 @@ function mountWord(body){
     if(answer.length===word.length) check();
   }
   function undoTo(i){
-    if(dead||i>=answer.length) return;
+    // A solved word is locked while its existing feedback timer advances it.
+    if(dead||answer===list[idx].w||i>=answer.length) return;
     var removeCount=answer.length-i;
     for(var n=0;n<removeCount;n++){
       var k=used.pop();
