@@ -99,7 +99,12 @@
   text-shadow: .025em .045em #b66ce9, .045em .08em #562a8e, 0 0 .35em #e3a1ffbb;
 }
 .flight-logo span:last-child { color: #ffc682; }
-.brief:not([data-screen="title"]) { background: #0c0f28a6; }
+.brief:not([data-screen="title"]) {
+  align-items: safe center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0c0f28a6;
+}
 .brief:not([data-screen="title"]) .flight-logo { display: none; }
 .brief-copy {
   max-width: 30rem;
