@@ -485,9 +485,11 @@ function attempt(piece,slot,moveFocus=false){
  if(finished||!piece?.isConnected)return;
  if(started===null)started=performance.now();
  moves++;
- if(piece.dataset.piece!==slot.dataset.slot){
-  slot.classList.add('reject');
-  setTimeout(()=>slot.classList.remove('reject'),220);
+ if(slot.disabled||piece.dataset.piece!==slot.dataset.slot){
+  if(!slot.disabled){
+   slot.classList.add('reject');
+   setTimeout(()=>slot.classList.remove('reject'),220);
+  }
   updateStats();
   announce('Ainda não encaixou. Tente outro quadrado.');
   return;
@@ -510,7 +512,7 @@ function placeGhost(event){
 function dropSlot(event){
  const x=event.clientX-drag.dx+drag.w/2;
  const y=event.clientY-drag.dy+drag.h/2;
- return document.elementFromPoint(x,y)?.closest('.slot:not(:disabled)')??null;
+ return document.elementFromPoint(x,y)?.closest('.slot')??null;
 }
 tray.addEventListener('pointerdown',event=>{
  const piece=event.target.closest('.piece');
@@ -537,7 +539,8 @@ tray.addEventListener('pointermove',event=>{
   drag.piece.classList.add('dragging');
  }
  placeGhost(event);
- const target=dropSlot(event);
+ const slot=dropSlot(event);
+ const target=slot?.disabled?null:slot;
  if(target!==drag.target){
   drag.target?.classList.remove('drop-target');
   target?.classList.add('drop-target');

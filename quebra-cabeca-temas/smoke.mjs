@@ -186,6 +186,9 @@ try{
   assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),2,'Off-center grip lands on the highlighted slot');
   assert.equal(await drag(2,2,true,-Math.round(width*.46)),undefined,'No preview outside the board');
   assert.equal(await evalPage('document.querySelector("#moves").textContent'),'2','Releasing outside the board does not cost a move');
+  assert.equal(await drag(2,1,true),undefined,'No landing preview on a filled slot');
+  assert.equal(await evalPage('document.querySelector("#moves").textContent'),'3','Releasing on a filled slot costs a move');
+  assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),2,'A filled slot rejects the dropped piece');
   for(const [selector,state] of [['[data-piece="2"]','document.querySelector(".piece.selected")?.dataset.piece==="2"'],['[data-slot="2"]','document.querySelectorAll(".slot.filled").length===3']]){
    const point=await center(selector);
    await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
