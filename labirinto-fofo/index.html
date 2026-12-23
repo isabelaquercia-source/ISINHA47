@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121816">
+  <title>Labirinto Fofo · Central ISINHA</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.mjs"></script>
+</head>
+<body>
+  <main class="game">
+    <header class="masthead">
+      <a class="back" href="../hub/">← Voltar ao Hub</a>
+      <span>Central ISINHA · Arena</span>
+    </header>
+    <section class="layout" aria-labelledby="titulo">
+      <div class="intro">
+        <h1 id="titulo">Labirinto Fofo</h1>
+        <p id="objetivo">Ajude o bichinho verde a encontrar a estrela!</p>
+      </div>
+      <div class="board">
+        <svg id="maze" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="img" aria-label="Labirinto do bichinho verde" aria-describedby="objetivo controles">
+          <defs>
+            <pattern id="folhas" width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M11 14q0-4 4-5-1 4-4 5m14 20q-4 0-5-3 4 0 5 3m13-15q0-4 3-5 0 4-3 5" fill="#708455" opacity=".15"/>
+            </pattern>
+            <path id="forma-estrela" d="M0-15 4.4-5.3 15-4 7.1 3.2 9.2 14 0 8.7-9.2 14-7.1 3.2-15-4-4.4-5.3Z"/>
+          </defs>
+          <rect width="100%" height="100%" fill="#e8e9d5"/>
+          <rect width="100%" height="100%" fill="url(#folhas)"/>
+          <path id="walls"/>
+          <g id="trail"/>
+          <g id="goal">
+            <circle r="20" fill="#ffedb4"/>
+            <use href="#forma-estrela" fill="#ffcf63" stroke="#80512c" stroke-width="1.7" stroke-linejoin="round"/>
+          </g>
+          <g id="player">
+            <ellipse rx="14" ry="3" cy="15" fill="#253a29" opacity=".20"/>
+            <g class="critter">
+              <path d="M-5-10q-4-8-8-8m18 8q4-8 8-8" fill="none" stroke="#385846" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="-13" cy="-18" r="2.8" fill="#8bad52" stroke="#385846"/>
+              <circle cx="13" cy="-18" r="2.8" fill="#8bad52" stroke="#385846"/>
+              <path d="M-15 5c0-9 6-16 15-16S15-4 15 5c0 6-5 10-15 10S-15 11-15 5Z" fill="#a5c85f" stroke="#385846" stroke-width="1.8"/>
+              <g class="eyes">
+                <ellipse cx="-5.2" cy="1.3" rx="2.3" ry="3.3" fill="#1e392b"/>
+                <ellipse cx="5.2" cy="1.3" rx="2.3" ry="3.3" fill="#1e392b"/>
+                <circle cx="-5.8" cy=".3" r=".8" fill="#fff9ed"/>
+                <circle cx="4.6" cy=".3" r=".8" fill="#fff9ed"/>
+              </g>
+              <ellipse cx="-10" cy="6.7" rx="2.5" ry="1.6" fill="#f3a387"/>
+              <ellipse cx="10" cy="6.7" rx="2.5" ry="1.6" fill="#f3a387"/>
+              <path d="M-2.7 6.7q2.7 3.3 5.4 0" fill="none" stroke="#1e392b" stroke-width="1.3" stroke-linecap="round"/>
+            </g>
+          </g>
+          <g id="sparkles" class="sparkles" hidden>
+            <path d="M-19-17v9m-4.5-4.5h9m28-8.5v9m-4.5-4.5h9m2 20v7m-3.5-3.5h7m-43 1v7m-3.5-3.5h7" fill="none" stroke="#a86c2c" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="controls">
+        <div class="progress">
+          <strong id="fase">Fase 1</strong>
+          <span id="tamanho"></span>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div class="pad" id="pad" role="group" aria-label="Mover o bichinho">
+          <button type="button" data-direcao="cima" aria-label="Cima">↑</button>
+          <button type="button" data-direcao="esquerda" aria-label="Esquerda">←</button>
+          <button type="button" data-direcao="baixo" aria-label="Baixo">↓</button>
+          <button type="button" data-direcao="direita" aria-label="Direita">→</button>
+        </div>
+        <p class="hint" id="controles">Use as setas ou WASD. Na tela, toque nas setas ou deslize no labirinto.</p>
+        <div class="actions">
+          <button type="button" id="reiniciar">Reiniciar fase</button>
+          <button type="button" id="avancar" class="primary" hidden></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
