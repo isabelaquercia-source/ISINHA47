@@ -1,4 +1,4 @@
-import { BEARS, createRound, drop, target, tick } from './core.mjs';
+import { BEARS, createRound, drop, moveClaw, target, tick } from './core.mjs';
 import { enableGestures } from './gesture.mjs';
 import { createScene } from './scene.mjs';
 
@@ -27,6 +27,7 @@ let muted = false;
 let nextNote = 0;
 let musicIndex = 0;
 let toastUntil = 0;
+let lastFrame;
 
 function play(notes, volume = .075, type = 'sine') {
   if (muted || !audio || audio.state !== 'running') return;
@@ -93,6 +94,7 @@ function begin(usesCamera = false) {
   if (!usesCamera) stopCamera();
   round = createRound();
   round.phase = 'aim';
+  lastFrame = performance.now();
   unlockAudio();
   menu.hidden = true;
   toast.hidden = true;
@@ -242,7 +244,7 @@ for (const button of document.querySelectorAll('[data-dir]')) {
     if (event.detail === 0 && round.phase === 'aim') {
       const dir = button.dataset.dir;
       const movement = { x: dir === 'right' ? 1 : dir === 'left' ? -1 : 0, z: dir === 'down' ? 1 : dir === 'up' ? -1 : 0 };
-      for (const item of tick(round, .08, movement)) onEvent(item, performance.now() / 1000);
+      moveClaw(round, .08, movement);
     }
   });
 }
@@ -256,12 +258,11 @@ try {
   for (const id of ['start', 'camera', 'restart', 'view']) byId(id).disabled = true;
 }
 
-let lastFrame;
 function frame(now) {
-  const dt = lastFrame === undefined ? 0 : Math.min(.05, (now - lastFrame) / 1000);
-  lastFrame = now;
+  const elapsed = lastFrame === undefined ? 0 : Math.max(0, (now - lastFrame) / 1000);
+  lastFrame = Math.max(lastFrame ?? now, now);
   const sec = now / 1000;
-  for (const event of tick(round, dt, moveInput(now))) onEvent(event, sec);
+  for (const event of tick(round, Math.min(.05, elapsed), moveInput(now), undefined, elapsed)) onEvent(event, sec);
   if (sec > toastUntil) toast.hidden = true;
   if (round.phase === 'aim' && sec > nextNote) {
     const melody = [392, 523, 659, 587, 523, 440, 349, 440, 523, 587, 659, 523, 392, 494, 587, 523];

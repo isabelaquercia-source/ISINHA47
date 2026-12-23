@@ -95,10 +95,18 @@ function advance(game, events, random) {
   }
 }
 
-export function tick(game, dt, movement = {}, random = Math.random) {
+export function moveClaw(game, dt, movement) {
+  if (game.phase !== 'aim' || game.time === 0) return;
+  const x = movement.x || 0, z = movement.z || 0;
+  const speed = 2.15 * dt / Math.max(1, Math.hypot(x, z));
+  game.x = clamp(game.x + x * speed, -BOUNDS.x, BOUNDS.x);
+  game.z = clamp(game.z + z * speed, -BOUNDS.z, BOUNDS.z);
+}
+
+export function tick(game, dt, movement = {}, random = Math.random, elapsed = dt) {
   const events = [];
   if (game.phase === 'menu' || game.phase === 'end') return events;
-  game.time = Math.max(0, game.time - dt);
+  game.time = Math.max(0, game.time - elapsed);
   for (const bear of game.bears) {
     if (bear === game.held || bear.won || (bear.y === 0 && bear.vy === 0)) continue;
     bear.vy -= 9.8 * dt;
@@ -113,10 +121,7 @@ export function tick(game, dt, movement = {}, random = Math.random) {
       game.phase = 'end';
       return ['end'];
     }
-    const x = movement.x || 0, z = movement.z || 0;
-    const speed = 2.15 * dt / Math.max(1, Math.hypot(x, z));
-    game.x = clamp(game.x + x * speed, -BOUNDS.x, BOUNDS.x);
-    game.z = clamp(game.z + z * speed, -BOUNDS.z, BOUNDS.z);
+    moveClaw(game, dt, movement);
     return events;
   }
   const t = clamp((game.age += dt) / TIMES[game.phase], 0, 1);

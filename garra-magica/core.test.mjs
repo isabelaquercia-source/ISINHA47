@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEARS, BOUNDS, CHUTE, ROUND_SECONDS, createRound, drop, target, tick } from './core.mjs';
+import { BEARS, BOUNDS, CHUTE, ROUND_SECONDS, createRound, drop, moveClaw, target, tick } from './core.mjs';
 import { readHand } from './gesture.mjs';
 
 function start() {
@@ -84,6 +84,19 @@ test('every plushie has a reachable center and all nine fit in the collection', 
   assert.equal(round.phase, 'end');
   assert.equal(round.score, 9);
   assert.equal(round.credits, 0);
+});
+
+test('elapsed time is independent of clamped simulation and direction button nudges', () => {
+  const round = start();
+  const x = round.x;
+  tick(round, .05, { x: 1 }, undefined, 2);
+  assert.equal(round.time, ROUND_SECONDS - 2);
+  assert.ok(Math.abs(round.x - x - 2.15 * .05) < 1e-9);
+  const afterFrame = round.x;
+  moveClaw(round, .08, { x: 1 });
+  assert.ok(round.x > afterFrame);
+  assert.equal(round.time, ROUND_SECONDS - 2);
+  assert.deepEqual(tick(round, .05, {}, undefined, ROUND_SECONDS), ['end']);
 });
 
 test('gesture recognition mirrors horizontal steering and identifies a closing hand', () => {
