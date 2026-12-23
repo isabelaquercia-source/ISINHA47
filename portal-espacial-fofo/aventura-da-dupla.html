@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aventura da Dupla — Hub Co-op</title>
+  <link rel="stylesheet" href="aventura-da-dupla-assets.css">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #b8e4ff 0%, #dff4ff 48%, #e9f9d8 100%);
+      color: #3d3552;
+    }
+    .cozy-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      box-shadow: 0 12px 0 rgba(126, 108, 168, 0.18), 0 22px 42px rgba(82, 68, 128, 0.16);
+      transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cozy-card:hover, .cozy-card.focused {
+      transform: translateY(-8px) scale(1.03);
+      border-color: #ffcf5c;
+      box-shadow: 0 18px 0 rgba(255, 179, 71, 0.28), 0 28px 50px rgba(82, 68, 128, 0.24);
+    }
+    .cozy-btn {
+      border-radius: 999px;
+      font-weight: 700;
+      box-shadow: 0 5px 0 rgba(61, 53, 82, 0.18), 0 10px 20px rgba(61, 53, 82, 0.12);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .cozy-btn:hover { transform: translateY(-2px); }
+    .cozy-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(61, 53, 82, 0.18); }
+    .float-slow { animation: floatSlow 4.2s ease-in-out infinite; }
+    .float-slow-delay { animation: floatSlow 4.8s ease-in-out 1.2s infinite; }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 3px solid #fff;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(74, 62, 112, 0.14);
+    }
+    .modal-backdrop {
+      background: rgba(54, 42, 84, 0.45);
+      backdrop-filter: blur(6px);
+    }
+    #hubOverlay { overflow-y: auto; overflow-x: hidden; justify-content: safe center; }
+    #hubOverlay > * { flex-shrink: 0; }
+    #hubCards button:focus-visible { outline: 3px solid #604695; outline-offset: 4px; }
+    @media (min-width: 520px) { #hubCards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { #hubCards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 639px) { #hubOverlay { padding-top: 7rem; } }
+  </style>
+</head>
+<body class="relative w-full h-full">
+
+  <!-- Full-viewport Game / Animated Hub Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD Bar (always visible) -->
+  <header class="fixed top-0 left-0 right-0 z-30 flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-7 pointer-events-none">
+    <!-- Left: Hub Button & Current Mode Badge -->
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <button id="btnHub" class="hidden cozy-btn bg-white/95 hover:bg-amber-50 text-[#4a3e6b] border-3 border-white px-4 py-2 text-sm md:text-base flex items-center gap-2">
+        <svg class="w-5 h-5 text-pink-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L3 10.5h2.5V20h5v-5.5h3V20h5v-9.5H21L12 3z"/></svg>
+        Menu
+      </button>
+      <div id="modeBadge" class="hud-pill px-4 py-1.5 text-sm md:text-base font-bold text-[#504273] flex items-center gap-2">
+        <span id="modeIcon">✨</span>
+        <span id="modeTitle">Aventura da Dupla</span>
+      </div>
+    </div>
+
+    <!-- Right: Gamepad Status Pills + Sound Toggle -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div id="gp1Badge" class="hud-pill px-3 py-1.5 text-xs md:text-sm font-semibold flex items-center gap-2 text-[#5c5178]">
+        <span id="gp1Dot" class="w-3 h-3 rounded-full bg-gray-300 transition-colors"></span>
+        <span id="gp1Text">C1: Teclado (WASD)</span>
+      </div>
+      <div id="gp2Badge" class="hud-pill px-3 py-1.5 text-xs md:text-sm font-semibold flex items-center gap-2 text-[#5c5178]">
+        <span id="gp2Dot" class="w-3 h-3 rounded-full bg-gray-300 transition-colors"></span>
+        <span id="gp2Text">C2: Teclado (Setas)</span>
+      </div>
+      <button id="btnMute" class="cozy-btn bg-white/95 text-[#504273] px-3.5 py-2 text-sm flex items-center gap-1.5" title="Som">
+        <span id="muteIcon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Hub Overlay -->
+  <section id="hubOverlay" class="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 pt-16 pb-6">
+    <!-- Title -->
+    <div class="text-center mb-6 md:mb-8 float-slow">
+      <div class="inline-flex items-center gap-2 bg-white/85 border-2 border-white rounded-full px-4 py-1 text-xs md:text-sm font-bold text-pink-500 shadow-sm mb-2">
+        <span>🎮</span> Cooperativo Local para 2 Jogadoras
+      </div>
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-[0_5px_0_rgba(104,84,158,0.45)]">
+        Aventura da Dupla
+      </h1>
+      <p class="mt-2 text-sm md:text-lg font-semibold text-[#5a4b81] bg-white/60 inline-block px-4 py-1 rounded-full">
+        Use os controles (← → + A) ou clique para escolher uma aventura!
+      </p>
+    </div>
+
+    <!-- Game Cards -->
+    <div id="hubCards" class="grid grid-cols-1 gap-5 md:gap-7 w-full max-w-6xl">
+      <!-- Card 1: Jardim dos Segredos -->
+      <button data-game="garden" class="cozy-card group text-left p-5 md:p-6 flex flex-col justify-between focus:outline-none">
+        <div>
+          <div class="w-full h-32 md:h-36 rounded-2xl mb-4 flex items-center justify-center relative overflow-hidden"
+               style="background: linear-gradient(135deg, #c9f5b8 0%, #8ee4af 100%);">
+            <svg class="w-24 h-24 drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="46" fill="#fff9db" opacity="0.5"/>
+              <rect x="20" y="70" width="80" height="22" rx="11" fill="#52b788"/>
+              <rect x="46" y="42" width="28" height="32" rx="8" fill="#8d99ae"/>
+              <circle cx="60" cy="40" r="16" fill="#ffd166" stroke="#f4a261" stroke-width="4"/>
+              <path d="M60 28 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#fff3b0"/>
+              <circle cx="34" cy="68" r="10" fill="#ff9f9b"/>
+              <circle cx="86" cy="68" r="10" fill="#8ecae6"/>
+            </svg>
+            <span class="absolute top-2.5 right-2.5 bg-white/90 text-emerald-600 text-xs font-bold px-2.5 py-1 rounded-full">3 Fases</span>
+          </div>
+          <h2 class="text-2xl font-bold text-[#3f3459] mb-1">Jardim dos Segredos</h2>
+          <p class="text-sm text-[#6b5e8a] font-medium leading-snug">
+            Quebra-cabeças e exploração em dupla! Pisem em botões, empurrem caixas e abram portões mágicos juntas.
+          </p>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">Puzzle Co-op</span>
+          <span class="text-sm font-bold text-[#524378] group-hover:translate-x-1 transition-transform">Jogar →</span>
+        </div>
+      </button>
+
+      <!-- Card 2: Ilha das Estrelas -->
+      <button data-game="platformer" class="cozy-card group text-left p-5 md:p-6 flex flex-col justify-between focus:outline-none">
+        <div>
+          <div class="w-full h-32 md:h-36 rounded-2xl mb-4 flex items-center justify-center relative overflow-hidden"
+               style="background: linear-gradient(135deg, #a8e0ff 0%, #c8b6ff 100%);">
+            <svg class="w-24 h-24 drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 120 120">
+              <ellipse cx="60" cy="86" rx="44" ry="14" fill="#95d5b2"/>
+              <ellipse cx="60" cy="82" rx="42" ry="10" fill="#b7e4c7"/>
+              <path d="M60 22 l9 18 20 3 -14 14 3 20 -18 -9 -18 9 3 -20 -14 -14 20 -3z" fill="#ffd166" stroke="#ff9f1c" stroke-width="4" stroke-linejoin="round"/>
+              <circle cx="52" cy="50" r="3" fill="#4a3e6b"/>
+              <circle cx="68" cy="50" r="3" fill="#4a3e6b"/>
+              <path d="M55 58 q5 4 10 0" stroke="#4a3e6b" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="absolute top-2.5 right-2.5 bg-white/90 text-purple-600 text-xs font-bold px-2.5 py-1 rounded-full">2 Fases</span>
+          </div>
+          <h2 class="text-2xl font-bold text-[#3f3459] mb-1">Ilha das Estrelas</h2>
+          <p class="text-sm text-[#6b5e8a] font-medium leading-snug">
+            Plataforma fofinha estilo Kirby! Pulem em cogumelos, flutuem nas nuvens e peguem todas as estrelas até o portal.
+          </p>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span class="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Plataforma</span>
+          <span class="text-sm font-bold text-[#524378] group-hover:translate-x-1 transition-transform">Jogar →</span>
+        </div>
+      </button>
+
+      <!-- Card 3: Cafeteria Maluca -->
+      <button data-game="cafe" class="cozy-card group text-left p-5 md:p-6 flex flex-col justify-between focus:outline-none">
+        <div>
+          <div class="w-full h-32 md:h-36 rounded-2xl mb-4 flex items-center justify-center relative overflow-hidden"
+               style="background: linear-gradient(135deg, #ffd6a5 0%, #ffadad 100%);">
+            <svg class="w-24 h-24 drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 120 120">
+              <ellipse cx="60" cy="88" rx="34" ry="10" fill="#fff"/>
+              <path d="M36 52 h48 v28 a10 10 0 0 1 -10 10 h-28 a10 10 0 0 1 -10 -10 z" fill="#ff9f9b"/>
+              <path d="M34 54 c0 -18 52 -18 52 0 c0 6 -8 8 -13 4 c-5 5 -11 5 -13 1 c-4 5 -10 5 -13 1 c-6 4 -13 1 -13 -6z" fill="#fff9db"/>
+              <circle cx="60" cy="36" r="8" fill="#ff4d6d"/>
+              <path d="M60 28 q4 -8 10 -6" stroke="#52b788" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="absolute top-2.5 right-2.5 bg-white/90 text-rose-600 text-xs font-bold px-2.5 py-1 rounded-full">90 Segundos</span>
+          </div>
+          <h2 class="text-2xl font-bold text-[#3f3459] mb-1">Cafeteria Maluca</h2>
+          <p class="text-sm text-[#6b5e8a] font-medium leading-snug">
+            Cozinha cooperativa! Peguem morangos, leite e bolo, preparem na estação mágica e entreguem pedidos antes do tempo acabar.
+          </p>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-600 bg-rose-100 px-3 py-1 rounded-full">Cozinha Co-op</span>
+          <span class="text-sm font-bold text-[#524378] group-hover:translate-x-1 transition-transform">Jogar →</span>
+        </div>
+      </button>
+      <button data-game="beyblade" class="cozy-card group text-left p-5 md:p-6 flex flex-col justify-between focus:outline-none">
+        <div>
+          <div class="w-full h-32 md:h-36 rounded-2xl mb-4 flex items-center justify-center relative overflow-hidden"
+               style="background: linear-gradient(135deg, #c8b6ff 0%, #ffbde3 100%);">
+            <svg class="w-24 h-24 drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 64 64" aria-hidden="true">
+              <ellipse cx="32" cy="38" rx="28" ry="15" fill="#704ca3" stroke="#fff" stroke-width="2"/>
+              <ellipse cx="32" cy="36" rx="23" ry="11" fill="none" stroke="#ae8cdf"/>
+              <path d="m12 37 9 7 9-7-9-7z" fill="#de72b2"/><ellipse cx="21" cy="34" rx="12" ry="6" fill="#ffbde3"/><circle cx="21" cy="32" r="3" fill="#fff3fa"/>
+              <path d="m35 30 9 7 9-7-9-7z" fill="#5ba4da"/><ellipse cx="44" cy="27" rx="12" ry="6" fill="#a4edff"/><circle cx="44" cy="25" r="3" fill="#f0fcff"/>
+              <path d="m30 7 2 4 5 1-5 2-2 4-1-4-5-2 5-1z" fill="#ffdc91"/>
+            </svg>
+            <span class="absolute top-2.5 right-2.5 bg-white/90 text-purple-600 text-xs font-bold px-2.5 py-1 rounded-full">2 Vitórias</span>
+          </div>
+          <h2 class="text-2xl font-bold text-[#3f3459] mb-1">Beyblade: Pião Estelar</h2>
+          <p class="text-sm text-[#6b5e8a] font-medium leading-snug">
+            Lancem os piões na arena lunar! Empurre o outro pião para fora ou continue girando por mais tempo.
+          </p>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span class="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Duelo</span>
+          <span class="text-sm font-bold text-[#524378] group-hover:translate-x-1 transition-transform">Jogar →</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Bottom Controls Legend -->
+    <div class="mt-6 hud-pill px-5 py-2 text-xs md:text-sm font-semibold text-[#5a4b81] flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+      <span><b class="text-pink-500">J1 (Filha):</b> WASD + Espaço/E ou Controle 1</span>
+      <span class="hidden sm:inline text-purple-300">•</span>
+      <span><b class="text-sky-500">J2 (Mãe):</b> Setas + Enter/Shift ou Controle 2</span>
+    </div>
+  </section>
+
+  <!-- In-Game Action Hint Footer -->
+  <div id="inGameHint" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hud-pill px-5 py-1.5 text-xs md:text-sm font-bold text-[#4a3e6b] pointer-events-none whitespace-nowrap">
+  </div>
+
+  <!-- Cozy Modal for Victory / Level Complete / End of Shift -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] border-4 border-[#fff6d6] shadow-2xl max-w-md w-full p-7 text-center">
+      <div id="modalEmoji" class="text-6xl mb-2">🎉</div>
+      <h3 id="modalTitle" class="text-3xl font-bold text-[#3f3459] mb-2">Parabéns, Dupla!</h3>
+      <p id="modalDesc" class="text-base font-medium text-[#6b5e8a] mb-5">Vocês conseguiram!</p>
+      <div id="modalStars" class="hidden flex justify-center gap-2 text-4xl mb-5"></div>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button id="modalPrimary" class="cozy-btn bg-gradient-to-b from-[#ffb703] to-[#fb8500] text-white px-7 py-3 text-base">
+          Próxima Fase
+        </button>
+        <button id="modalSecondary" class="cozy-btn bg-[#efeaf9] text-[#4e3f75] px-6 py-3 text-base">
+          Voltar ao Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CANVAS & RESPONSIVE SIZING
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
+  let viewScale = 1, viewOffsetX = 0, viewOffsetY = 0;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    viewScale = Math.min(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+    viewOffsetX = (window.innerWidth - WORLD_W * viewScale) / 2;
+    viewOffsetY = (window.innerHeight - WORLD_H * viewScale) / 2;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO API SOUND EFFECTS
+  // =========================================================================
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = document.documentElement.dataset.portalMuted === 'true';
+    }
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+    tone(freq, dur, type = 'sine', vol = 0.12, slideTo = null) {
+      const c = this.ensure();
+      if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    click() { this.tone(520, 0.08, 'triangle', 0.1, 660); }
+    jump() { this.tone(280, 0.15, 'sine', 0.12, 590); }
+    bounce() { this.tone(240, 0.22, 'sine', 0.15, 760); }
+    star() {
+      this.tone(784, 0.11, 'triangle', 0.11);
+      setTimeout(() => this.tone(1046, 0.14, 'triangle', 0.11), 65);
+      setTimeout(() => this.tone(1318, 0.18, 'sine', 0.09), 130);
+    }
+    gate() { this.tone(220, 0.28, 'triangle', 0.09, 440); }
+    ding() {
+      this.tone(880, 0.18, 'sine', 0.12);
+      setTimeout(() => this.tone(1174, 0.28, 'sine', 0.1), 80);
+    }
+    pop() { this.tone(420, 0.09, 'sine', 0.1, 180); }
+    fanfare() {
+      const notes = [523, 659, 784, 1046];
+      notes.forEach((n, i) => setTimeout(() => this.tone(n, 0.24, 'triangle', 0.11), i * 110));
+    }
+  }
+  const sfx = new SoundFX();
+
+  // =========================================================================
+  // 3. INPUT MANAGER (2 GAMEPADS + KEYBOARD FALLBACK)
+  // =========================================================================
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'enter') {
+      if (modalActive && e.repeat) { e.preventDefault(); return; }
+      if (e.target.closest?.('button')) return;
+    }
+    keys[k] = true;
+    sfx.ensure();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+  const prevAction = [false, false];
+  const prevJump = [false, false];
+  let hubNavCooldown = 0;
+
+  function connectedGamepads() {
+    if (!navigator.getGamepads || document.featurePolicy?.allowsFeature('gamepad') === false) return [];
+    try { return navigator.getGamepads(); }
+    catch (error) {
+      if (error.name !== 'SecurityError') throw error;
+      return [];
+    }
+  }
+
+  function readPlayerInput(playerIdx, gamepads) {
+    const gp = gamepads[playerIdx];
+    let dx = 0, dy = 0, jump = false, action = false;
+
+    if (gp && gp.connected) {
+      const ax = gp.axes[0] || 0;
+      const ay = gp.axes[1] || 0;
+      if (Math.hypot(ax, ay) > 0.22) { dx = ax; dy = ay; }
+      if (gp.buttons[14]?.pressed) dx = -1;
+      if (gp.buttons[15]?.pressed) dx = 1;
+      if (gp.buttons[12]?.pressed) dy = -1;
+      if (gp.buttons[13]?.pressed) dy = 1;
+      jump = Boolean(gp.buttons[0]?.pressed || gp.buttons[1]?.pressed);
+      action = Boolean(gp.buttons[2]?.pressed || gp.buttons[3]?.pressed || gp.buttons[0]?.pressed);
+    }
+
+    // Keyboard fallback
+    if (playerIdx === 0) {
+      if (dx === 0 && dy === 0) {
+        if (keys['a']) dx -= 1;
+        if (keys['d']) dx += 1;
+        if (keys['w']) dy -= 1;
+        if (keys['s']) dy += 1;
+      }
+      if (keys[' '] || keys['w']) jump = true;
+      if (keys['e'] || keys[' ']) action = true;
+    } else {
+      if (dx === 0 && dy === 0) {
+        if (keys['arrowleft']) dx -= 1;
+        if (keys['arrowright']) dx += 1;
+        if (keys['arrowup']) dy -= 1;
+        if (keys['arrowdown']) dy += 1;
+      }
+      if (keys['enter'] || keys['arrowup']) jump = true;
+      if (keys['enter'] || keys['shift']) action = true;
+    }
+
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+
+    const actionPressed = action && !prevAction[playerIdx];
+    const jumpPressed = jump && !prevJump[playerIdx];
+    prevAction[playerIdx] = action;
+    prevJump[playerIdx] = jump;
+
+    return { dx, dy, jump, jumpPressed, action, actionPressed };
+  }
+
+  // Update Gamepad status badges
+  function updateGamepadBadges(gps) {
+    const g1 = gps[0] && gps[0].connected;
+    const g2 = gps[1] && gps[1].connected;
+    const d1 = document.getElementById('gp1Dot');
+    const t1 = document.getElementById('gp1Text');
+    const d2 = document.getElementById('gp2Dot');
+    const t2 = document.getElementById('gp2Text');
+    if (g1) { d1.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'; t1.textContent = 'Controle 1 conectado'; }
+    else { d1.className = 'w-3 h-3 rounded-full bg-pink-300'; t1.textContent = 'J1: WASD + E'; }
+    if (g2) { d2.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'; t2.textContent = 'Controle 2 conectado'; }
+    else { d2.className = 'w-3 h-3 rounded-full bg-sky-300'; t2.textContent = 'J2: Setas + Enter'; }
+  }
+
+  // =========================================================================
+  // 4. PARTICLES & CONFETTI SYSTEM
+  // =========================================================================
+  let particles = [];
+  function spawnSparkle(x, y, color = '#ffd166', count = 6) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.8 + Math.random() * 2.5;
+      particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.5,
+        life: 1, decay: 0.025 + Math.random() * 0.02,
+        size: 3 + Math.random() * 4, color, type: 'spark'
+      });
+    }
+  }
+  function spawnConfetti(x, y, count = 45) {
+    const colors = ['#ff8fab', '#ffd166', '#72efdd', '#c8b6ff', '#a8e0ff', '#95d5b2'];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 6.5;
+      particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 4,
+        life: 1, decay: 0.008 + Math.random() * 0.008,
+        size: 6 + Math.random() * 6, color: colors[i % colors.length],
+        rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.25,
+        type: 'confetti'
+      });
+    }
+  }
+  function updateAndDrawParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.type === 'confetti') p.vy += 0.14;
+      p.life -= p.decay;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = p.color;
+      if (p.type === 'confetti') {
+        p.rot += p.vrot;
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Floating popups ("+100!")
+  let popups = [];
+  function spawnPopup(x, y, text, color = '#ff85a1') {
+    popups.push({ x, y, text, color, life: 1 });
+  }
+  function updateAndDrawPopups() {
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.y -= 1.1;
+      pp.life -= 0.018;
+      if (pp.life <= 0) { popups.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = pp.life;
+      ctx.font = '700 26px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#fff';
+      ctx.strokeText(pp.text, pp.x, pp.y);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y);
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 5. COZY CUSTOM CHARACTER RENDERER (P1 Filha & P2 Mãe)
+  // =========================================================================
+  function drawCharacter(c, x, y, playerIdx, opts = {}) {
+    const {
+      facing = 1,
+      walkPhase = 0,
+      moving = false,
+      scaleX = 1,
+      scaleY = 1,
+      holding = null,
+      inBubble = false,
+      time = 0,
+      scale = 1
+    } = opts;
+
+    c.save();
+    c.translate(x, y);
+
+    // Soft ground shadow
+    if (!inBubble) {
+      c.fillStyle = 'rgba(72, 60, 108, 0.18)';
+      c.beginPath();
+      c.ellipse(0, 26 * scale, 20 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    const bob = moving ? Math.abs(Math.sin(walkPhase * 2)) * -5 : Math.sin(time * 3 + playerIdx) * 2;
+    c.translate(0, bob * scale);
+    c.scale(facing * scaleX * scale, scaleY * scale);
+
+    // Little feet with bouncy walk cycle
+    const footSwing = moving ? Math.sin(walkPhase * 2) * 6 : 0;
+    c.fillStyle = playerIdx === 0 ? '#f4e4c1' : '#e0f2fe';
+    c.beginPath(); c.ellipse(-8 + footSwing, 23, 7, 5, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(8 - footSwing, 23, 7, 5, 0, 0, Math.PI * 2); c.fill();
+
+    // Shorts / skirt
+    c.fillStyle = playerIdx === 0 ? '#7fa7c9' : '#b8b0f0';
+    c.beginPath(); c.roundRect(-14, 10, 28, 12, 6); c.fill();
+
+    // Cozy jacket / sweater torso
+    c.fillStyle = playerIdx === 0 ? '#89d4bd' : '#90cdf4';
+    c.beginPath(); c.roundRect(-16, -6, 32, 20, 10); c.fill();
+    // Cream inner shirt
+    c.fillStyle = playerIdx === 0 ? '#fff5dc' : '#f3e8ff';
+    c.beginPath(); c.roundRect(-6, -5, 12, 16, 5); c.fill();
+
+    // Head base
+    c.fillStyle = '#ffe2d1';
+    c.beginPath(); c.arc(0, -19, 19, 0, Math.PI * 2); c.fill();
+
+    // Hair back volume
+    if (playerIdx === 0) {
+      // P1 Filha: Chunky peach-pink bob hair
+      c.fillStyle = '#f59e8b';
+      c.beginPath(); c.arc(0, -22, 22, Math.PI * 0.8, Math.PI * 2.2); c.fill();
+      c.beginPath(); c.ellipse(-18, -12, 8, 11, -0.25, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(18, -12, 8, 11, 0.25, 0, Math.PI * 2); c.fill();
+      // Chunky front bangs
+      c.fillStyle = '#f7ae9c';
+      c.beginPath(); c.arc(-9, -31, 9, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(0, -33, 10, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(10, -31, 9, 0, Math.PI * 2); c.fill();
+      // Little yellow star hairclip
+      c.fillStyle = '#ffe066';
+      c.save(); c.translate(14, -29); c.rotate(0.25);
+      drawMiniStar(c, 0, 0, 6.5, '#ffe066', '#f4a261');
+      c.restore();
+    } else {
+      // P2 Mãe: Soft lavender-brown cozy hair + pastel beret
+      c.fillStyle = '#8b6e9e';
+      c.beginPath(); c.arc(0, -22, 22, Math.PI * 0.78, Math.PI * 2.22); c.fill();
+      c.beginPath(); c.ellipse(-18, -10, 8, 12, -0.2, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(18, -10, 8, 12, 0.2, 0, Math.PI * 2); c.fill();
+      // Pastel beret
+      c.fillStyle = '#c8b6ff';
+      c.beginPath(); c.ellipse(-2, -37, 20, 9, -0.14, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#b197fc';
+      c.beginPath(); c.arc(-2, -45, 3.5, 0, Math.PI * 2); c.fill();
+      // Cute pink bow on beret
+      c.fillStyle = '#ff9ebb';
+      c.beginPath(); c.ellipse(11, -36, 5, 3.5, 0.3, 0, Math.PI * 2); c.fill();
+    }
+
+    // Rosy cheeks
+    c.fillStyle = 'rgba(255, 133, 161, 0.38)';
+    c.beginPath(); c.ellipse(-9, -12, 4.5, 2.5, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(9, -12, 4.5, 2.5, 0, 0, Math.PI * 2); c.fill();
+
+    // Expressive blinking glossy eyes
+    const blink = (Math.sin(time * 0.9 + playerIdx * 2.1) > 0.96);
+    if (blink) {
+      c.strokeStyle = '#3d2c2e';
+      c.lineWidth = 2.4;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-10, -17); c.lineTo(-4, -17); c.stroke();
+      c.beginPath(); c.moveTo(4, -17); c.lineTo(10, -17); c.stroke();
+    } else {
+      c.fillStyle = '#3d2c2e';
+      c.beginPath(); c.ellipse(-7, -17, 3.8, 4.8, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(7, -17, 3.8, 4.8, 0, 0, Math.PI * 2); c.fill();
+      // Eye sparkles
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(-5.8, -18.8, 1.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(8.2, -18.8, 1.5, 0, Math.PI * 2); c.fill();
+    }
+
+    // Sweet smile
+    c.strokeStyle = '#a06055';
+    c.lineWidth = 2;
+    c.lineCap = 'round';
+    c.beginPath(); c.arc(0, -13, 4, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+
+    // Held item above head (Cafe game)
+    if (holding) {
+      c.save();
+      c.scale(facing, 1); // keep item unflipped
+      drawFoodItem(c, 0, -56, holding, 1.15);
+      c.restore();
+    }
+
+    // Soap bubble when rescuing in platformer
+    if (inBubble) {
+      c.save();
+      c.fillStyle = 'rgba(200, 240, 255, 0.36)';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(0, -8, 40, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.beginPath(); c.ellipse(-14, -24, 9, 5, -0.6, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    c.restore();
+
+    // Tiny floating player badge
+    c.save();
+    c.fillStyle = playerIdx === 0 ? '#ff7aa2' : '#58a6ff';
+    c.font = '700 12px Fredoka, sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = '#fff';
+    const label = playerIdx === 0 ? 'J1' : 'J2';
+    c.strokeText(label, x, y - 48 * scale);
+    c.fillText(label, x, y - 48 * scale);
+    c.restore();
+  }
+
+  function drawMiniStar(c, x, y, r, fill, stroke) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * Math.PI) / 5 - Math.PI / 2;
+      const rad = i % 2 === 0 ? r : r * 0.48;
+      if (i === 0) c.moveTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
+      else c.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
+    }
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.6; c.stroke(); }
+  }
+
+  function drawFoodItem(c, x, y, kind, s = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    if (kind === 'morango') {
+      c.fillStyle = '#ff5978';
+      c.beginPath(); c.arc(0, 2, 12, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#52b788';
+      c.beginPath(); c.ellipse(0, -10, 9, 4, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffe5ec';
+      c.fillRect(-4, -1, 2, 2); c.fillRect(3, 3, 2, 2); c.fillRect(-2, 6, 2, 2);
+    } else if (kind === 'leite') {
+      c.fillStyle = '#fff';
+      c.strokeStyle = '#90cdf4'; c.lineWidth = 2.5;
+      c.beginPath(); c.roundRect(-10, -12, 20, 26, 5); c.fill(); c.stroke();
+      c.fillStyle = '#90cdf4';
+      c.fillRect(-10, -2, 20, 8);
+    } else if (kind === 'bolo_cru') {
+      c.fillStyle = '#f4d3a1';
+      c.beginPath(); c.roundRect(-13, -8, 26, 20, 6); c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.roundRect(-13, -10, 26, 7, 4); c.fill();
+    } else if (kind === 'suco') {
+      c.fillStyle = '#ff7aa2';
+      c.beginPath(); c.roundRect(-9, -8, 18, 22, 5); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(2, -8); c.lineTo(7, -18); c.stroke();
+    } else if (kind === 'milkshake') {
+      c.fillStyle = '#e0aaff';
+      c.beginPath(); c.roundRect(-10, -6, 20, 20, 6); c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(0, -8, 10, Math.PI, 0); c.fill();
+      c.fillStyle = '#ff4d6d';
+      c.beginPath(); c.arc(0, -18, 4.5, 0, Math.PI * 2); c.fill();
+    } else if (kind === 'bolo') {
+      c.fillStyle = '#ffd6a5';
+      c.beginPath(); c.roundRect(-14, -4, 28, 18, 5); c.fill();
+      c.fillStyle = '#fff0f3';
+      c.beginPath(); c.roundRect(-15, -8, 30, 8, 4); c.fill();
+      c.fillStyle = '#ff4d6d';
+      c.beginPath(); c.arc(0, -12, 4.5, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  // =========================================================================
+  // 6. GLOBAL STATE & UI CONTROLLER
+  // =========================================================================
+  let currentMode = 'hub'; // 'hub' | 'garden' | 'platformer' | 'cafe'
+  let globalTime = 0;
+  let hubFocusIdx = 0;
+  let modalActive = false;
+
+  const hubOverlay = document.getElementById('hubOverlay');
+  const btnHub = document.getElementById('btnHub');
+  const modeTitle = document.getElementById('modeTitle');
+  const modeIcon = document.getElementById('modeIcon');
+  const inGameHint = document.getElementById('inGameHint');
+  const hubCards = Array.from(document.querySelectorAll('#hubCards button'));
+
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalEmoji = document.getElementById('modalEmoji');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDesc = document.getElementById('modalDesc');
+  const modalStars = document.getElementById('modalStars');
+  const modalPrimary = document.getElementById('modalPrimary');
+  const modalSecondary = document.getElementById('modalSecondary');
+  let modalPrimaryCb = null;
+  let previousModalDirection = 0;
+  let previousModalConfirm = false;
+
+  function updateModalPad(gamepads) {
+    let direction = 0, confirm = false;
+    for (const gp of gamepads) {
+      if (!gp?.connected) continue;
+      if (gp.axes[0] < -0.5 || gp.buttons[14]?.pressed) direction = -1;
+      else if (gp.axes[0] > 0.5 || gp.buttons[15]?.pressed) direction = 1;
+      confirm ||= Boolean(gp.buttons[0]?.pressed || gp.buttons[2]?.pressed || gp.buttons[3]?.pressed);
+    }
+    if (modalActive && direction && direction !== previousModalDirection) {
+      (direction < 0 ? modalPrimary : modalSecondary).focus();
+    }
+    if (modalActive && confirm && !previousModalConfirm) {
+      (document.activeElement === modalSecondary ? modalSecondary : modalPrimary).click();
+    }
+    previousModalDirection = direction;
+    previousModalConfirm = confirm;
+  }
+
+  function showModal({ emoji, title, desc, stars = 0, primaryText, onPrimary, secondaryText = 'Voltar ao Menu' }) {
+    modalActive = true;
+    modalEmoji.textContent = emoji;
+    modalTitle.textContent = title;
+    modalDesc.textContent = desc;
+    if (stars > 0) {
+      modalStars.classList.remove('hidden');
+      modalStars.innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'opacity-100 scale-110' : 'opacity-25'}">⭐</span>`).join('');
+    } else {
+      modalStars.classList.add('hidden');
+    }
+    modalPrimary.textContent = primaryText;
+    modalSecondary.textContent = secondaryText;
+    modalPrimaryCb = onPrimary;
+    modalOverlay.classList.remove('hidden');
+    modalPrimary.focus();
+    sfx.fanfare();
+  }
+
+  function hideModal() {
+    modalActive = false;
+    modalOverlay.classList.add('hidden');
+  }
+
+  modalPrimary.addEventListener('click', () => { sfx.click(); hideModal(); if (modalPrimaryCb) modalPrimaryCb(); });
+  modalSecondary.addEventListener('click', () => { sfx.click(); hideModal(); goHub(); });
+
+  function goHub() {
+    currentMode = 'hub';
+    particles = [];
+    popups = [];
+    hubOverlay.classList.remove('hidden');
+    btnHub.classList.add('hidden');
+    inGameHint.classList.add('hidden');
+    modeIcon.textContent = '✨';
+    modeTitle.textContent = 'Aventura da Dupla';
+    updateHubFocus();
+  }
+
+  function startGame(game) {
+    if (game === 'beyblade') {
+      if (window.parent !== window) window.parent.postMessage('portal-fofo:open-beyblade', '*');
+      else window.location.assign('index.html#beyblade');
+      return;
+    }
+    sfx.click();
+    currentMode = game;
+    particles = [];
+    popups = [];
+    hubOverlay.classList.add('hidden');
+    btnHub.classList.remove('hidden');
+    inGameHint.classList.remove('hidden');
+    hideModal();
+    if (game === 'garden') {
+      modeIcon.textContent = '🌷';
+      modeTitle.textContent = 'Jardim dos Segredos';
+      inGameHint.textContent = 'Pisem nos botões para abrir os portões e cheguem à estrela juntas!';
+      initGardenLevel(0);
+    } else if (game === 'platformer') {
+      modeIcon.textContent = '⭐';
+      modeTitle.textContent = 'Ilha das Estrelas';
+      inGameHint.textContent = 'Pulem com Espaço / Enter / A  •  Pulo duplo flutuante estilo Kirby!';
+      initPlatformerLevel(0);
+    } else if (game === 'cafe') {
+      modeIcon.textContent = '🧁';
+      modeTitle.textContent = 'Cafeteria Maluca';
+      inGameHint.textContent = 'Ação (E / Enter / X): pegar ou devolver ingredientes, preparar e entregar!';
+      initCafeGame();
+    }
+  }
+
+  btnHub.addEventListener('click', () => { sfx.click(); goHub(); });
+  hubCards.forEach((btn, idx) => {
+    function highlight() { hubFocusIdx = idx; updateHubFocus(); }
+    btn.addEventListener('mouseenter', highlight);
+    btn.addEventListener('focus', highlight);
+    btn.addEventListener('click', () => startGame(btn.dataset.game));
+  });
+
+  function updateHubFocus() {
+    hubCards.forEach((c, i) => c.classList.toggle('focused', i === hubFocusIdx));
+  }
+  function moveHubFocus(step) {
+    hubFocusIdx = (hubFocusIdx + hubCards.length + step) % hubCards.length;
+    updateHubFocus();
+    hubCards[hubFocusIdx].focus();
+    hubNavCooldown = 0.28;
+    sfx.click();
+  }
+  updateHubFocus();
+
+  const muteButton = document.getElementById('btnMute');
+  function updateMuteButton() {
+    document.getElementById('muteIcon').textContent = sfx.muted ? '🔇' : '🔊';
+    muteButton.setAttribute('aria-label', sfx.muted ? 'Ligar som' : 'Desligar som');
+  }
+  updateMuteButton();
+  muteButton.addEventListener('click', () => {
+    sfx.muted = !sfx.muted;
+    updateMuteButton();
+    if (window.parent !== window) window.parent.postMessage(sfx.muted ? 'portal-fofo:sound-off' : 'portal-fofo:sound-on', '*');
+    if (currentMode !== 'hub') muteButton.blur();
+  });
+
+  // Animated hub background clouds
+  const bgClouds = Array.from({ length: 7 }, (_, i) => ({
+    x: i * 210 + 40, y: 60 + (i % 3) * 85, s: 0.7 + (i % 3) * 0.28, spd: 0.18 + (i % 2) * 0.12
+  }));
+
+  function drawHubScene(dt) {
+    // Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    sky.addColorStop(0, '#a8dcff');
+    sky.addColorStop(0.55, '#def5ff');
+    sky.addColorStop(1, '#e8f9d6');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Floating clouds
+    bgClouds.forEach(cl => {
+      cl.x += cl.spd;
+      if (cl.x > WORLD_W + 140) cl.x = -140;
+      drawCloud(ctx, cl.x, cl.y, cl.s);
+    });
+
+    // Soft pastel hills
+    ctx.fillStyle = '#c2f0c2';
+    ctx.beginPath(); ctx.ellipse(260, 710, 460, 160, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b1e8b8';
+    ctx.beginPath(); ctx.ellipse(1020, 720, 480, 175, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9ce0a9';
+    ctx.beginPath(); ctx.ellipse(640, 750, 580, 140, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cute characters cheering in the background
+    drawCharacter(ctx, 130, 625, 0, { time: globalTime, moving: false, scale: 1.35, facing: 1 });
+    drawCharacter(ctx, 1150, 625, 1, { time: globalTime, moving: false, scale: 1.35, facing: -1 });
+  }
+
+  function drawCloud(c, x, y, s = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    c.fillStyle = 'rgba(255,255,255,0.88)';
+    c.beginPath();
+    c.arc(-32, 8, 22, 0, Math.PI * 2);
+    c.arc(0, -4, 30, 0, Math.PI * 2);
+    c.arc(34, 8, 24, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // =========================================================================
+  // 7. GAME 1 — JARDIM DOS SEGREDOS (3 CO-OP PUZZLE LEVELS)
+  // =========================================================================
+  let gardenLevelIdx = 0;
+  let gardenState = null;
+
+  const GARDEN_LEVELS = [
+    {
+      name: 'Fase 1: O Portão do Jardim',
+      p1: { x: 160, y: 360 }, p2: { x: 160, y: 460 },
+      walls: [
+        { x: 520, y: 80, w: 48, h: 210 },
+        { x: 520, y: 430, w: 48, h: 210 }
+      ],
+      gates: [{ id: 'g1', x: 520, y: 290, w: 48, h: 140, color: '#ff8fab', open: false }],
+      plates: [{ x: 340, y: 260, r: 34, color: '#ff8fab', target: 'g1', active: false }],
+      crates: [{ x: 235, y: 233, w: 54, h: 54 }],
+      goal: { x: 1050, y: 360, r: 42 }
+    },
+    {
+      name: 'Fase 2: A Caixa Mágica',
+      p1: { x: 150, y: 250 }, p2: { x: 150, y: 470 },
+      walls: [
+        { x: 640, y: 80, w: 48, h: 220 },
+        { x: 640, y: 420, w: 48, h: 220 },
+        { x: 380, y: 330, w: 120, h: 48 }
+      ],
+      gates: [
+        { id: 'g1', x: 640, y: 300, w: 48, h: 120, color: '#ffd166', open: false }
+      ],
+      plates: [
+        { x: 440, y: 220, r: 34, color: '#ffd166', target: 'g1', active: false },
+        { x: 820, y: 500, r: 34, color: '#ffd166', target: 'g1', active: false }
+      ],
+      crates: [{ x: 300, y: 220, w: 54, h: 54 }],
+      goal: { x: 1060, y: 360, r: 42 }
+    },
+    {
+      name: 'Fase 3: Ponte de Cristal',
+      p1: { x: 150, y: 360 }, p2: { x: 240, y: 360 },
+      walls: [
+        { x: 420, y: 80, w: 46, h: 220 }, { x: 420, y: 420, w: 46, h: 220 },
+        { x: 760, y: 80, w: 46, h: 220 }, { x: 760, y: 420, w: 46, h: 220 }
+      ],
+      gates: [
+        { id: 'g1', x: 420, y: 300, w: 46, h: 120, color: '#72efdd', open: false },
+        { id: 'g2', x: 760, y: 300, w: 46, h: 120, color: '#c8b6ff', open: false }
+      ],
+      plates: [
+        { x: 280, y: 200, r: 34, color: '#72efdd', target: 'g1', active: false },
+        { x: 590, y: 510, r: 34, color: '#c8b6ff', target: 'g2', active: false }
+      ],
+      crates: [{ x: 280, y: 500, w: 54, h: 54 }, { x: 563, y: 550, w: 54, h: 54 }],
+      goal: { x: 1050, y: 360, r: 46 }
+    }
+  ];
+
+  function initGardenLevel(idx) {
+    gardenLevelIdx = idx;
+    const def = GARDEN_LEVELS[idx];
+    gardenState = {
+      players: [
+        { x: def.p1.x, y: def.p1.y, r: 22, facing: 1, walk: 0, moving: false },
+        { x: def.p2.x, y: def.p2.y, r: 22, facing: 1, walk: 0, moving: false }
+      ],
+      walls: def.walls.map(w => ({ ...w })),
+      gates: def.gates.map(g => ({ ...g, open: false })),
+      plates: def.plates.map(p => ({ ...p, active: false })),
+      crates: def.crates.map(c => ({ ...c })),
+      goal: { ...def.goal },
+      won: false,
+      name: def.name
+    };
+  }
+
+  function rectHit(cx, cy, r, rect) {
+    const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    return Math.hypot(cx - nx, cy - ny) < r;
+  }
+
+  function updateGarden(dt, i1, i2) {
+    if (!gardenState || gardenState.won) return;
+    const inputs = [i1, i2];
+    const solidRects = [...gardenState.walls, ...gardenState.gates.filter(g => !g.open)];
+
+    gardenState.players.forEach((p, idx) => {
+      const inp = inputs[idx];
+      const spd = 4.2;
+      p.moving = Math.hypot(inp.dx, inp.dy) > 0.1;
+      if (inp.dx > 0.1) p.facing = 1;
+      if (inp.dx < -0.1) p.facing = -1;
+      if (p.moving) p.walk += dt * 7;
+
+      let nx = Math.max(95, Math.min(WORLD_W - 95, p.x + inp.dx * spd));
+      let ny = Math.max(105, Math.min(WORLD_H - 95, p.y + inp.dy * spd));
+
+      // Push crates
+      for (const cr of gardenState.crates) {
+        if (rectHit(nx, ny, p.r, cr)) {
+          const cx = Math.max(90, Math.min(WORLD_W - 90 - cr.w, cr.x + inp.dx * spd * 0.9));
+          const cy = Math.max(90, Math.min(WORLD_H - 90 - cr.h, cr.y + inp.dy * spd * 0.9));
+          const crateBlocked = solidRects.some(w =>
+            cx < w.x + w.w && cx + cr.w > w.x && cy < w.y + w.h && cy + cr.h > w.y
+          );
+          if (!crateBlocked) { cr.x = cx; cr.y = cy; }
+        }
+      }
+
+      if (!solidRects.some(w => rectHit(nx, p.y, p.r, w))) p.x = nx;
+      if (!solidRects.some(w => rectHit(p.x, ny, p.r, w))) p.y = ny;
+
+      if (p.moving && Math.random() < 0.08) spawnSparkle(p.x, p.y + 18, idx === 0 ? '#ffd6e0' : '#d0ebff', 1);
+    });
+
+    // Update pressure plates & gates
+    const gateActive = {};
+    for (const pl of gardenState.plates) {
+      const byPlayer = gardenState.players.some(p => Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r + 12);
+      const byCrate = gardenState.crates.some(cr => Math.hypot(cr.x + cr.w / 2 - pl.x, cr.y + cr.h / 2 - pl.y) < pl.r + 24);
+      pl.active = byPlayer || byCrate;
+      if (pl.active) gateActive[pl.target] = true;
+    }
+    for (const g of gardenState.gates) {
+      const shouldOpen = Boolean(gateActive[g.id]);
+      if (shouldOpen && !g.open) sfx.gate();
+      g.open = shouldOpen;
+    }
+
+    // Check goal (either player reaches or both near)
+    const p1In = Math.hypot(gardenState.players[0].x - gardenState.goal.x, gardenState.players[0].y - gardenState.goal.y) < gardenState.goal.r + 18;
+    const p2In = Math.hypot(gardenState.players[1].x - gardenState.goal.x, gardenState.players[1].y - gardenState.goal.y) < gardenState.goal.r + 18;
+    if (p1In && p2In) {
+      gardenState.won = true;
+      spawnConfetti(gardenState.goal.x, gardenState.goal.y, 70);
+      const isLast = gardenLevelIdx === GARDEN_LEVELS.length - 1;
+      showModal({
+        emoji: isLast ? '🏆' : '🌟',
+        title: isLast ? 'Jardim Concluído!' : 'Fase Superada!',
+        desc: isLast ? 'Vocês descobriram todos os segredos do jardim juntas!' : 'Excelente trabalho em equipe! Prontas para o próximo desafio?',
+        primaryText: isLast ? 'Jogar de Novo' : 'Próxima Fase',
+        onPrimary: () => initGardenLevel(isLast ? 0 : gardenLevelIdx + 1)
+      });
+    }
+  }
+
+  function drawGarden() {
+    // Lush meadow base
+    ctx.fillStyle = '#9fe3a8';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Decorative grass border hedges
+    ctx.fillStyle = '#52b788';
+    ctx.fillRect(0, 0, WORLD_W, 80);
+    ctx.fillRect(0, WORLD_H - 80, WORLD_W, 80);
+    ctx.fillRect(0, 0, 72, WORLD_H);
+    ctx.fillRect(WORLD_W - 72, 0, 72, WORLD_H);
+
+    // Cozy stone path across center
+    ctx.fillStyle = '#f5ead6';
+    ctx.beginPath(); ctx.roundRect(100, 300, 1080, 120, 48); ctx.fill();
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = '#e7d6ba';
+      ctx.beginPath(); ctx.ellipse(150 + i * 90, 360 + (i % 2 ? 12 : -10), 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Connecting glowing lines from plates to gates
+    for (const pl of gardenState.plates) {
+      const g = gardenState.gates.find(gt => gt.id === pl.target);
+      if (g) {
+        ctx.save();
+        ctx.setLineDash([10, 10]);
+        ctx.strokeStyle = pl.active ? pl.color : 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = pl.active ? 5 : 3;
+        ctx.beginPath();
+        ctx.moveTo(pl.x, pl.y);
+        ctx.lineTo(g.x + g.w / 2, g.y + g.h / 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Plates
+    for (const pl of gardenState.plates) {
+      ctx.fillStyle = pl.active ? '#fff' : '#d8cfc4';
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r + 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pl.active ? pl.color : '#b8b2a6';
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r - (pl.active ? 2 : 0), 0, Math.PI * 2); ctx.fill();
+      if (pl.active) {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r + 8, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Walls (hedges)
+    for (const w of gardenState.walls) {
+      ctx.fillStyle = '#40916c';
+      ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 16); ctx.fill();
+      ctx.fillStyle = '#52b788';
+      ctx.beginPath(); ctx.roundRect(w.x + 4, w.y + 4, w.w - 8, w.h - 14, 14); ctx.fill();
+    }
+
+    // Gates
+    for (const g of gardenState.gates) {
+      if (g.open) {
+        ctx.strokeStyle = g.color;
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(g.x, g.y, g.w, g.h);
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = g.color;
+        ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 12); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+        ctx.strokeRect(g.x + 6, g.y + 10, g.w - 12, g.h - 20);
+      }
+    }
+
+    // Crates
+    for (const cr of gardenState.crates) {
+      ctx.fillStyle = '#d4a373';
+      ctx.beginPath(); ctx.roundRect(cr.x, cr.y, cr.w, cr.h, 10); ctx.fill();
+      ctx.strokeStyle = '#a97142'; ctx.lineWidth = 4;
+      ctx.strokeRect(cr.x + 4, cr.y + 4, cr.w - 8, cr.h - 8);
+      ctx.beginPath(); ctx.moveTo(cr.x + 8, cr.y + 8); ctx.lineTo(cr.x + cr.w - 8, cr.y + cr.h - 8); ctx.stroke();
+    }
+
+    // Goal crystal star
+    const gx = gardenState.goal.x, gy = gardenState.goal.y;
+    const pulse = 1 + Math.sin(globalTime * 4) * 0.08;
+    ctx.fillStyle = 'rgba(255, 224, 102, 0.32)';
+    ctx.beginPath(); ctx.arc(gx, gy, gardenState.goal.r * 1.3 * pulse, 0, Math.PI * 2); ctx.fill();
+    drawMiniStar(ctx, gx, gy, 34 * pulse, '#ffd166', '#ff9f1c');
+
+    // Players sorted by Y
+    const sorted = gardenState.players.map((p, idx) => ({ p, idx })).sort((a, b) => a.p.y - b.p.y);
+    sorted.forEach(({ p, idx }) => {
+      drawCharacter(ctx, p.x, p.y, idx, { facing: p.facing, walkPhase: p.walk, moving: p.moving, time: globalTime, scale: 1.05 });
+    });
+
+    // Top level title banner
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.roundRect(WORLD_W / 2 - 190, 92, 380, 40, 20); ctx.fill();
+    ctx.fillStyle = '#3f3459';
+    ctx.font = '700 20px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(gardenState.name, WORLD_W / 2, 119);
+  }
+
+  // =========================================================================
+  // 8. GAME 2 — ILHA DAS ESTRELAS (CO-OP PLATFORMER STYLE KIRBY)
+  // =========================================================================
+  let platLevelIdx = 0;
+  let platState = null;
+
+  const PLAT_LEVELS = [
+    {
+      name: 'Fase 1: Nuvens de Algodão',
+      width: 2400,
+      islands: [
+        { x: 40, y: 560, w: 540, h: 120 },
+        { x: 640, y: 480, w: 300, h: 48 },
+        { x: 1000, y: 400, w: 340, h: 48 },
+        { x: 1420, y: 490, w: 320, h: 48 },
+        { x: 1800, y: 430, w: 500, h: 140 }
+      ],
+      mushrooms: [{ x: 500, y: 540 }, { x: 1280, y: 380 }],
+      stars: [
+        { x: 320, y: 490 }, { x: 750, y: 410 }, { x: 850, y: 410 },
+        { x: 1120, y: 330 }, { x: 1580, y: 420 }, { x: 1960, y: 360 }
+      ],
+      enemies: [{ x: 780, y: 455, minX: 670, maxX: 900, dir: 1 }, { x: 1560, y: 465, minX: 1450, maxX: 1700, dir: 1 }],
+      goal: { x: 2150, y: 360 }
+    },
+    {
+      name: 'Fase 2: Arco-Íris Dourado',
+      width: 2600,
+      islands: [
+        { x: 40, y: 560, w: 460, h: 120 },
+        { x: 580, y: 450, w: 260, h: 44 },
+        { x: 920, y: 350, w: 260, h: 44 },
+        { x: 1260, y: 450, w: 300, h: 44 },
+        { x: 1640, y: 340, w: 260, h: 44 },
+        { x: 1980, y: 420, w: 520, h: 150 }
+      ],
+      mushrooms: [{ x: 420, y: 540 }, { x: 1410, y: 430 }],
+      stars: [
+        { x: 680, y: 380 }, { x: 1050, y: 280 }, { x: 1380, y: 380 },
+        { x: 1770, y: 270 }, { x: 2100, y: 350 }, { x: 2220, y: 350 }
+      ],
+      enemies: [{ x: 1050, y: 325, minX: 940, maxX: 1150, dir: 1 }, { x: 1760, y: 315, minX: 1660, maxX: 1870, dir: -1 }],
+      goal: { x: 2360, y: 350 }
+    }
+  ];
+
+  function spawnPlatformerPlayers() {
+    return [140, 220].map(x => ({ x, y: 480, vx: 0, vy: 0, r: 22, facing: 1, grounded: false, jumpsLeft: 2, scaleX: 1, scaleY: 1, walk: 0, inBubble: false }));
+  }
+
+  function initPlatformerLevel(idx) {
+    platLevelIdx = idx;
+    const def = PLAT_LEVELS[idx];
+    platState = {
+      name: def.name,
+      width: def.width,
+      camX: 0,
+      players: spawnPlatformerPlayers(),
+      islands: def.islands.map(i => ({ ...i })),
+      mushrooms: def.mushrooms.map(m => ({ ...m, bounce: 0 })),
+      stars: def.stars.map(s => ({ ...s, taken: false })),
+      enemies: def.enemies.map(e => ({ ...e, alive: true })),
+      goal: { ...def.goal },
+      score: 0,
+      won: false
+    };
+  }
+
+  function updatePlatformer(dt, i1, i2) {
+    if (!platState || platState.won) return;
+    const inputs = [i1, i2];
+
+    platState.players.forEach((p, idx) => {
+      const inp = inputs[idx];
+      const partner = platState.players[1 - idx];
+
+      // Recover squash-and-stretch
+      p.scaleX += (1 - p.scaleX) * 0.16;
+      p.scaleY += (1 - p.scaleY) * 0.16;
+
+      if (p.inBubble) {
+        p.x += (partner.x - p.x) * 0.06;
+        p.y += (partner.y - 60 - p.y) * 0.06;
+        if (!partner.inBubble && partner.y < WORLD_H && Math.hypot(p.x - partner.x, p.y - (partner.y - 60)) < 25) {
+          p.inBubble = false;
+          p.vy = -6;
+          sfx.pop();
+          spawnSparkle(p.x, p.y, '#c8e7ff', 10);
+        }
+        return;
+      }
+
+      p.vx = inp.dx * 5.2;
+      if (Math.abs(inp.dx) > 0.1) {
+        p.facing = inp.dx > 0 ? 1 : -1;
+        p.walk += dt * 9;
+      }
+
+      if (inp.jumpPressed && p.jumpsLeft > 0) {
+        p.vy = p.jumpsLeft === 2 ? -13.2 : -10.8;
+        p.jumpsLeft--;
+        p.scaleX = 0.82;
+        p.scaleY = 1.22;
+        sfx.jump();
+        spawnSparkle(p.x, p.y + 20, '#fff', 5);
+      }
+
+      const prevY = p.y;
+      p.vy = Math.min(14, p.vy + 0.56);
+      p.x = Math.max(40, Math.min(platState.width - 40, p.x + p.vx));
+      p.y += p.vy;
+      p.grounded = false;
+
+      // Island collisions
+      for (const isl of platState.islands) {
+        if (p.vy >= 0 && prevY + p.r <= isl.y + 14 && p.y + p.r >= isl.y && p.x + p.r * 0.6 > isl.x && p.x - p.r * 0.6 < isl.x + isl.w) {
+          if (p.vy > 5) { p.scaleX = 1.2; p.scaleY = 0.82; }
+          p.y = isl.y - p.r;
+          p.vy = 0;
+          p.grounded = true;
+          p.jumpsLeft = 2;
+        }
+      }
+
+      // Bouncy mushrooms
+      for (const m of platState.mushrooms) {
+        if (p.vy >= 0 && Math.hypot(p.x - m.x, p.y + p.r - m.y) < 38) {
+          p.vy = -17;
+          p.jumpsLeft = 2;
+          m.bounce = 1;
+          p.scaleX = 0.78;
+          p.scaleY = 1.28;
+          sfx.bounce();
+          spawnSparkle(m.x, m.y - 10, '#ffd166', 10);
+        }
+      }
+
+      // Collect stars
+      for (const s of platState.stars) {
+        if (!s.taken && Math.hypot(p.x - s.x, p.y - s.y) < 42) {
+          s.taken = true;
+          platState.score++;
+          sfx.star();
+          spawnSparkle(s.x, s.y, '#ffd166', 14);
+          spawnPopup(s.x, s.y - 16, '⭐ +1', '#ff9f1c');
+        }
+      }
+
+      // Enemies (stompable puffballs)
+      for (const e of platState.enemies) {
+        if (!e.alive) continue;
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 38) {
+          if (p.vy > 0 && p.y < e.y) {
+            e.alive = false;
+            p.vy = -11;
+            sfx.pop();
+            spawnConfetti(e.x, e.y, 18);
+          } else {
+            p.vy = -8;
+            p.x -= p.facing * 28;
+          }
+        }
+      }
+
+      // Rescue bubble if fallen off-screen!
+      if (p.y > WORLD_H + 80) {
+        p.inBubble = true;
+        sfx.pop();
+      }
+    });
+
+    if (platState.players.every(p => p.inBubble)) platState.players = spawnPlatformerPlayers();
+
+    // Enemies patrol
+    for (const e of platState.enemies) {
+      if (!e.alive) continue;
+      e.x += e.dir * 1.6;
+      if (e.x < e.minX || e.x > e.maxX) e.dir *= -1;
+    }
+    platState.mushrooms.forEach(m => { m.bounce = Math.max(0, m.bounce - 0.08); });
+
+    // Smooth shared camera
+    const avgX = (platState.players[0].x + platState.players[1].x) / 2;
+    const targetCam = Math.max(0, Math.min(platState.width - WORLD_W, avgX - WORLD_W / 2));
+    platState.camX += (targetCam - platState.camX) * 0.08;
+
+    // Goal check
+    const anyAtGoal = platState.players.some(p => Math.hypot(p.x - platState.goal.x, p.y - platState.goal.y) < 60);
+    if (anyAtGoal) {
+      platState.won = true;
+      spawnConfetti(platState.goal.x, platState.goal.y, 80);
+      const isLast = platLevelIdx === PLAT_LEVELS.length - 1;
+      showModal({
+        emoji: '🌈',
+        title: isLast ? 'Ilha Zerada!' : 'Portal Alcançado!',
+        desc: `Vocês coletaram ${platState.score} de ${platState.stars.length} estrelas!`,
+        primaryText: isLast ? 'Jogar de Novo' : 'Próxima Fase',
+        onPrimary: () => initPlatformerLevel(isLast ? 0 : platLevelIdx + 1)
+      });
+    }
+  }
+
+  function drawPlatformer() {
+    // Pastel sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    sky.addColorStop(0, '#9bd8ff');
+    sky.addColorStop(0.55, '#dff5ff');
+    sky.addColorStop(1, '#ffe5f4');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Parallax clouds
+    bgClouds.forEach(cl => {
+      const px = ((cl.x - platState.camX * 0.25) % (WORLD_W + 280) + (WORLD_W + 280)) % (WORLD_W + 280) - 140;
+      drawCloud(ctx, px, cl.y, cl.s);
+    });
+
+    ctx.save();
+    ctx.translate(-platState.camX, 0);
+
+    // Floating grassy islands
+    for (const isl of platState.islands) {
+      // Dirt underside
+      ctx.fillStyle = '#d4a373';
+      ctx.beginPath(); ctx.roundRect(isl.x + 8, isl.y + 10, isl.w - 16, isl.h - 4, 24); ctx.fill();
+      // Grass top
+      ctx.fillStyle = '#80ed99';
+      ctx.beginPath(); ctx.roundRect(isl.x, isl.y, isl.w, 28, 16); ctx.fill();
+      ctx.fillStyle = '#b7f7c4';
+      ctx.beginPath(); ctx.roundRect(isl.x + 12, isl.y + 5, isl.w - 24, 9, 6); ctx.fill();
+    }
+
+    // Bouncy mushrooms
+    for (const m of platState.mushrooms) {
+      const squash = m.bounce * 8;
+      ctx.fillStyle = '#fff5dc';
+      ctx.fillRect(m.x - 10, m.y - 4 + squash, 20, 26 - squash);
+      ctx.fillStyle = '#ff6b81';
+      ctx.beginPath(); ctx.ellipse(m.x, m.y - 4 + squash, 28 + squash, 16 - squash * 0.4, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(m.x - 10, m.y - 11 + squash, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(m.x + 8, m.y - 9 + squash, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Stars
+    for (const s of platState.stars) {
+      if (s.taken) continue;
+      const bob = Math.sin(globalTime * 4 + s.x) * 6;
+      drawMiniStar(ctx, s.x, s.y + bob, 20, '#ffd166', '#ff9f1c');
+    }
+
+    // Cute puffball enemies
+    for (const e of platState.enemies) {
+      if (!e.alive) continue;
+      ctx.fillStyle = '#c77dff';
+      ctx.beginPath(); ctx.arc(e.x, e.y, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(e.x - 6, e.y - 3, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + 6, e.y - 3, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3c096c';
+      ctx.beginPath(); ctx.arc(e.x - 6, e.y - 3, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + 6, e.y - 3, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Rainbow Goal Gate
+    const gx = platState.goal.x, gy = platState.goal.y;
+    const rbColors = ['#ff8fab', '#ffd166', '#80ed99', '#90e0ef', '#c8b6ff'];
+    rbColors.forEach((col, i) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(gx, gy + 45, 76 - i * 10, Math.PI, 0);
+      ctx.stroke();
+    });
+    drawMiniStar(ctx, gx, gy - 42, 22 + Math.sin(globalTime * 5) * 3, '#ffe066', '#ff9f1c');
+
+    // Players
+    platState.players.forEach((p, idx) => {
+      drawCharacter(ctx, p.x, p.y, idx, {
+        facing: p.facing, walkPhase: p.walk, moving: Math.abs(p.vx) > 0.2,
+        scaleX: p.scaleX, scaleY: p.scaleY, inBubble: p.inBubble, time: globalTime, scale: 1.05
+      });
+    });
+
+    ctx.restore();
+
+    // Star counter HUD
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.beginPath(); ctx.roundRect(WORLD_W / 2 - 170, 92, 340, 42, 21); ctx.fill();
+    ctx.fillStyle = '#4a3e6b';
+    ctx.font = '700 20px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`⭐ ${platState.score}/${platState.stars.length}   •   ${platState.name}`, WORLD_W / 2, 120);
+  }
+
+  // =========================================================================
+  // 9. GAME 3 — CAFETERIA MALUCA (90s CO-OP KITCHEN)
+  // =========================================================================
+  let cafeState = null;
+  const RECIPES = [
+    { out: 'suco', need: 'morango', label: 'Suco de Morango', pts: 100 },
+    { out: 'milkshake', need: 'leite', label: 'Milkshake', pts: 120 },
+    { out: 'bolo', need: 'bolo_cru', label: 'Bolo Decorado', pts: 150 }
+  ];
+
+  function initCafeGame() {
+    cafeState = {
+      timeLeft: 90,
+      score: 0,
+      combo: 0,
+      orders: [randomOrder(), randomOrder()],
+      players: [
+        { x: 420, y: 380, r: 24, facing: 1, walk: 0, moving: false, holding: null },
+        { x: 860, y: 380, r: 24, facing: -1, walk: 0, moving: false, holding: null }
+      ],
+      stations: [
+        { x: 160, y: 210, w: 120, h: 90, kind: 'source', item: 'morango', label: 'Morangos', color: '#ffccd5' },
+        { x: 160, y: 350, w: 120, h: 90, kind: 'source', item: 'leite', label: 'Leite', color: '#dbeafe' },
+        { x: 160, y: 490, w: 120, h: 90, kind: 'source', item: 'bolo_cru', label: 'Massa', color: '#fef3c7' },
+        { x: 560, y: 220, w: 160, h: 100, kind: 'prep', label: 'Preparar', color: '#e9d5ff', busy: false, progress: 0, input: null, output: null },
+        { x: 1000, y: 330, w: 120, h: 150, kind: 'deliver', label: 'Entrega', color: '#bbf7d0' }
+      ],
+      ended: false
+    };
+  }
+
+  function randomOrder() {
+    return { ...RECIPES[Math.floor(Math.random() * RECIPES.length)] };
+  }
+
+  function updateCafe(dt, i1, i2) {
+    if (!cafeState || cafeState.ended) return;
+    cafeState.timeLeft = Math.max(0, cafeState.timeLeft - dt);
+    if (cafeState.timeLeft <= 0) {
+      cafeState.ended = true;
+      const stars = cafeState.score >= 600 ? 3 : cafeState.score >= 350 ? 2 : 1;
+      showModal({
+        emoji: '🧁',
+        title: 'Turno Encerrado!',
+        desc: `Vocês entregaram deliciosos pedidos e fizeram ${cafeState.score} pontos!`,
+        stars,
+        primaryText: 'Jogar Novamente',
+        onPrimary: () => initCafeGame()
+      });
+      return;
+    }
+
+    // Update prep station progress
+    const prep = cafeState.stations.find(s => s.kind === 'prep');
+    if (prep.busy) {
+      prep.progress += dt / 1.8;
+      if (prep.progress >= 1) {
+        prep.busy = false;
+        prep.progress = 0;
+        const rec = RECIPES.find(r => r.need === prep.input);
+        prep.output = rec ? rec.out : prep.input;
+        prep.input = null;
+        sfx.ding();
+        spawnSparkle(prep.x + prep.w / 2, prep.y + prep.h / 2, '#c8b6ff', 14);
+      }
+    }
+
+    const inputs = [i1, i2];
+    cafeState.players.forEach((p, idx) => {
+      const inp = inputs[idx];
+      const spd = 4.6;
+      p.moving = Math.hypot(inp.dx, inp.dy) > 0.1;
+      if (inp.dx > 0.1) p.facing = 1;
+      if (inp.dx < -0.1) p.facing = -1;
+      if (p.moving) p.walk += dt * 8;
+      p.x = Math.max(120, Math.min(WORLD_W - 120, p.x + inp.dx * spd));
+      p.y = Math.max(175, Math.min(WORLD_H - 95, p.y + inp.dy * spd));
+
+      if (inp.actionPressed) {
+        // Check pass to partner first
+        const other = cafeState.players[1 - idx];
+        if (p.holding && !other.holding && Math.hypot(p.x - other.x, p.y - other.y) < 78) {
+          other.holding = p.holding;
+          p.holding = null;
+          sfx.click();
+          spawnSparkle((p.x + other.x) / 2, (p.y + other.y) / 2, '#ffd166', 8);
+          return;
+        }
+        // Check stations
+        for (const st of cafeState.stations) {
+          const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
+          if (Math.hypot(p.x - cx, p.y - cy) < 95) {
+            if (st.kind === 'source' && (!p.holding || p.holding === st.item)) {
+              p.holding = p.holding ? null : st.item;
+              sfx.click();
+              return;
+            }
+            if (st.kind === 'prep') {
+              if (st.output && !p.holding) {
+                p.holding = st.output;
+                st.output = null;
+                sfx.click();
+                return;
+              }
+              if (!st.busy && !st.output && p.holding && ['morango', 'leite', 'bolo_cru'].includes(p.holding)) {
+                st.busy = true;
+                st.input = p.holding;
+                p.holding = null;
+                sfx.gate();
+                return;
+              }
+            }
+            if (st.kind === 'deliver' && p.holding) {
+              const ordIdx = cafeState.orders.findIndex(o => o.out === p.holding);
+              if (ordIdx >= 0) {
+                const earned = cafeState.orders[ordIdx].pts + cafeState.combo * 20;
+                cafeState.score += earned;
+                cafeState.combo++;
+                cafeState.orders.splice(ordIdx, 1, randomOrder());
+                p.holding = null;
+                sfx.ding();
+                spawnConfetti(cx, cy, 24);
+                spawnPopup(cx, cy - 40, `+${earned}!`, '#10b981');
+                return;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function drawCafe() {
+    // Cozy checkered bakery floor
+    const tile = 64;
+    for (let y = 0; y < WORLD_H; y += tile) {
+      for (let x = 0; x < WORLD_W; x += tile) {
+        ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? '#fff7eb' : '#fcebd7';
+        ctx.fillRect(x, y, tile, tile);
+      }
+    }
+
+    // Top order tickets bar
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath(); ctx.roundRect(140, 86, 1000, 74, 24); ctx.fill();
+    cafeState.orders.forEach((o, i) => {
+      const ox = 200 + i * 260;
+      ctx.fillStyle = '#fff0f3';
+      ctx.beginPath(); ctx.roundRect(ox, 98, 220, 50, 16); ctx.fill();
+      drawFoodItem(ctx, ox + 32, 123, o.out, 0.95);
+      ctx.fillStyle = '#3f3459';
+      ctx.font = '700 17px Fredoka, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(o.label, ox + 58, 129);
+    });
+
+    // Score & timer
+    ctx.fillStyle = '#3f3459';
+    ctx.font = '700 22px Fredoka, sans-serif';
+    ctx.textAlign = 'right';
+    const secs = Math.ceil(cafeState.timeLeft);
+    ctx.fillText(`⭐ ${cafeState.score}   ⏱ ${secs}s`, 1110, 131);
+
+    // Stations
+    for (const st of cafeState.stations) {
+      ctx.fillStyle = 'rgba(72,60,108,0.14)';
+      ctx.beginPath(); ctx.roundRect(st.x, st.y + 8, st.w, st.h, 20); ctx.fill();
+      ctx.fillStyle = st.color;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(st.x, st.y, st.w, st.h, 20); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#4a3e6b';
+      ctx.font = '700 15px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.label, st.x + st.w / 2, st.y + st.h - 12);
+
+      if (st.kind === 'source') {
+        drawFoodItem(ctx, st.x + st.w / 2, st.y + 38, st.item, 1.15);
+      } else if (st.kind === 'prep') {
+        if (st.output) {
+          drawFoodItem(ctx, st.x + st.w / 2, st.y + 42, st.output, 1.25);
+        } else if (st.busy) {
+          const cx = st.x + st.w / 2, cy = st.y + 42;
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(cx, cy, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st.progress); ctx.stroke();
+        }
+      } else if (st.kind === 'deliver') {
+        ctx.font = '40px sans-serif';
+        ctx.fillText('🔔', st.x + st.w / 2, st.y + 78);
+      }
+    }
+
+    // Players
+    cafeState.players.forEach((p, idx) => {
+      drawCharacter(ctx, p.x, p.y, idx, {
+        facing: p.facing, walkPhase: p.walk, moving: p.moving, holding: p.holding, time: globalTime, scale: 1.1
+      });
+    });
+  }
+
+  // =========================================================================
+  // 10. MAIN GAME LOOP
+  // =========================================================================
+  let lastTs = 0;
+  function mainLoop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    globalTime += dt;
+
+    const gamepads = connectedGamepads();
+    updateGamepadBadges(gamepads);
+    const handlingModal = modalActive;
+    updateModalPad(gamepads);
+    const i1 = readPlayerInput(0, gamepads);
+    const i2 = readPlayerInput(1, gamepads);
+
+    // Hub gamepad/keyboard navigation
+    if (currentMode === 'hub' && !handlingModal) {
+      hubNavCooldown = Math.max(0, hubNavCooldown - dt);
+      if (hubNavCooldown <= 0) {
+        if (i1.dx > 0.5 || i2.dx > 0.5) moveHubFocus(1);
+        else if (i1.dx < -0.5 || i2.dx < -0.5) moveHubFocus(-1);
+        else if (i1.actionPressed || i2.actionPressed) { startGame(hubCards[hubFocusIdx].dataset.game); }
+      }
+    }
+
+    // Clear screen & draw scaled 1280x720 world
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx.save();
+    ctx.translate(viewOffsetX, viewOffsetY);
+    ctx.scale(viewScale, viewScale);
+
+    if (currentMode === 'hub') {
+      drawHubScene(dt);
+    } else if (currentMode === 'garden') {
+      if (!handlingModal) updateGarden(dt, i1, i2);
+      drawGarden();
+    } else if (currentMode === 'platformer') {
+      if (!handlingModal) updatePlatformer(dt, i1, i2);
+      drawPlatformer();
+    } else if (currentMode === 'cafe') {
+      if (!handlingModal) updateCafe(dt, i1, i2);
+      drawCafe();
+    }
+
+    updateAndDrawParticles(dt);
+    updateAndDrawPopups();
+    ctx.restore();
+
+    requestAnimationFrame(mainLoop);
+  }
+
+  window.onload = () => {
+    requestAnimationFrame(mainLoop);
+  };
+})();
+</script>
+</body>
+</html>
