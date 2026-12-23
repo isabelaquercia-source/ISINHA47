@@ -2241,7 +2241,7 @@ function mountReaction(body){
   zone.style.width='100%'; zone.style.color='inherit'; zone.style.font='inherit';
   zone.setAttribute('aria-label','Jogo de reação: toque, Enter ou Espaço para começar e responder quando ficar verde');
   zone.innerHTML='<div><div class="react-orb" id="orb">🌙</div>'+
-    '<div class="react-msg" id="rmsg">Prepare-se…</div>'+
+    '<div class="react-msg" id="rmsg" role="status" aria-live="assertive" aria-atomic="true">Prepare-se…</div>'+
     '<div class="react-sub" id="rsub">Toque no planeta quando ele ficar verde.</div>'+
     '<div class="rounds" id="rounds"></div></div>';
   stage.appendChild(zone);
