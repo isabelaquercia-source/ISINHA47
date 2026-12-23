@@ -280,8 +280,6 @@ function sincronizarRota() {
   const view = location.hash.slice(1) || "painel";
   if (!["painel", "portais", "arena"].includes(view)) return false;
   ui.view = view;
-  ui.busca = "";
-  $("#busca").value = "";
   render();
   return true;
 }
