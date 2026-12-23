@@ -2,7 +2,7 @@
 // Opens its own headless browser/profile and server; never touches the user's browser.
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {readFile,mkdtemp,rm,access} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,rm,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -40,7 +40,7 @@ try{
  for(const [name,width,height,mobile,dpr] of [['desktop',1440,1000,false,1],['tablet',768,1024,true,2],['phone',390,844,true,3],['small-phone',320,740,true,3],['landscape',844,390,true,2]]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
   await cmd('Page.navigate',{url});
-  await waitFor('document.querySelectorAll(".world-open").length===14');
+  await waitFor('document.querySelectorAll(".world-open").length===15');
   await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
   assert.equal(await evaluate('document.documentElement.lang'),'pt-BR');
   await click('#skipIntro');
@@ -98,6 +98,51 @@ try{
     assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'No-op eraser keeps artwork');
     await click('[data-tool=redo]');assert(await evaluate('document.querySelector("[data-paper=sky]").getAttribute("aria-pressed")==="true"'),'Redo restores paper after a no-op eraser');
    }
+   if(game==='cake'){
+    await click('[data-cake-tool="1"]');
+    assert.equal(await evaluate('document.querySelector("#cake-top").getAttribute("stop-color")'),'#ffd9e7');
+    await click('.cake-next');assert(await evaluate('document.querySelector(".cake-next").disabled'));
+    await click('.cake-place');await click('.cake-place');
+    assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/já foi decorado/);
+    const p=await evaluate('(()=>{const r=document.querySelector(".cake-stage svg").getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),dx:Math.round(Math.max(18,r.width*.09))};})()');
+    if(mobile){
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+     await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y}]});
+     await cmd('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.x+p.dx,y:p.y}]});
+     await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});
+    }else{
+     await cmd('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',buttons:1,clickCount:1});
+     await cmd('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x+p.dx,y:p.y,button:'left',buttons:1});
+     await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x+p.dx,y:p.y,button:'left',clickCount:1});
+    }
+    await click('.cake-place');
+    assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^2 de 12/,`${name}: drag changes the cream slot`);
+    for(let i=2;i<12;i++){
+     await click('[data-turn="1"]');await click(`[data-cake-tool="${Math.floor(i/2)%3}"]`);await click('.cake-place');
+    }
+    assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^12 de 12/);
+    await click('.cake-next');assert(await evaluate('document.querySelector(".cake-next").disabled'));
+    for(let i=0;i<6;i++){
+     await click(`[data-cake-tool="${i%3}"]`);await click('.cake-place');
+     if(i<5)await click('[data-turn="-1"]');
+    }
+    assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^6 de 6/);
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: no overflow during decoration`);
+    if(process.env.CAKE_SCREENSHOT_DIR&&['desktop','phone'].includes(name)){
+     await evaluate('window.scrollTo(0,0)');
+     const {data}=await cmd('Page.captureScreenshot',{format:'png'});
+     await writeFile(join(process.env.CAKE_SCREENSHOT_DIR,`confeitaria-lunar-${name}.png`),Buffer.from(data,'base64'));
+    }
+    await click('.cake-next');
+    assert.equal(await evaluate('document.querySelector(".cake-result strong").textContent'),'100 de 100 pontos');
+    assert.equal(await evaluate('document.getElementById("gBest").textContent'),'100');
+    assert.equal(await evaluate('document.activeElement.textContent'),'Bolo servido!');
+    await click('.cake-retry');
+    assert.equal(await evaluate('document.querySelector(".cake-decor").children.length'),0);
+    assert.equal(await evaluate('document.getElementById("gScore").textContent'),'0');
+    assert.equal(await evaluate('document.getElementById("gBest").textContent'),'100');
+   }
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
    if(game==='reaction'){
@@ -118,7 +163,7 @@ try{
     assert.equal(await evaluate('document.querySelector(".q-num").textContent'),'Palavra 2 de 8','Solved feedback must advance only once');
    }
    await click('#backBtn');
-   assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),14);
+   assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),15);
    if(game===ids[0]){
     assert(await evaluate('!document.getElementById("moonVisit").hidden&&document.getElementById("app").inert'),'Returning from the first game starts the moon visit');
     assert.equal(await evaluate('document.querySelectorAll("#moonVisit button,#moonVisit h2,#moonVisit p").length'),0,'Visit has no buttons or visible copy');
@@ -137,8 +182,10 @@ try{
  }
  // Confirm the delivered file works without a server, including embedded artwork.
  await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});
- await waitFor('document.querySelectorAll(".world-open").length===14');
+ await waitFor('document.querySelectorAll(".world-open").length===15');
  await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');await click('#skipIntro');
+ await click('[data-game="cake"]');await click('.cake-next');await click('.cake-place');
+ assert.match(await evaluate('document.querySelector(".cake-feedback").textContent'),/^1 de 12/,'Cake decoration runs from the standalone file');
  assert.equal(errors.length,0,errors.join('\n'));
  // No remotely hosted assets; all functionality is embedded.
  assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
