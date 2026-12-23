@@ -20,13 +20,16 @@
      Números · EVAPP.setMarkerSize({frac, minPx[, maxPx]} | null) — disco com tamanho fixo NA TELA
              · EVAPP.markerSizeManaged = true · o número se apaga quando o seu músculo está de costas ou encoberto
              · a definição do marcador na peça aceita `normal(state) -> Vector3` (para fora do músculo), opcional
-             · (rodada 7, C6-03) e também `alt: {pos(state), normal(state)}`, opcional: uma âncora alternativa (no
-               trapézio, o mesmo ponto espelhado na outra metade). A tela mostra a principal enquanto ela olha para a
-               câmera e passa para a alternativa só quando a principal está de costas (já apagada) e a outra de
-               frente, com histerese (no máximo uma troca por número numa transição); shot() escolhe do mesmo jeito
-               pela câmera da foto. Na tela a troca espera um quadro desenhado com o disco que sai apagado: quem lê
-               sprite.position logo depois de setState/setCamera, sem desenhar, ainda vê a âncora anterior (m.pend
-               marca a troca pendente). Marcador sem `alt`: tudo como antes. Detalhes junto de escolheAncora.
+             · (rodada 7, C6-03) e também `alt: {pos(state), normal(state), ref?}`, opcional: uma âncora alternativa
+               (no trapézio, a da vista De lado; principal e alternativa são pontos livres, escolhidos por medida).
+               (rodada 8) `ref: {pos, normal}`, opcional, na definição e na `alt`: a normal de referência constante
+               da âncora. A escolha depende SÓ da câmera: d = s(alt) − s(principal), s = cosseno entre `ref.normal` e
+               a direção da câmera; a tela passa para a alternativa com d > MK_ON e volta com d < MK_OFF (histerese;
+               câmera parada não troca, respirar e animar atalho não trocam); shot() usa a mesma regra, sem memória
+               (d > MK_ON). Na troca o disco que sai se apaga em MK_MS e só muda de lugar depois de um quadro
+               desenhado apagado (m.tk). Colisão (só 5–7, camadas): um 5–7 a < 1,25 disco de um 1–4 aceso se apaga
+               em ~150 ms e só volta acima de 1,4 disco (m.col; m.dCol guarda a distância); os 1–4 nunca mudam.
+               Marcador sem `alt`: escolha nenhuma. Detalhes junto de escolheAncora e mkColisao.
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
                (rodada 5) k = 0 enquanto Math.round(|strain|·100) < 3 — o MESMO limiar do disco cinza da legenda
                (|strain| < 2,5%) —, depois rampa suave (smoothstep) curta: metade a 2,55%, toda (0,97) a 2,6% (rodada 7;
@@ -36,6 +39,10 @@
                quadros ao cruzar 2,5%; o limiar e a regra são os mesmos. Chamado de fora do desenho (testes, legendas),
                shot(), setState() sem respiração: o alvo direto, como antes. As peças que pintam por lâmina chamam
                tintFor no onBeforeRender das malhas: o app embrulha essas funções para saber de quem é cada chamada.
+             · (rodada 8, C7-13) EVAPP.setState(parcial, {animado: true}) — passo de uma transição ANIMADA de estado
+               (a interface chama a cada quadro: o deslize de um atalho): o mesmo fade no tempo vale no desenho desses
+               quadros e nos poucos de assentar depois do último. setState sem a opção (controles, testes), shot() e o
+               atalho já parado: o alvo direto, como antes (um setState sem a opção no meio do fade o encerra).
              · EVAPP.tintOn (bool, só leitura) — a chave Cor como está agora (o último setTint; false de início)
              · setTint(on) chama part.setTint(on) nas peças que o tiverem (peça que pinta por lâmina sabe se está ligada)
      Tela    · desenho sob demanda (nenhum laço parado) · densidade cheia (até 2,5×) parado, econômica em movimento
@@ -395,18 +402,23 @@ let layersView = Object.freeze({});
 const layerOff = n => partLayer[n] !== undefined && !layerOn[partLayer[n]];
 function refreshVisible(n){ const p = APP.parts[n]; if (p && p.group) p.group.visible = visReq[n] !== false && !layerOff(n); }
 function publishLayers(){ const o = {}; for (const n of order) if (partLayer[n] !== undefined) o[partLayer[n]] = !!layerOn[partLayer[n]]; layersView = Object.freeze(o); }
-function applyState(){
+function applyState(semTinta){                                        // semTinta: passo animado de fora do desenho (C7-13)
   const st = effState();
   for (const n of order){
     const p = APP.parts[n];
     if (p && p.update && !layerOff(n)){ try { p.update(st); } catch (e) { if (!updErr[n]){ updErr[n] = 1; APP.errors.push(n + ' (update): ' + (e && e.message || e)); } } }
   }
-  if (tintOn) applyTint();
+  if (tintOn && !semTinta) applyTint();
   placeMarkers();
 }
-APP.setState = parcial => {
+/* setState(parcial, {animado: true}) (rodada 8, C7-13): passo de uma transição ANIMADA de estado (a interface chama a
+   cada quadro, ex. o deslize de um atalho) — no desenho desses quadros a tinta segue o alvo com o fade no tempo, como
+   na respiração (ver tintVivo). Sem a opção: o alvo direto, como sempre (e um fade que ainda esteja andando para). */
+APP.setState = (parcial, opts) => {
   if (parando && parcial && 'breath' in parcial){ parando = false; altaK = 0; }   // breath pedido à mão vence a rampa de parada
-  Object.assign(APP.state, parcial || {}); applyState(); invalidate();
+  animPed = !!(opts && opts.animado);
+  /* passo animado: a tinta fica com o que está na tela até o quadro, que a escreve já com o fade (fadeQuadro) */
+  Object.assign(APP.state, parcial || {}); applyState(animPed && built && tintOn); invalidate();
 };
 APP.onState = fn => { if (typeof fn !== 'function') return () => {}; stateFns.add(fn); return () => { stateFns.delete(fn); }; };
 APP.setVisible = o => {
@@ -447,8 +459,10 @@ Object.defineProperty(APP, 'stateEff', {get: () => { effState(); return stEff; }
    quadros de assentar logo depois), a quantidade que a lâmina MOSTRA segue o alvo da rampa com uma exponencial no
    tempo (TINT_FADE = 60 ms: ~95% do caminho em ~180 ms), e no alongamento o cinza frio acompanha a quantidade
    mostrada (laranja → cinza → azul também no tempo, nunca laranja com azul). O limiar e a regra não mudam: a lâmina
-   chega ao que o disco diz. Fora disso — shot(), setState() sem respiração, atalhos já parados, testes e
-   EVAPP.tintFor chamado de fora do desenho — o valor é o alvo direto (ver tintVivo). */
+   chega ao que o disco diz. (Rodada 8, C7-13) O mesmo vale nos quadros de uma transição animada de estado que a
+   interface anda (setState com {animado: true}: o deslize de um atalho cruzava 2,5% num quadro só). Fora disso —
+   shot(), setState() sem respiração nem animação, atalhos já parados, testes e EVAPP.tintFor chamado de fora do
+   desenho — o valor é o alvo direto (ver tintVivo). */
 let tintOn = false;
 const _lin = h => { const c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
 const TINT_R0 = _lin(TINT_HEX.shortSoft), TINT_R1 = _lin(TINT_HEX.short), TINT_B0 = _lin(TINT_HEX.longSoft), TINT_B1 = _lin(TINT_HEX.long);
@@ -475,6 +489,7 @@ function tintFor(s, cinza){
 const TINT_FADE = 60;                                      // ms: constante de tempo da exponencial (~95% em 180 ms)
 const fadeMem = new Map(), fadeEmb = new WeakSet();
 let fadeVivo = false, fadeSeq = 0, fadeT = 0, fadeDt = 16, fadeFalta = false, fadeAndando = false, fadeCtx = null, fadeIdx = 0;
+let animPed = false;                                       // houve setState(…, {animado: true}) desde o último quadro (C7-13)
 /* cinza frio da rampa parada para uma quantidade k: k corresponde à posição x = smoothstep⁻¹(k / 0,97) na rampa da
    quantidade (de 2,5% a 2,6%), e o cinza dessa mesma posição é o que a tintFor daria ali (a mesma passagem
    laranja → cinza → azul, agora percorrida no tempo) */
@@ -512,19 +527,20 @@ function fadeEmbrulha(){
     });
   }
 }
-/* começo de um quadro do laço: `anda` = o app mexe no estado neste quadro (respiração ou rampa de parada). Depois de
-   parar, o fade ainda assenta por alguns quadros (fadeAndando) — só então o laço sob demanda para. */
-function fadeQuadro(t, anda){
-  fadeVivo = anda || fadeAndando;
+/* começo de um quadro do laço: `anda` = o app mexe no estado neste quadro (respiração ou rampa de parada); `animado` =
+   a interface mexeu nele por um passo de transição animada (setState com {animado: true}, rodada 8). Depois de parar,
+   o fade ainda assenta por alguns quadros (fadeAndando) — só então o laço sob demanda para. */
+function fadeQuadro(t, anda, animado){
+  fadeVivo = anda || animado || fadeAndando;
   if (!fadeVivo){ fadeSeq++; return; }                                // quadro sem fade: a memória de antes fica velha (recomeça no alvo)
   fadeDt = EV.clamp(t - fadeT, 0, 100); fadeT = t; fadeSeq++; fadeFalta = false;
   fadeEmbrulha();
-  if (!anda && tintOn){ applyTint(); dirty = true; }                   // só assentando: reescreve a tinta e desenha
+  if (!anda && tintOn){ applyTint(); dirty = true; }                   // passo animado ou só assentando: reescreve a tinta (com o fade) e desenha
 }
 function fadeFim(){ if (fadeVivo) fadeAndando = fadeFalta && tintOn; fadeVivo = false; }
 function applyTint(){
   const st = effState();                                              // o estado desenhado (respiração alta: com os ombros)
-  if (!fadeVivo && !breathing && !parando) fadeAndando = false;       // mudança de fora sem respiração (setState, shot, Cor): alvo direto
+  if (!fadeVivo && !breathing && !parando && !animPed) fadeAndando = false;   // mudança de fora sem respiração nem animação (setState, shot, Cor): alvo direto
   for (const n of order){
     const p = APP.parts[n]; if (!p || !p.tint) continue;
     let s = 0; if (tintOn && p.strain){ try { s = p.strain(st) || 0; } catch (e) { s = 0; } }
@@ -668,6 +684,7 @@ function placeMarkers(){
   for (const m of markerList){
     const g = APP.parts[m.part] && APP.parts[m.part].group;
     m.on = !g || g.visible;
+    if (!m.on && !camQuiet) m.visto = false;                          // ao reaparecer, a âncora desta câmera, sem troca
     if (!m.on && layerOff(m.part)){ m.sprite.visible = false; continue; }   // camada desligada: nem calcula
     try {
       const p = m.def.pos(st);
@@ -686,54 +703,62 @@ function placeMarkers(){
   }
   faceMarkers();
 }
-/* ÂNCORA ALTERNATIVA (SPEC 12, C6-03) — `alt: {pos(state), normal(state)}` na definição do marcador: o mesmo número
-   noutro ponto (no trapézio, o ponto espelhado na outra metade). A posição depende do estado (aqui, junto com a
-   principal); a ESCOLHA depende da câmera (escolheAncora, chamada por faceMarkers): fica a principal enquanto ela olha
-   para a câmera; passa para a alternativa só quando a principal está de costas além da rampa do apagar (face <
-   MK_TROCA, já apagada) e a alternativa não (face > MK_ALTMIN); volta só com a principal de novo perto do perfil (face
-   > MK_VOLTA). Entre MK_TROCA e MK_VOLTA nada muda (histerese: girando ou na transição animada entre vistas, no
-   máximo uma troca por número). A alternativa acende numa rampa curta depois da troca e se apaga antes da volta: o
-   disco que sai já está apagado quando o número muda de lugar (e a troca espera um quadro desenhado com ele apagado,
-   mesmo quando a câmera anda rápido). Sem `alt`, nada disso roda (o número é o de sempre). */
-const MK_TROCA = -0.17, MK_VOLTA = -0.145, MK_ALTMIN = -0.13, MK_RAMPA = 0.05;
+/* ÂNCORA ALTERNATIVA E A ESCOLHA (SPEC 12 'markers', rodada 8, regras 1 e 2) — `alt: {pos(state), normal(state), ref?}`
+   na definição do marcador: o mesmo número noutro ponto (no trapézio, a âncora da vista De lado; as duas escolhidas por
+   medida, não precisam ser espelho). As posições e normais dependem do estado (placeMarkers/ancoraAlt); a ESCOLHA
+   depende SÓ DA CÂMERA: cada âncora tem uma normal de referência constante (`ref: {pos, normal}` da peça — no trapézio,
+   a do repouso, média num retalho de 2 cm, igual em q1 e q0,6 —; sem `ref`, a da primeira vez que a âncora foi posta) e
+   d = s(alternativa) − s(principal), s = cosseno entre a normal de referência e a direção da câmera. A tela passa para
+   a alternativa com d > MK_ON e volta com d < MK_OFF (histerese no giro). Respirando ou animando um atalho a câmera não
+   anda: d não muda e a escolha não muda (nada de piscar). Na troca, o disco que sai se apaga no tempo (MK_MS) e o
+   número só muda de lugar depois de um quadro DESENHADO com ele apagado (mesmo com a câmera rápida ou um quadro lento);
+   o que entra acende no tempo. shot() escolhe sem memória (d > MK_ON), pela câmera da foto, sem mexer na escolha da
+   tela (m.altFoto guarda a escolha da última foto, para testes). O apagar de quem está de costas (faceMarkers) usa a
+   normal(state) da peça — no trapézio, suavizada num retalho (regra 2). Sem `alt`, nada disso roda. */
+/* MK_ON/MK_OFF medidos com as âncoras do trapézio (out/trapezius-r8): d fica ≤ 0,26 em ref e ≤ −0,14 De trás, ≥ 0,47
+   De lado, e a ≥ 0,07 de MK_ON nas outras vistas da prancha (mesma escolha em q1 e q0,6) */
+const MK_ON = 0.40, MK_OFF = 0.32, MK_MS = 150;
+/* rampas no tempo (troca de âncora, colisão): valor linear de v0 até o alvo em MK_MS ms por unidade, a partir de t0 */
+const rampa = v => ({v0: v, alvo: v, t0: 0});
+const rampaVal = (r, t) => { const s = (t - r.t0) / MK_MS; return r.alvo > r.v0 ? Math.min(r.alvo, r.v0 + s) : Math.max(r.alvo, r.v0 - s); };
+const rampaPara = (r, alvo, t) => { if (r.alvo !== alvo){ r.v0 = rampaVal(r, t); r.t0 = t; r.alvo = alvo; } };
+const fatorTempo = (m, t) => (m.tk ? rampaVal(m.tk, t) : 1) * (m.col ? rampaVal(m.col, t) : 1);
 function ancoraAlt(m, st){
-  const A = m.anc || (m.anc = [0, 1].map(() => ({p: new T.Vector3(), n: new T.Vector3(), pt: new T.Vector3()})));
+  const A = m.anc || (m.anc = [0, 1].map(() => ({p: new T.Vector3(), n: new T.Vector3(), pt: new T.Vector3(), rp: null, rn: null})));
   A[0].p.copy(m.sprite.position); A[0].n.copy(m.n); A[0].pt.copy(m.pt.value);
   const d = m.def.alt, q = typeof d.pos === 'function' ? d.pos(st) : null;
-  if (!q){ A[1].p.copy(A[0].p); A[1].n.copy(A[0].n); A[1].pt.copy(A[0].pt); return; }   // sem alternativa neste estado
-  A[1].p.copy(q);
-  const nn = typeof d.normal === 'function' ? d.normal(st) : null;
-  if (nn && nn.isVector3 && nn.lengthSq() > 1e-8) A[1].n.copy(nn);
-  else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, q.y)); A[1].n.set(q.x / (a * a), 0, (q.z - MK_ZC) / 100); }
-  if (A[1].n.lengthSq() < 1e-12) A[1].n.set(0, 0, 1);
-  A[1].n.normalize();
-  A[1].pt.copy(q).addScaledVector(A[1].n, -MK_IN);
-}
-const faceDe = a => { _mv.copy(a.p).sub(camera.position); return -_mv.dot(a.n) / (_mv.length() || 1); };
-/* põe no sprite a âncora desta câmera e devolve o fator da rampa (1 = principal). Dentro de shot() decide como uma
-   câmera nova (sem memória), sem mexer na escolha guardada da tela: a foto escolhe pela câmera DELA. Na tela, a troca
-   fica pendente até o disco que sai ter sido DESENHADO apagado uma vez (lastDrawT mudou): numa transição rápida a face
-   pode pular a rampa inteira num quadro só, e sem isso o número sumiria aceso de um lugar. Um quadro a mais é pedido
-   (mkPendRaf) para a troca não ficar presa quando a câmera para logo ali. */
-let mkPendRaf = 0;
-function escolheAncora(m){
-  const A = m.anc, fp = faceDe(A[0]), fa = faceDe(A[1]);
-  let alt = camQuiet ? false : !!m.usaAlt, quer = alt;
-  if (!alt && fp < MK_TROCA && fa > MK_ALTMIN) quer = true;
-  else if (alt && fp > MK_VOLTA) quer = false;
-  let sai = false;                                                    // troca pendente: o disco que sai fica apagado
-  if (camQuiet) alt = quer;
-  else if (quer === alt) m.pend = undefined;
-  else if (m.pend && m.pend.quer === quer && m.pend.t !== lastDrawT){ alt = quer; m.pend = undefined; }
+  if (!q){ A[1].p.copy(A[0].p); A[1].n.copy(A[0].n); A[1].pt.copy(A[0].pt); }   // sem alternativa neste estado
   else {
-    if (!m.pend || m.pend.quer !== quer) m.pend = {quer, t: lastDrawT};
-    sai = true;
-    if (!mkPendRaf) mkPendRaf = requestAnimationFrame(() => { mkPendRaf = 0; faceMarkers(); invalidate(); });
+    A[1].p.copy(q);
+    const nn = typeof d.normal === 'function' ? d.normal(st) : null;
+    if (nn && nn.isVector3 && nn.lengthSq() > 1e-8) A[1].n.copy(nn);
+    else { const a = EV.lerp(14, 10, EV.smoothstep(41, 47, q.y)); A[1].n.set(q.x / (a * a), 0, (q.z - MK_ZC) / 100); }
+    if (A[1].n.lengthSq() < 1e-12) A[1].n.set(0, 0, 1);
+    A[1].n.normalize();
+    A[1].pt.copy(q).addScaledVector(A[1].n, -MK_IN);
   }
-  if (!camQuiet) m.usaAlt = alt;
-  const a = A[alt ? 1 : 0];
-  m.sprite.position.copy(a.p); m.n.copy(a.n); m.pt.value.copy(a.pt);
-  return sai ? 0 : alt ? EV.smoothstep(MK_TROCA, MK_TROCA - MK_RAMPA, fp) : 1;
+  [m.def.ref, d.ref].forEach((r, i) => {                                // referência da escolha: constante
+    const a = A[i]; if (a.rp) return;
+    const ok = r && r.pos && r.pos.isVector3 && r.normal && r.normal.isVector3 && r.normal.lengthSq() > 1e-8;
+    a.rp = (ok ? r.pos : a.p).clone(); a.rn = (ok ? r.normal : a.n).clone().normalize();
+  });
+}
+const olha = a => { _mv.copy(camera.position).sub(a.rp); return _mv.dot(a.rn) / (_mv.length() || 1); };
+function poeAncora(m, alt){
+  const a = m.anc[alt ? 1 : 0]; m.sprite.position.copy(a.p); m.n.copy(a.n); m.pt.value.copy(a.pt);
+  _mv.copy(a.p).sub(camera.position); m.fb = EV.smoothstep(-0.14, -0.04, -_mv.dot(a.n) / (_mv.length() || 1));   // de costas: apaga
+}
+/* a escolha desta câmera (só dela): põe no sprite a âncora em uso. Na tela, uma troca pedida (m.quer ≠ m.usaAlt) só
+   apaga o disco de agora (m.tk → 0); quem troca é mkTempo, no quadro seguinte ao desenhado com ele apagado. Número que
+   acaba de aparecer (camada ligada, peça à mostra) começa direto na âncora desta câmera. */
+function escolheAncora(m){
+  const A = m.anc, d = olha(A[1]) - olha(A[0]);
+  m.dAnc = d;
+  if (camQuiet){ m.altQ = d > MK_ON; poeAncora(m, m.altQ); return; }         // foto: sem memória
+  m.quer = m.usaAlt ? d >= MK_OFF : d > MK_ON;
+  if (!m.visto){ m.usaAlt = m.quer; m.tk = rampa(1); m.d0 = false; m.visto = true; }
+  else rampaPara(m.tk, m.quer === m.usaAlt ? 1 : 0, now());
+  poeAncora(m, m.usaAlt);
 }
 /* o que depende da câmera: tamanho na tela (se pedido) e o apagar de quem está de costas */
 function faceMarkers(){
@@ -741,22 +766,121 @@ function faceMarkers(){
   camera.getWorldDirection(_mf);
   const px = mkSize ? Math.min(mkSize.maxPx, Math.max(mkSize.minPx, mkSize.frac * viewW)) : 0;
   const cmPorPx = 2 * Math.tan(cam.fov * DEG / 2) / viewH;            // a 1 cm de profundidade
+  const t = now();
   for (const m of markerList){
     const sp = m.sprite;
-    const k = m.anc && m.on ? escolheAncora(m) : 1;                   // com alternativa: a âncora desta câmera (e a rampa dela)
+    if (m.anc && m.on) escolheAncora(m);                              // com alternativa: a âncora desta câmera
     _mv.copy(sp.position).sub(camera.position);
     if (px > 0){ const s = px / MK_DISC * cmPorPx * Math.max(1, _mv.dot(_mf)); sp.scale.set(s, s, 1); }
     const face = -_mv.dot(m.n) / (_mv.length() || 1);
-    m.fade.value = EV.smoothstep(-0.14, -0.04, face) * k;             // de perfil (na silhueta) ainda vale; de costas, não
+    m.fb = EV.smoothstep(-0.14, -0.04, face);                         // de perfil (na silhueta) ainda vale; de costas, não
+    if (m.anc) m.face = face;
+    const k = camQuiet ? 1 : fatorTempo(m, t);                        // troca de âncora e colisão (só números de camada)
+    m.fade.value = m.fb * k;
     if (sp.material.userData.evPlain) sp.visible = m.on && face > -0.09 && k > 0.5;   // sem o shader próprio: liga/desliga
+  }
+}
+/* a cada quadro desenhado (não em shot): anda as rampas no tempo, faz as trocas de âncora pendentes (o disco que sai já
+   foi desenhado apagado) e pede outro quadro enquanto alguma rampa anda. Números sem `alt` e fora de camada: nada. */
+function mkTempo(){
+  if (camQuiet) return;
+  const t = now(); let anda = false;
+  for (const m of markerList){
+    if (!m.tk && !m.col) continue;
+    if (!m.on){ if (m.col){ m.col = rampa(1); m.colOn = false; } continue; }
+    if (m.tk && m.anc) poeAncora(m, m.usaAlt);                        // a da tela (uma foto pode ter posto outra)
+    if (m.tk && m.anc){
+      if (m.quer !== m.usaAlt){
+        if (m.fb * (m.col ? rampaVal(m.col, t) : 1) < 0.01) m.tk = {v0: 0, alvo: 0, t0: t};   // já apagado (de costas): não espera
+        if (rampaVal(m.tk, t) <= 0){
+          if (m.d0){                                                  // o quadro de antes já o desenhou apagado: troca
+            m.usaAlt = m.quer; m.d0 = false; m.tk = {v0: 0, alvo: 1, t0: t}; poeAncora(m, m.usaAlt);
+          } else m.d0 = true;                                         // este quadro o desenha apagado
+        } else m.d0 = false;
+        anda = true;
+      } else { m.d0 = false; if (rampaVal(m.tk, t) < 1) anda = true; }
+    }
+    if (m.col && rampaVal(m.col, t) !== m.col.alvo) anda = true;
+    m.fade.value = m.fb * fatorTempo(m, t);
+  }
+  if (anda) invalidate();
+}
+/* COLISÃO (SPEC 12 'markers', regra 3; rodada 8): um número de CAMADA (5–7) a menos de MK_COL_IN discos de um número
+   aceso de peça comum (1–4) se apaga no tempo (MK_MS) e só volta acima de MK_COL_OUT discos (histerese). Medido em
+   pixels da tela no quadro: centros projetados, disco = média dos dois. "Aceso" = o que o sprite desenha (fade ×
+   opacidade do material × visibilidade da passada de profundidade, a MESMA conta do shader, lida da textura só quando
+   há um par perto: com o trapézio opaco por cima, o 1–3 encoberto não conta). Os números 1–4 nunca mudam; sem número de
+   camada à mostra nada disso roda. Durante a transição animada entre vistas (camAnim) a colisão só apaga, não solta:
+   o número volta no fim, senão um 5–7 que passa perto de um 1–4 no caminho acende e apaga de novo na troca de âncora.
+   Em shot(): sem memória (apaga abaixo de MK_COL_IN). m.dCol = a menor distância (discos) a um 1–4 aceso, para testes. */
+const MK_COL_IN = 1.25, MK_COL_OUT = 1.4;
+const ehCamada = m => partLayer[m.part] !== undefined;
+const _pj = new T.Vector3(), _v4 = new T.Vector4(), _rb = new Uint8Array(4 * 33 * 33);
+function telaDe(m){
+  _pj.copy(m.sprite.position).project(camera);
+  m.sx = (_pj.x + 1) / 2 * viewW; m.sy = (1 - _pj.y) / 2 * viewH;
+  _mv.copy(m.sprite.position).sub(camera.position);
+  m.dpx = MK_DISC * m.sprite.scale.y * camera.projectionMatrix.elements[5] / Math.max(1e-3, _mv.dot(_mf)) * viewH / 2;
+}
+/* visibilidade (0..1) do número k pela textura da passada de profundidade: a conta do shader do sprite (9 amostras) */
+function visGPU(k){
+  const mat = k.sprite.material; if (mat.userData.evPlain) return 1;
+  if (!(mkU.evDP.value.w > 0.5)) return 1;                           // sem a passada: o shader não testa nada
+  const W = mkRT.width, H = mkRT.height, P = camera.projectionMatrix.elements;
+  _v4.set(k.pt.value.x, k.pt.value.y, k.pt.value.z, 1).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+  if (!(_v4.w > 1e-6)) return 0;
+  const ux = _v4.x / _v4.w * 0.5 + 0.5, uy = _v4.y / _v4.w * 0.5 + 0.5;
+  _pj.copy(k.sprite.position).applyMatrix4(camera.matrixWorldInverse); const z = -_pj.z; if (!(z > 1e-6)) return 0;
+  const rx = 0.06 * k.sprite.scale.x * P[0] / z, ry = 0.06 * k.sprite.scale.y * P[5] / z;
+  const tx = u => Math.min(W - 1, Math.max(0, Math.floor(u * W))), ty = v => Math.min(H - 1, Math.max(0, Math.floor(v * H)));
+  const x0 = tx(ux - rx), x1 = tx(ux + rx), y0 = ty(uy - ry), y1 = ty(uy + ry), w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if (w > 33 || h > 33) return 1;
+  try { renderer.readRenderTargetPixels(mkRT, x0, y0, w, h, _rb); } catch (e) { return 1; }
+  const dp = mkU.evDP.value, own = mat.userData.evOwn.value, ev = own > 0 ? 1e4 : dp.w;
+  let S = 0;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++){
+    const q = ((ty(uy + j * ry) - y0) * w + (tx(ux + i * rx) - x0)) * 4;
+    const dd = (_rb[q] / 255 + _rb[q + 1] / 65025 + _rb[q + 2] / 16581375) * dp.y, a = _rb[q + 3] / 255;
+    let g = dp.x + (dp.z - dp.x) * a;
+    if (a > 0.25 && a < 0.75) g = Math.abs(a - own) < 0.04 ? dp.x : mkU.evCov.value;
+    if (dd >= z - g && dd <= z + ev) S += (2 - Math.abs(i)) * (2 - Math.abs(j));
+  }
+  return EV.smoothstep(0.3, 0.7, S / 16);
+}
+function mkColisao(){
+  if (!markers.visible) return;
+  let algum = false;
+  for (const m of markerList) if (m.on && m.fb > 0 && ehCamada(m)){ algum = true; break; }
+  if (!algum) return;
+  const t = now(), quieto = camQuiet > 0, vis = new Map();
+  camera.getWorldDirection(_mf);
+  for (const m of markerList) if (m.on) telaDe(m);
+  for (const m of markerList){
+    if (!ehCamada(m) || !m.on) continue;
+    let dmin = 99;
+    if (m.fb > 0) for (const k of markerList){
+      if (ehCamada(k) || !k.on || !k.sprite.visible) continue;
+      const f = k.fade.value * k.sprite.material.opacity; if (f < 0.3) continue;
+      const d = Math.hypot(m.sx - k.sx, m.sy - k.sy) / Math.max(1e-3, 0.5 * (m.dpx + k.dpx));
+      if (d >= dmin || d >= MK_COL_OUT + 0.1) continue;
+      let v = vis.get(k); if (v === undefined){ v = visGPU(k); vis.set(k, v); }
+      if (f * v >= 0.3) dmin = d;
+    }
+    m.dCol = dmin;
+    if (quieto){ if (dmin < MK_COL_IN) m.fade.value = 0; continue; }
+    if (!m.col) m.col = rampa(1);
+    const bate = m.colOn ? (dmin < MK_COL_OUT || camAnim !== null) : dmin < MK_COL_IN;   // na transição de vista só apaga
+    if (bate !== !!m.colOn){ m.colOn = bate; rampaPara(m.col, bate ? 0 : 1, t); invalidate(); }
   }
 }
 /* passada de profundidade para os marcadores (só quando há algum à mostra) */
 function markerDepthPass(){
+  mkTempo();                                                          // (rodada 8) rampas no tempo dos números de camada
+  if (camQuiet) for (const m of markerList) if (m.anc) m.altFoto = !!m.altQ;   // a escolha da foto que se desenha agora
   let need = false;
   if (markers.visible) for (const m of markerList) if (m.sprite.visible && m.fade.value > 0 && !m.sprite.material.userData.evPlain){ need = true; break; }
   mkU.evDP.value.w = need ? MK_FAR : 0;
-  if (!need) return;
+  if (!need){ mkColisao(); return; }
   mkU.evDP.value.y = mkFar.value = camera.far;
   const au = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
   for (let i = 0; i < mkGroups.length; i++) mkVis[i] = mkGroups[i].visible;
@@ -784,6 +908,7 @@ function markerDepthPass(){
     scene.overrideMaterial = null; markers.visible = true; renderer.shadowMap.autoUpdate = au;
     for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i];
   }
+  mkColisao();                                                        // (rodada 8) 5–7 perto de um 1–4 aceso: apaga
 }
 const seeThrough = m => !!m && m.transparent === true && m.opacity < 0.98;
 function hideSeeThrough(o){
@@ -929,7 +1054,8 @@ function frame(){
   try {
     const t = now();
     if (camAnim) stepCamAnim(t);
-    fadeQuadro(t, (breathing || parando) && built);                    // a tinta deste quadro: com fade no tempo?
+    fadeQuadro(t, (breathing || parando) && built, animPed && built);   // a tinta deste quadro: com fade no tempo?
+    animPed = false;
     if ((breathing || parando) && built){
       stepRamp(t);
       if (breathing) APP.state.breath = breathCurve(t - breathT0); else stepPara(t);

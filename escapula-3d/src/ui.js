@@ -20,7 +20,11 @@
      respiração o breath desce numa rampa de 0,7 s) → as leituras e a frase acompanham a rampa até 'parou'. Sem ele
      (app antigo), a parada é na hora, como antes.
    Rodada 7: respirando, as leituras seguem os mesmos avisos (onState 'respirar'): o número que cruza o limiar do disco
-     muda no quadro em que a lâmina muda; a frase do movimento troca só no pico e no vale. Sem onState: 250 ms.
+     muda no quadro em que a lâmina muda. Sem onState: 250 ms.
+   Rodada 8: respirando, a frase do movimento conta o CICLO (o que muda ao inspirar, do ponto de partida ao pico, e que
+     ao soltar o ar tudo volta), fixa até a pessoa mudar atalho, controle, modo ou camada (textoCiclo). O deslize de um
+     atalho chama EVAPP.setState(parcial, {animado: true}): o app passa a tinta no tempo, como na respiração (app antigo
+     ignora o segundo argumento).
    ============================================================================ */
 (() => {
 'use strict';
@@ -559,8 +563,8 @@ chave('ev-t-body', true, on => { corpoOn = on; aplicarVisiveis(); });
 
 /* Respirar: baixa (costelas; a de sempre) ou alta (os ombros sobem a cada inspiração). A escolha aparece com a
    respiração ligada; trocar com ela andando não reinicia o ciclo (o app faz a passagem aos poucos). Enquanto a
-   respiração anda, as leituras seguem os quadros do app e a frase só troca no pico e no vale (ver respQuadro; app
-   antigo, sem onState: as duas a cada 250 ms) — e a frase deixa de ser anunciada pelo leitor de tela a cada mudança. */
+   respiração anda, as leituras seguem os quadros do app (ver respQuadro; app antigo, sem onState: a cada 250 ms) e a
+   frase conta o ciclo inteiro, fixa até a pessoa mudar alguma coisa (textoCiclo, rodada 8). */
 let respTimer = 0, paradaTimer = 0, ultVivo = 0;
 const boxResp = $('ev-breath'), btnModos = Array.from(document.querySelectorAll('[data-modo]'));
 function vivo(){
@@ -588,25 +592,20 @@ function fimParada(){
 /* Respirando, com o app que avisa os quadros (onState; rodada 7, C6-04): as leituras seguem o QUADRO do app, não um
    relógio à parte. A cada quadro confere se algum número cruzou o limiar do disco (3% arredondado: o disco muda de cor
    e a lâmina começa a pintar) e, se cruzou, refaz as leituras ali mesmo, no quadro em que a lâmina muda; fora disso,
-   refaz a cada ~250 ms, como antes. A frase do movimento só troca na virada da respiração — no pico e no vale —, com o
-   estado daquele quadro: no máximo duas trocas por ciclo (a altura reservada para ela continua a mesma). Na rampa de
-   parada as leituras seguem igual e a frase espera o último quadro ('parou'). */
-let respB = -1, respDir = 0;
-function respQuadro(comFrase){
+   refaz a cada ~250 ms, como antes. A frase do movimento não segue os quadros (rodada 8, C7-10): respirando, ela conta o
+   ciclo inteiro (textoCiclo) e só muda quando a pessoa muda alguma coisa. Na rampa de parada as leituras seguem igual e
+   a frase espera o último quadro ('parou') para voltar à do estado parado. */
+function respQuadro(){
   const st = estadoVisto(), cache = {}, t = now();
   if (cruzouLimiar(st, cache) || t - ultVivo >= 240){ ultVivo = t; leituras(st, cache); }
-  if (!comFrase) return;
-  const b = st.breath, dir = b > respB + 1e-6 ? 1 : b < respB - 1e-6 ? -1 : respDir;
-  if (respB >= 0 && respDir && dir !== respDir && !estAnim) dizer(st, atalhoAtual());   // virou: pico (subia) ou vale (descia)
-  respB = b; respDir = dir;
 }
 if (avisaEstado){
   try {
     APP.onState((st, origem) => {
-      if (origem === 'respirar'){ if (respOn) respQuadro(true); return; }
+      if (origem === 'respirar'){ if (respOn) respQuadro(); return; }
       if (respOn || !respParando) return;
       if (origem === 'parou') fimParada();
-      else respQuadro(false);
+      else respQuadro();
     });
   } catch (e) { /* fica a parada na hora */ }
 }
@@ -618,10 +617,9 @@ const respirar = chave('ev-t-breath', false, on => {
   clearInterval(respTimer); respTimer = 0;
   if (on){
     respParando = false; clearTimeout(paradaTimer); paradaTimer = 0;
-    if (say) say.setAttribute('aria-live', 'off');
-    respB = -1; respDir = 0;
+    if (say) say.setAttribute('aria-live', 'polite');                                   // a frase do ciclo é fixa: pode ser anunciada (rodada 8)
     if (!avisaEstado) respTimer = setInterval(vivo, 250);                              // app antigo: leituras e frase a cada 250 ms, só enquanto ligada
-    reservarFrase(); pedirDizer();                                                      // a frase do começo (respirando alto, "em repouso" não cabe)
+    reservarFrase(); pedirDizer();                                                      // a frase do ciclo
   } else {
     respParando = true;                                                                 // a frase guarda a altura até a rampa acabar
     if (avisaEstado) paradaTimer = setTimeout(fimParada, 1500);                         // se o 'parou' não vier, fecha assim mesmo
@@ -761,19 +759,56 @@ function textoDe(st, nome){                            // a frase para o estado 
   const t = [oracao(curtos, 'encurta', 'encurtam'), alongam].filter(Boolean).join('; ');
   return t ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : QUASE;
 }
-function dizer(st, nome){
+/* A FRASE NA RESPIRAÇÃO (rodada 8, C7-10). Trocando só no pico e no vale, a frase contava o último extremo e ficava meio
+   ciclo atrasada ("Quase em repouso" com os discos vermelhos na subida). Respirando, ela agora conta o CICLO e fica fixa
+   enquanto o atalho (ou os controles), o modo e a camada não mudam: o que muda ao inspirar e que, ao soltar o ar, tudo
+   volta ao ponto de partida. A conta usa as MESMAS leituras arredondadas da legenda em dois estados — o ponto de
+   partida (o estado escolhido, breath 0) e o pico (breath 1; na alta, com a subida dos ombros pela regra do app: elev +
+   0,45, sem passar de 1). O número que acende entre os dois entra como "encurta"/"alonga"; o que apaga, como "deixa de
+   encurtar/alongar"; o que troca de lado, como "passa a …"; um número aceso nos dois só entra se a leitura CRESCER 3
+   pontos ou mais ("encurta mais", "alonga mais"); o que só DIMINUI 3 pontos ou mais com o disco aceso ("alonga menos")
+   entra só quando não há mais nada a dizer (a frase fica curta: a legenda mostra o número). "Estes músculos mal mudam
+   de comprimento" só quando nenhuma leitura muda 3 pontos. Só contam os números da legenda (o trapézio só com a camada
+   ligada). Ao desligar, no fim da rampa de parada volta a frase do estado parado (fimParada). */
+const ALTA_SOBE = 0.45;                                 // a regra da respiração alta do app (EVAPP: elev + 0,45 × breath)
+const lido = s => { const p = s === null ? 0 : Math.min(99, Math.round(Math.abs(s) * 100)); return {p, lado: p < CITA ? 0 : s < 0 ? -1 : 1}; };
+const VERBOS = [['enc', 'encurta', 'encurtam'], ['encM', 'encurta mais', 'encurtam mais'], ['pEnc', 'passa a encurtar', 'passam a encurtar'],
+  ['alo', 'alonga', 'alongam'], ['aloM', 'alonga mais', 'alongam mais'], ['pAlo', 'passa a alongar', 'passam a alongar'],
+  ['dEnc', 'deixa de encurtar', 'deixam de encurtar'], ['dAlo', 'deixa de alongar', 'deixam de alongar']];
+const MENOS = [['encm', 'encurta menos', 'encurtam menos'], ['alom', 'alonga menos', 'alongam menos']];
+const juntaOracoes = partes => partes.length < 2 ? partes[0] || '' : partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
+function textoCiclo(base){                              // a frase do ciclo a partir do estado escolhido `base`
+  const alta = respModo === 'alta' && typeof APP.breathMode === 'string', e0 = Number(base.elev) || 0;
+  const ini = {elev: e0, retr: Number(base.retr) || 0, rot: Number(base.rot) || 0, breath: 0};
+  const pico = Object.assign({}, ini, {elev: alta ? e0 + Math.max(0, Math.min(ALTA_SOBE, 1 - e0)) : e0, breath: 1});
+  const c0 = {}, c1 = {}, G = {}, poe = (k, n) => (G[k] || (G[k] = [])).push(n);
+  for (let n = 1; n <= itensVisiveis(); n++){
+    const a = lido(strainDe(n, ini, c0)), b = lido(strainDe(n, pico, c1));
+    if (!a.lado && b.lado) poe(b.lado < 0 ? 'enc' : 'alo', n);                           // acende no pico
+    else if (a.lado && !b.lado) poe(a.lado < 0 ? 'dEnc' : 'dAlo', n);                    // apaga no pico
+    else if (a.lado && b.lado !== a.lado) poe(b.lado < 0 ? 'pEnc' : 'pAlo', n);          // troca de lado
+    else if (a.lado && b.p - a.p >= 3) poe(a.lado < 0 ? 'encM' : 'aloM', n);             // aceso nos dois, cresce 3 pontos ou mais
+    else if (a.lado && a.p - b.p >= 3) poe(a.lado < 0 ? 'encm' : 'alom', n);             // aceso nos dois, diminui 3 pontos ou mais
+  }
+  const em = L => L.filter(v => G[v[0]]).map(v => oracao(G[v[0]], v[1], v[2]));
+  const lista = juntaOracoes(em(VERBOS)) || juntaOracoes(em(MENOS)), mal = 'estes músculos mal mudam de comprimento';
+  if (alta && pico.elev - e0 > 0.005) return 'A cada inspiração os ombros sobem' + (e0 > 0.05 ? ' ainda mais' : '') + (lista ? ': ' + lista : ', mas ' + mal) + '; ao soltar o ar, voltam ao ponto de partida.';
+  if (alta) return 'Os ombros já estão no alto e não têm para onde subir: a cada inspiração só as costelas se abrem, e ' + (lista || mal) + '; ao soltar o ar, tudo volta ao ponto de partida.';
+  return 'A cada inspiração as costelas se abrem e a escápula ' + (lista ? 'se mexe um pouco: ' + lista : 'fica quase parada: ' + mal) + '; ao soltar o ar, tudo volta ao ponto de partida.';
+}
+/* a frase da página: respirando (e até o fim da rampa de parada), a do ciclo a partir de `base` (o estado escolhido;
+   moverPara passa o alvo do atalho); parado, a do estado desenhado `st` */
+function dizer(st, nome, base){
   if (!say) return;
-  const txt = textoDe(st, nome);
+  const txt = respOn || respParando ? textoCiclo(base || APP.state) : textoDe(st, nome);
   if (say.textContent !== txt) say.textContent = txt;
   if (reservaH && say.offsetHeight > reservaH + 0.5) fixarReserva(say.offsetHeight);   // catraca: uma frase não prevista, mais alta
 }
-/* A frase não pula durante a respiração (C4-06). A cada ciclo ela troca de texto (quem passa de 3% entra e sai) e,
-   mudando de altura, empurraria os controles e a legenda logo abaixo (até ~22 px a cada 2 s). Enquanto a respiração
-   anda — e até a rampa de parada terminar —, a frase guarda a altura da MAIS LONGA daquele ciclo: as frases possíveis
-   são montadas antes (o estado escolhido com a respiração de 0 a 1, pela mesma regra da respiração alta do app:
-   elev + 0,45 × breath, sem passar de 1) e medidas num molde invisível da mesma largura. Se ainda assim sair uma mais
-   alta (na passagem entre baixa e alta, por exemplo), a reserva sobe até ela e fica. A reserva só muda quando a pessoa
-   muda alguma coisa (atalho, controle, modo, camada, largura). */
+/* A frase não pula durante a respiração (C4-06). Enquanto a respiração anda — e até a rampa de parada terminar —, a
+   frase guarda uma altura reservada, medida antes num molde invisível da mesma largura. Desde a rodada 8 a frase
+   respirando é uma só (a do ciclo, textoCiclo), então a reserva é a altura dela; se ainda assim sair uma mais alta, a
+   reserva sobe até ela e fica. A reserva só muda quando a pessoa muda alguma coisa (atalho, controle, modo, camada,
+   largura). */
 let reservaH = 0, molde = null, minCss = 0, reservaPedida = 0;
 function fixarReserva(h){
   reservaH = Math.ceil(h);
@@ -784,14 +819,8 @@ function soltarFrase(){
   clearTimeout(reservaPedida); reservaPedida = 0;
   reservaH = 0; if (say && say.style.minHeight) say.style.minHeight = '';
 }
-function frasesDoCiclo(base, nome){
-  const alta = respModo === 'alta' && typeof APP.breathMode === 'string', e0 = Number(base.elev) || 0, out = new Set();
-  for (let i = 0; i <= 20; i++){
-    const b = i / 20;
-    out.add(textoDe({elev: alta ? e0 + Math.max(0, Math.min(0.45 * b, 1 - e0)) : e0, retr: Number(base.retr) || 0, rot: Number(base.rot) || 0, breath: b}, nome));
-  }
-  return out;
-}
+/* (rodada 8) respirando, a frase é UMA só — a do ciclo (textoCiclo) —, então a reserva é a altura dela */
+function frasesDoCiclo(base){ return [textoCiclo(base)]; }
 function reservarFrase(base, nome){
   clearTimeout(reservaPedida); reservaPedida = 0;
   if (!say) return;
@@ -808,7 +837,7 @@ function reservarFrase(base, nome){
     if (!(w > 0)){ soltarFrase(); return; }                                              // frase fora da tela (sem 3D): nada a reservar
     molde.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;min-height:0;width:' + w + 'px';
     let h = 0;
-    for (const t of frasesDoCiclo(base || APP.state, nome === undefined ? atalhoAtual() : nome)){ molde.textContent = t; h = Math.max(h, molde.getBoundingClientRect().height); }
+    for (const t of frasesDoCiclo(base || APP.state)){ molde.textContent = t; h = Math.max(h, molde.getBoundingClientRect().height); }
     molde.textContent = ''; molde.style.cssText = 'display:none';
     fixarReserva(h);
   } catch (e) { soltarFrase(); }
@@ -840,10 +869,11 @@ function moverPara(alvo, nome){
   const de = {elev: APP.state.elev, retr: APP.state.retr, rot: APP.state.rot}, dur = calmo() ? 0 : 700, t0 = now();
   const v = estadoVisto(), sobe = Math.max(0, v.elev - (Number(APP.state.elev) || 0));   // o que a respiração alta soma agora
   if (respOn || respParando) reservarFrase(alvo, nome);                                 // respirando: a altura reservada já é a do ciclo que vem
-  dizer({elev: alvo.elev + Math.min(sobe, Math.max(0, 1 - alvo.elev)), retr: alvo.retr, rot: alvo.rot, breath: v.breath}, nome);   // a frase já fala do movimento que começa
+  dizer({elev: alvo.elev + Math.min(sobe, Math.max(0, 1 - alvo.elev)), retr: alvo.retr, rot: alvo.rot, breath: v.breath}, nome, alvo);   // a frase já fala do movimento que começa (respirando: o ciclo a partir do alvo)
+  const passo = dur ? {animado: true} : undefined;                                        // transição animada: a tinta acompanha no tempo (o app)
   estAnim = animar(t => {
     const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = ease(k);
-    APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)});
+    APP.setState(k >= 1 ? alvo : {elev: lerp(de.elev, alvo.elev, e), retr: lerp(de.retr, alvo.retr, e), rot: lerp(de.rot, alvo.rot, e)}, passo);
     sincControles(); leituras();
     if (k >= 1){ estAnim = null; dizer(estadoVisto(), nome); return false; }                // e no fim confere com as leituras que ficaram
   });

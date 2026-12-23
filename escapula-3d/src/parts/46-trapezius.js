@@ -33,8 +33,8 @@
      volta de C6–T3, faixa fina no resto, aponeurose da raiz e orla de tendão nas inserções; luz pintada na cor de
      vértice (medida: o mesmo tom dos romboides na vista ref).
    - setOpacity(a): 1 = opaco; < 1 = translúcido (sem escrever profundidade e sem projetar sombra) para ver o que
-     está embaixo. Marcadores 5, 6, 7 (com normal e âncora alternativa `alt` na outra metade) sobre a face de fora:
-     5 e 7 na metade DIREITA, 6 na ESQUERDA (o lado de cada um foi escolhido por medida; ver MARCA). */
+     está embaixo. Marcadores 5, 6, 7 sobre a face de fora, cada um com duas âncoras (principal e `alt`) em pontos fixos
+     da lâmina escolhidos por medida, normal suavizada num retalho de 2 cm e normal de repouso `ref` (ver ANC). */
 (() => {
 EV.register('trapezius', ({THREE, EV, quality}) => {
   const T = THREE, {clamp, lerp, smoothstep} = EV;
@@ -1000,67 +1000,96 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
   }
 
   /* ---------------------------------------------------------------- marcadores (sobre a face de fora) */
-  /* Cada número fica num ponto FIXO da lâmina, dado nos parâmetros dela (u ao longo da fibra, da origem à inserção;
-     v ao longo da origem, de cima para baixo) — o mesmo lugar em qualquer qualidade —, numa metade escolhida por
-     número (MARCA[n][2]: +1 direita, −1 esquerda = a malha espelhada em X, mesma tinta e mesmo movimento), e com a
-     âncora alternativa no mesmo ponto da outra metade (alt; o app troca só quando a principal fica de costas).
-     Rodada 7 (conferência 6, C6-01/C6-05; out/trapezius-r7/PROGRESSO.md), escolhidos por medida numa grade de
-     u × v nas duas metades, com a regra de troca do app: página real a 390, 360, 844×390, 1280 e 1440, vistas ref,
-     De trás e De lado, atalhos e picos da alta (visível com fade ≥ 0,9, fora da legenda e dos botões, ≥ 1,25 disco
-     dos 1–4 acesos); prancha 876 em q1 e q0,6, 8 vistas × 16 estados (≥ 60,4 px dos 1–4 acesos; ≥ 70% do disco
-     sobre a própria parte nas vistas ref, De trás e De lado):
-     - 5 na metade DIREITA (a de frente na vista ref; na esquerda ele ficava na silhueta do pescoço, 31–63% sobre o
-       músculo), no ventre descendente, no alto do pescoço: 100% sobre o trapézio superior nas vistas ref e De trás,
-       ≥ 81% De lado; só na 3/4 do outro lado (vista da prancha, sem botão) ele fica na silhueta do pescoço (38%), o
-       espelho do que acontecia na ref. Mais abaixo ou mais para fora ele encosta no 1 (elevador) quando a camada fica
-       translúcida, e mais para fora ainda sai da silhueta De trás.
-     - 6 na metade ESQUERDA: na direita, De trás a 390 e 360, as fibras médias com u ≳ 0,56 caem sob a legenda e as
-       mais mediais ficam de costas na vista De lado (rodada 6: idem com o 1, 2 e 3). Saiu da ponta do ombro e da
-       divisa com o inferior (u 0,78 → 0,64, v 0,49 → 0,445: 1,0 cm, sendo 0,9 cm para cima e 0,4 cm para dentro):
-       na vista ref sobram 3 de 32 fotos abaixo de 70% (extremos e Ombros na orelha em q0,6). Mais para dentro ele
-       some De lado (a âncora espelhada cai atrás da borda das costas) e perde cobertura na vista ref.
-     - 7 na metade DIREITA, junto da linha média, abaixo da ponta da escápula: De lado quem aparece é a âncora
-       espelhada, na parede do sulco das costas; mais acima a escápula a esconde em repouso na tela estreita, mais
-       abaixo o sulco a esconde sempre. Visível na página De lado em todos os atalhos menos Escápulas juntas (a
-       escápula recuada cobre o sulco em 390, 360 e 1280); só De lado o disco passa um pouco da silhueta das costas
-       (cobertura 0,44–0,69 em 14 das 96 fotos). */
-  const MARCA = [null, [0.20, 0.055, 1], [0.64, 0.445, -1], [0.12, 0.82, 1]];
+  /* Rodada 8 (conferência 7; SPEC 12 'markers', quatro regras). Cada número tem DUAS âncoras, cada uma num ponto FIXO
+     da lâmina dado nos parâmetros dela (u ao longo da fibra, da origem à inserção; v ao longo da origem, de cima para
+     baixo) e numa metade (+1 direita, −1 esquerda = a malha espelhada em X, mesma tinta e mesmo movimento): a PRINCIPAL
+     (vale nas vistas ref e De trás) e a ALTERNATIVA (`alt`, vale na De lado), escolhidas por medida (ver ANC) — não
+     precisam ser espelho uma da outra. Para cada âncora a peça dá ao app:
+     - pos(state): o ponto da face de fora (bilinear na malha do estado) 0,25 cm para fora;
+     - normal(state): normal SUAVIZADA (regra 2): a média da derivada da superfície média num retalho de 2 × 2 cm em
+       volta do ponto, lida em 3 × 3 pontos FIXOS da lâmina (u ± 1 cm, v ± 1 cm na lâmina de repouso) — não é a normal
+       de um vértice ou quad: quando a lâmina dobra (ombros no alto) ela não oscila, e é a mesma em q1 e q0,6;
+     - ref: {pos, normal} do REPOUSO (o mesmo retalho, na lâmina de repouso): constante, é por ela que o app escolhe
+       principal × alternativa só pela câmera (regra 1).
+     Fora do estado da malha (a peça não foi atualizada com esse estado) a superfície é aproximada como antes (fração TC
+     do deslocamento da inserção + movimento rígido perto dela). */
   const celula = (t, A) => { let k = 0; while (k < A.length - 2 && A[k + 1] <= t) k++; return [k, clamp((t - A[k]) / Math.max(1e-9, A[k + 1] - A[k]), 0, 1)]; };
-  const CEL = MARCA.map(mk => mk && [celula(mk[0], U.t), celula(mk[1], W.t)]);
-  /* ponto e normal da face de fora: com a malha no estado pedido (o app chama update antes de pôr os números), lidos
-     dela (bilinear); senão, uma aproximação (fração TC do deslocamento da inserção + movimento rígido perto dela) */
-  const pontoMarca = (n, st, normal, outro) => {
-    const [[i, fi], [j, fj]] = CEL[n], ws = [(1 - fi) * (1 - fj), fi * (1 - fj), (1 - fi) * fj, fi * fj], ms4 = [i * nc + j, (i + 1) * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1];
-    const p = V3(), nn = V3(), lado = r => { if ((MARCA[n][2] < 0) !== !!outro) r.x = -r.x; return r; };   // metade esquerda: espelho em X (outro = a outra metade)
-    if ((st.elev || 0) === ue && (st.retr || 0) === ur && (st.rot || 0) === uo && (st.breath || 0) === ub){
-      for (let k = 0; k < 4; k++){ const q = ms4[k] * 3, w = ws[k]; p.x += pos[q] * w; p.y += pos[q + 1] * w; p.z += pos[q + 2] * w; nn.x += nor[q] * w; nn.y += nor[q + 1] * w; nn.z += nor[q + 2] * w; }
-      nn.normalize();
-      return lado(normal ? nn : p.addScaledVector(nn, 0.25));
-    }
-    const ms = matEsc(st, new T.Matrix4()), mc = matClav(st, new T.Matrix4()), ds = new T.Matrix4().multiplyMatrices(ms, MS0i);
-    const pt = (ii, jj) => {
-      ii = clamp(ii, 0, R); jj = clamp(jj, 0, C);
-      const m = ii * nc + jj, k = m * 3, t = TC[m], gs = GS[m], q = V3(P0[k], P0[k + 1], P0[k + 2]);
-      const di = insPonto(INS[jj], mc, ms, V3()).sub(IJ[jj]);
-      const b = q.clone().addScaledVector(di, t);
-      return gs > 0 ? b.lerp(q.applyMatrix4(ds), gs) : b;
-    };
-    let e = 0;
-    for (let k = 0; k < 4; k++){
-      const ii = i + (k & 1), jj = j + (k >> 1), w = ws[k];
-      p.addScaledVector(pt(ii, jj), w); nn.addScaledVector(V3().crossVectors(pt(ii, jj + 1).sub(pt(ii, jj - 1)), pt(ii + 1, jj).sub(pt(ii - 1, jj))).normalize(), w);
-      e += ESPV[clamp(ii, 0, R) * nc + clamp(jj, 0, C)] * w;
-    }
-    nn.normalize();
-    return lado(normal ? nn : p.addScaledVector(nn, 0.25 + e * 0.3));
+  /* ponto fixo (u, v): os 4 vértices da célula e os pesos bilineares (iguais em qualquer estado) */
+  const fixo = (u, v) => { const [i, fi] = celula(clamp(u, 0, 1), U.t), [j, fj] = celula(clamp(v, 0, 1), W.t);
+    return {m: [i * nc + j, (i + 1) * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1], w: [(1 - fi) * (1 - fj), fi * (1 - fj), (1 - fi) * fj, fi * fj]}; };
+  const lePonto = (f, A, out) => { out.set(0, 0, 0); for (let k = 0; k < 4; k++){ const q = f.m[k] * 3, w = f.w[k]; out.x += A[q] * w; out.y += A[q + 1] * w; out.z += A[q + 2] * w; } return out; };
+  const BR = Float64Array.from(B);                                     // superfície média de repouso (a malha acabou de ser feita no repouso)
+  const RET = 1.0;                                                     // meio lado do retalho (cm)
+  const _r1 = V3(), _r2 = V3(), _r3 = V3(), _r4 = V3();
+  /* retalho em volta de (u, v): 3 × 3 pontos fixos a −RET, 0, +RET cm na lâmina de repouso (passos em u e v pela escala
+     local de repouso; perto da borda o retalho entra na lâmina) */
+  const retalho = (u, v) => {
+    const h = 0.004, uu = clamp(u, h, 1 - h), vv = clamp(v, h, 1 - h);
+    const su = lePonto(fixo(uu + h, vv), BR, _r1).distanceTo(lePonto(fixo(uu - h, vv), BR, _r2)) / (2 * h);
+    const sv = lePonto(fixo(uu, vv + h), BR, _r1).distanceTo(lePonto(fixo(uu, vv - h), BR, _r2)) / (2 * h);
+    const du = Math.min(0.3, RET / Math.max(su, 1e-3)), dv = Math.min(0.3, RET / Math.max(sv, 1e-3));
+    const uc = clamp(u, du + 0.001, 1 - du - 0.001), vc = clamp(v, dv + 0.001, 1 - dv - 0.001), F = [];
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) F.push(fixo(uc + a * du, vc + b * dv));
+    const c = fixo(u, v); let e = 0; for (let k = 0; k < 4; k++) e += ESPV[c.m[k]] * c.w[k];
+    return {c, F, e, du, dv};
   };
+  /* normal do retalho na superfície A: (Σ ao longo de v) × (Σ ao longo de u), como normais() (V × U, para fora) */
+  const normalDe = (Rt, A, out) => {
+    _r1.set(0, 0, 0); _r2.set(0, 0, 0);
+    for (let b = 0; b < 3; b++){ _r1.add(lePonto(Rt.F[6 + b], A, _r3)).sub(lePonto(Rt.F[b], A, _r4)); }        // ao longo de u
+    for (let a = 0; a < 3; a++){ _r2.add(lePonto(Rt.F[a * 3 + 2], A, _r3)).sub(lePonto(Rt.F[a * 3], A, _r4)); }  // ao longo de v
+    out.crossVectors(_r2, _r1); const l = out.length(); return l > 1e-9 ? out.multiplyScalar(1 / l) : out.set(0, 0, 1);
+  };
+  /* superfície média aproximada num estado que a malha não tem (raro: o app atualiza a peça antes de pôr os números) */
+  let AX = null, axKey = '';
+  const aprox = st => {
+    const key = [st.elev || 0, st.retr || 0, st.rot || 0, st.breath || 0].join();
+    if (AX && key === axKey) return AX;
+    AX = AX || new Float64Array(n1 * 3); axKey = key;
+    const ms = matEsc(st, new T.Matrix4()), mc = matClav(st, new T.Matrix4()), ds = new T.Matrix4().multiplyMatrices(ms, MS0i), di = V3(), q = V3();
+    for (let jj = 0; jj <= C; jj++){
+      insPonto(INS[jj], mc, ms, di).sub(IJ[jj]);
+      for (let ii = 0; ii <= R; ii++){
+        const m = ii * nc + jj, k = m * 3, t = TC[m], gs = GS[m];
+        let x = P0[k] + di.x * t, y = P0[k + 1] + di.y * t, z = P0[k + 2] + di.z * t;
+        if (gs > 0){ q.set(P0[k], P0[k + 1], P0[k + 2]).applyMatrix4(ds); x += (q.x - x) * gs; y += (q.y - y) * gs; z += (q.z - z) * gs; }
+        AX[k] = x; AX[k + 1] = y; AX[k + 2] = z;
+      }
+    }
+    return AX;
+  };
+  const atual = st => (st.elev || 0) === ue && (st.retr || 0) === ur && (st.rot || 0) === uo && (st.breath || 0) === ub;
+  /* âncora (u, v, lado) → {pos(state), normal(state), ref: {pos, normal}} */
+  const ancora = (u, v, lado) => {
+    const Rt = retalho(u, v), sx = lado < 0 ? -1 : 1, esp = r => { r.x *= sx; return r; };
+    const ref = {pos: esp(lePonto(Rt.c, BR, V3())), normal: esp(normalDe(Rt, BR, V3()))};
+    return {u, v, lado, ref, du: Rt.du, dv: Rt.dv,
+      normal: st => esp(normalDe(Rt, atual(st) ? B : aprox(st), V3())),
+      pos: st => {
+        if (atual(st)) return esp(lePonto(Rt.c, pos, V3()).addScaledVector(normalDe(Rt, B, V3()), 0.25));
+        const A = aprox(st), n = normalDe(Rt, A, V3()); return esp(lePonto(Rt.c, A, V3()).addScaledVector(n, 0.25 + Rt.e * 0.3));
+      }};
+  };
+  /* ANC[parte] = [principal, alternativa], cada uma [u, v, lado] (lado +1 = metade direita). Escolhidas por medida
+     (rodada 8, out/trapezius-r8/mk/conj8*.py; 5 telas × ref/De trás/De lado × repouso, 5 atalhos e o pico da alta, e a
+     prancha q1/q0,6): principal limpa em ref e De trás (acesa, ≥ 70% sobre a própria parte, fora da legenda/botões, a
+     ≥ 1,25 disco dos 1–4 opacos); alternativa para De lado, com d = s(alt) − s(principal) ≤ 0,26 em ref, ≤ −0,14 De
+     trás e ≥ 0,47 De lado (MK_ON 0,40 / MK_OFF 0,32 no app).
+     5: (0,10; 0,105) junto da nuca / (0,30; 0,085) no ventre superior direito.
+     6: (0,38; 0,425) esquerda, entre a borda medial e T1–T3 (fora da legenda a 390/360) / (0,84; 0,405) direita, junto
+        do acrômio. Nenhum ponto da parte média fica a ≥ 1,25 disco dos 1/2 no modo translúcido De lado (lá a colisão do
+        app o apaga — exceção registrada).
+     7: (0,14; 0,825) esquerda, junto da coluna, nas duas: De lado nenhum ponto da parte inferior chega a 70% de
+        cobertura (a lâmina fica de perfil; o melhor fica em 0,4 em média) e os do lado de cá ficam encostados nos 1–4;
+        pela sonda na página real (pag/sonda7*.js, 5 telas × 8 estados De lado) é o que mais fica aceso — só some em
+        Escápulas juntas a 390/360/844, escondido atrás do volume das costas do lado de cá. Como as duas âncoras são a
+        mesma, d = 0 e ele nunca troca. */
+  const ANC = [null, [[0.10, 0.105, 1], [0.30, 0.085, 1]], [[0.38, 0.425, -1], [0.84, 0.405, 1]], [[0.14, 0.825, -1], [0.14, 0.825, -1]]];
   const LABEL = [null, 'Trapézio superior', 'Trapézio médio', 'Trapézio inferior'];
-  /* alt (SPEC 12, C6-03): o mesmo ponto na OUTRA metade (x → −x, normal espelhada). O app mostra a âncora principal
-     enquanto ela olha para a câmera e passa para a alternativa só quando a principal fica de costas e a outra de frente
-     (vista De lado: a metade do lado da câmera) */
-  const markers = [1, 2, 3].map(n => ({n: n + 4, label: LABEL[n], pos: st => pontoMarca(n, st, false), normal: st => pontoMarca(n, st, true),
-    alt: {pos: st => pontoMarca(n, st, false, true), normal: st => pontoMarca(n, st, true, true)}}));
-
+  const markers = [1, 2, 3].map(n => {
+    const P = ancora(...ANC[n][0]), A = ancora(...ANC[n][1]);
+    return {n: n + 4, label: LABEL[n], pos: P.pos, normal: P.normal, ref: P.ref, alt: {pos: A.pos, normal: A.normal, ref: A.ref}};
+  });
   let ue = NaN, ur = NaN, uo = NaN, ub = NaN, opac = 1;
   return {group, layer: 'trapezius', tint: mats, markers,
     setTint(on){ chave = !!on; },
@@ -1085,6 +1114,6 @@ EV.register('trapezius', ({THREE, EV, quality}) => {
       if (APP && typeof APP.invalidate === 'function') APP.invalidate();
     },
     /* extra (testes): a malha de repouso e os parâmetros */
-    _dbg: {R, C, vSM, vMI, vInion, jSM, jMI, LJ, P0, OJ, IJ, DO, TC, GS, PH, PS, B, N, WCJ, U, DI, KE, suaviza, lim: (o, n, lx, ll) => { OMEGA = o; NPAS = n; if (lx != null){ LIM_X = lx; LIM_L = ll; } }}};
+    _dbg: {ancora, BR, ANC, R, C, vSM, vMI, vInion, jSM, jMI, LJ, P0, OJ, IJ, DO, TC, GS, PH, PS, B, N, WCJ, U, DI, KE, suaviza, lim: (o, n, lx, ll) => { OMEGA = o; NPAS = n; if (lx != null){ LIM_X = lx; LIM_L = ll; } }}};
 });
 })();
