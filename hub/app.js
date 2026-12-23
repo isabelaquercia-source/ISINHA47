@@ -21,6 +21,9 @@ import {
 } from "./core.js";
 
 const ICONES = {
+  rocket: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 15c0-6 3-10 10-10 0 7-4 10-10 10zm0 0-3 3m4-8-5 1-2 4 6 0m5-1-1 5-4 2v-6"/><circle cx="15" cy="9" r="1.3"/></svg>`,
+  lantern: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4m0 12v4M8 6h8l2 3v6l-2 3H8l-2-3V9l2-3zm2 1v10m4-10v10"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3zM19 3v6m-3-3h6"/></svg>`,
   spark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.6 5.2L19 10l-5.4 1.8L12 17l-1.6-5.2L5 10l5.4-1.8L12 3z"/></svg>`,
   crown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16l2-9 4 4 2-6 2 6 4-4 2 9H4z"/><path d="M5 19h14"/></svg>`,
   body: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.2"/><path d="M8 21v-6l-2-4 6-2 6 2-2 4v6"/><path d="M9 11h6"/></svg>`,

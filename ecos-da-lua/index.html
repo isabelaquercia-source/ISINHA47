@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gameplay-colors.css">
+  <link rel="stylesheet" href="../hub/arcade.css">
+  <script type="module" src="./game.mjs"></script>
+  <title>Ecos da Lua · Central ISINHA</title>
+</head>
+<body class="moon">
+  <main class="arcade">
+    <header class="masthead">
+      <a class="back" href="../hub/">← Voltar ao Hub</a>
+      <span class="tag">Arena · 03</span>
+    </header>
+    <div class="layout">
+      <section class="intro" aria-labelledby="title">
+        <span class="tag">Desafio de sequência</span>
+        <h1 id="title">Ecos da Lua</h1>
+        <p>Observe os sinais da Lua e repita a ordem. A cada rodada, a sequência ganha um sinal novo.</p>
+        <svg class="cover" viewBox="0 0 360 240" aria-hidden="true">
+          <path fill="#212450" d="M0 0h360v240H0z"/>
+          <circle cx="180" cy="114" r="81" fill="#323365"/>
+          <circle cx="180" cy="114" r="64" fill="#45457d"/>
+          <path fill="none" stroke="#9aa7dc" stroke-width="2" d="M58 176c-8-19 40-62 110-96s134-47 145-27-40 62-110 96S69 196 58 176z"/>
+          <path fill="#e6dcff" d="M194 63a54 54 0 1 0 35 78 49 49 0 0 1-35-78z"/>
+          <path fill="#b5b2e7" d="M142 86a54 54 0 0 0 87 55c-46 40-102-5-87-55z"/>
+          <path fill="#ffd78e" d="m279 107 4 12 12 4-12 4-4 12-4-12-12-4 12-4zm-211-57 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+          <g fill="#b6cfff"><circle cx="48" cy="120" r="3"/><circle cx="108" cy="77" r="3"/><circle cx="315" cy="88" r="2"/><circle cx="268" cy="61" r="3"/><circle cx="238" cy="189" r="3"/><circle cx="96" cy="197" r="2"/><circle cx="317" cy="177" r="2"/></g>
+          <path fill="#191a3a" d="M0 216q73-26 154-14t206-3v41H0z"/>
+        </svg>
+      </section>
+      <section class="cabinet" aria-labelledby="level">
+        <div class="game-top"><div><span class="tag">Estação lunar</span><h2 id="level">Mesa de sinais</h2></div></div>
+        <div class="stats">
+          <span>Rodada <b id="round">—</b></span><span>Sinais repetidos <b id="progress">—</b></span>
+        </div>
+        <div class="pads" role="group" aria-label="Sinais lunares">
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">✦</span><span>1 · Estrela</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">☾</span><span>2 · Lua</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">◆</span><span>3 · Cristal</span></button>
+          <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">◎</span><span>4 · Órbita</span></button>
+        </div>
+        <p class="status" id="status" role="status">Comece para ver a primeira sequência.</p>
+        <div class="actions"><button type="button" class="primary" id="start">Começar partida</button></div>
+        <p class="hint">Quando for sua vez, toque nos sinais ou use as teclas 1, 2, 3 e 4.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

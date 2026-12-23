@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { GRUPOS, PORTAIS, STORAGE_KEY } from "./data.js";
 import {
   adicionarAtividade,
@@ -19,9 +20,9 @@ import {
 } from "./core.js";
 
 describe("catálogo", () => {
-  it("tem dez grupos e dez portais", () => {
+  it("tem dez grupos e treze portais", () => {
     assert.equal(GRUPOS.length, 10);
-    assert.equal(PORTAIS.length, 10);
+    assert.equal(PORTAIS.length, 13);
   });
 
   it("cada portal aponta para uma pasta do repo", () => {
@@ -79,11 +80,19 @@ describe("widgets", () => {
 describe("portais", () => {
   it("filtra por grupo e busca sem acento", () => {
     const arena = filtrarPortais({ grupo: "arena" });
-    assert.equal(arena.length, 2);
+    assert.equal(arena.length, 5);
     const corpo = filtrarPortais({ busca: "anatomico" });
     assert.ok(corpo.some((p) => p.id === "manual-anatomico"));
     const vazio = filtrarPortais({ busca: "xyz-inexistente" });
     assert.equal(vazio.length, 0);
+  });
+
+  it("abre os três novos jogos da Arena, começando pelo Voo da Aurora", () => {
+    const arena = filtrarPortais({ grupo: "arena" });
+    assert.deepEqual(arena.slice(0, 3).map(p => p.id), ["voo-da-aurora", "jardim-das-lanternas", "ecos-da-lua"]);
+    for (const { href } of arena.slice(0, 3)) {
+      assert.ok(existsSync(new URL(href + "index.html", import.meta.url)), href);
+    }
   });
 });
 

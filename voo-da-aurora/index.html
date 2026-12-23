@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e25">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gameplay-colors.css">
+  <link rel="stylesheet" href="../hub/arcade.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.mjs"></script>
+  <title>Voo da Aurora · Central ISINHA</title>
+</head>
+<body class="flight">
+  <main class="arcade">
+    <header class="masthead">
+      <a class="back" href="../hub/">← Voltar ao Hub</a>
+      <span class="tag">Arena · 01</span>
+    </header>
+    <div class="flight-heading">
+      <div><span class="tag">Expedição interestelar</span><h1>Voo da Aurora</h1></div>
+      <div class="actions">
+        <button type="button" id="sound" aria-pressed="true">Som: ligado</button>
+        <button type="button" id="pause" aria-keyshortcuts="Escape" disabled>Pausar</button>
+      </div>
+    </div>
+    <section class="viewport" aria-label="Cabine de voo">
+      <canvas id="space" tabindex="-1" aria-label="Área de voo"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="hud-chip"><span>Integridade</span><strong id="health"></strong></div>
+        <div class="hud-chip sector"><span id="sector"></span><strong id="sector-name"></strong></div>
+        <div class="hud-chip"><span>Pontos</span><strong id="score"></strong></div>
+      </div>
+      <div id="warning" class="warning" role="status" hidden></div>
+      <div id="boss" class="boss" hidden><span id="boss-name"></span><progress id="boss-life" aria-label="Energia do guardião"></progress></div>
+      <div class="brief" id="brief" data-screen="title">
+        <div class="brief-copy">
+          <span class="tag" id="brief-tag">Diário de bordo · Arquivo 01</span>
+          <h2 id="brief-title">Além da<br><em>Via Láctea</em></h2>
+          <p id="brief-text">Atravesse três setores com a piloto da Aurora, recolha cristais e enfrente as sentinelas da galáxia.</p>
+          <p class="record">Recorde local <strong id="record">0</strong></p>
+          <button type="button" class="primary" id="start">Decolar <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="flight-controls">
+      <p class="hint">Mova com as <strong>setas</strong>, <strong>WASD</strong> ou arraste no céu. Segure <strong>Espaço</strong> para atirar; no toque, arrastar também dispara. Use <strong>X</strong> para o pulso.</p>
+      <button type="button" id="pulse" aria-keyshortcuts="X" disabled>
+        <span>Pulso estelar</span><span id="charge">Pronto</span>
+      </button>
+    </div>
+  </main>
+</body>
+</html>
