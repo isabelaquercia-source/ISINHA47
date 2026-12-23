@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#121816">
+  <meta name="theme-color" content="#171126">
   <meta name="description" content="Gire os espelhos para guiar a luz do sol e despertar os lótus do Lago dos Sinos.">
   <title>Lago dos Sinos · Central ISINHA</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23121816'/%3E%3Cpath d='M16 5q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11' fill='%23ffd98a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23291c4a'/%3E%3Cpath d='M16 5q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11' fill='%23ff9ed2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./game.mjs"></script>
 </head>
@@ -18,7 +18,7 @@
     </header>
     <div class="intro">
       <p class="eyebrow"><span aria-hidden="true">✧</span> Um quebra-cabeça de luz</p>
-      <h1>Lago dos Sinos</h1>
+      <h1>Lago dos <em>Sinos</em></h1>
       <p>Guie o sol pelos espelhos e acorde as flores que dormem na água.</p>
     </div>
     <div class="layout">
@@ -31,29 +31,36 @@
           <svg class="water" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <pattern id="grade" width="100" height="100" patternUnits="userSpaceOnUse">
-                <path d="M0 100V0H100" fill="none" stroke="#adf3dd" stroke-opacity=".12" stroke-width="2"/>
-                <circle cx="50" cy="50" r="2" fill="#c3f6e2" opacity=".34"/>
+                <path d="M0 100V0H100" fill="none" stroke="#d0baff" stroke-opacity=".14" stroke-width="2"/>
+                <circle cx="50" cy="50" r="2" fill="#d8c6ff" opacity=".36"/>
               </pattern>
               <radialGradient id="ouro">
                 <stop stop-color="#fff5bc"/><stop offset="1" stop-color="#ffbe6c" stop-opacity="0"/>
               </radialGradient>
               <g id="folha">
-                <path d="M0 0-25-9a26 17 0 1 1 24 25l1-16Z" fill="#568675"/>
-                <path d="M0 0 13-12M0 0 22 4M0 0-18 9" fill="none" stroke="#9ed0a1" stroke-opacity=".55" stroke-width="1.6"/>
+                <path d="M0 0-25-9a26 17 0 1 1 24 25l1-16Z" fill="#826ab3"/>
+                <path d="M0 0 13-12M0 0 22 4M0 0-18 9" fill="none" stroke="#cfb4ff" stroke-opacity=".7" stroke-width="1.6"/>
               </g>
               <g id="peixe">
-                <path d="M-17 0q19-16 37 0Q2 16-17 0l-13 7q5-7 0-14Z" fill="#e9a792"/>
-                <path d="M-8-5q11-4 17 0L4 6Q-3 5-8-5" fill="#ffdcba"/>
-                <circle cx="13" cy="-2" r="1.7" fill="#452b45"/>
+                <path d="M-17 0q19-16 37 0Q2 16-17 0l-13 7q5-7 0-14Z" fill="#bda6ff"/>
+                <path d="M-8-5q11-4 17 0L4 6Q-3 5-8-5" fill="#ffbcdf"/>
+                <circle cx="13" cy="-2" r="1.7" fill="#2d174e"/>
               </g>
               <g id="flor">
-                <path d="M-37 8q20-17 37-4l14-10q20 1 25 16Q0 32-37 8Z" fill="#477d65" stroke="#79b494" stroke-width="2"/>
+                <path d="M-37 8q20-17 37-4l14-10q20 1 25 16Q0 32-37 8Z" fill="#615a9d" stroke="#a79bed" stroke-width="2"/>
                 <path class="petalas" d="M0 12Q-24 12-28-8q13-1 21 7Q-12-12 0-23 12-12 7-1q8-8 21-7Q24 12 0 12Z"/>
                 <path class="miolo" d="M-8 4Q0-4 8 4 0 12-8 4Z"/>
               </g>
             </defs>
             <rect width="800" height="600" fill="url(#grade)"/>
-            <g class="decoration" fill="none" stroke="#bdf1e0" stroke-width="2">
+            <g fill="#e1d1ff" opacity=".58">
+              <path d="M166 36q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6M740 275q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M65 398q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5"/>
+              <circle cx="135" cy="29" r="2"/><circle cx="192" cy="59" r="2"/><circle cx="224" cy="29" r="1.5"/>
+              <circle cx="321" cy="69" r="2"/><circle cx="583" cy="30" r="1.5"/><circle cx="774" cy="179" r="2"/>
+              <circle cx="716" cy="319" r="1.5"/><circle cx="766" cy="330" r="2"/><circle cx="326" cy="572" r="2"/>
+              <circle cx="192" cy="503" r="2"/><circle cx="94" cy="432" r="1.5"/><circle cx="24" cy="379" r="2"/>
+            </g>
+            <g class="decoration" fill="none" stroke="#ccb6fb" stroke-width="2">
               <path d="M-20 85q90-21 162 0t153 0m-266 13q94-13 168 5m449-37q98 18 167-8m-115 24q58 9 114-4M-30 544q81-25 166-2m-125 17q40-11 106-4m428-88q83-13 152 2t115-6m-163 18q73 11 145-3"/>
               <ellipse cx="690" cy="129" rx="57" ry="14"/><ellipse cx="690" cy="129" rx="78" ry="24"/>
               <ellipse cx="122" cy="477" rx="45" ry="10"/><ellipse cx="122" cy="477" rx="65" ry="19"/>
@@ -85,9 +92,9 @@
       <aside class="guide" aria-label="Como jogar">
         <div class="mascot">
           <svg viewBox="-49 -37 98 75" aria-hidden="true">
-            <ellipse cx="0" cy="20" rx="36" ry="11" fill="#8bbf85" transform="rotate(-7)"/>
-            <path d="M-30 27-1 19 16 29M-1 19 19 15" fill="none" stroke="#567d62" stroke-width="1.5"/>
-            <path d="M-42 27q-8 9 29 9m28-1q21-2 28-7" fill="none" stroke="#76afa3" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="0" cy="20" rx="36" ry="11" fill="#a08bd9" transform="rotate(-7)"/>
+            <path d="M-30 27-1 19 16 29M-1 19 19 15" fill="none" stroke="#665297" stroke-width="1.5"/>
+            <path d="M-42 27q-8 9 29 9m28-1q21-2 28-7" fill="none" stroke="#bda6ff" stroke-width="2" stroke-linecap="round"/>
             <g class="critter">
               <path d="M-5-10q-4-8-8-8m18 8q4-8 8-8" fill="none" stroke="#385846" stroke-width="2" stroke-linecap="round"/>
               <circle cx="-13" cy="-18" r="2.8" fill="#8bad52" stroke="#385846"/>
@@ -103,7 +110,7 @@
               <ellipse cx="10" cy="6.7" rx="2.5" ry="1.6" fill="#f3a387"/>
               <path d="M-2.7 6.7q2.7 3.3 5.4 0" fill="none" stroke="#1e392b" stroke-width="1.3" stroke-linecap="round"/>
             </g>
-            <path d="M32-22v12m-6-6h12m-72-10v8m-4-4h8" fill="none" stroke="#99743b" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M32-22v12m-6-6h12m-72-10v8m-4-4h8" fill="none" stroke="#ffd98a" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
           <div><p class="eyebrow">Guardião do lago</p><p>“Vamos acordar o lago?”</p></div>
         </div>

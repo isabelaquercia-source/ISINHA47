@@ -93,9 +93,9 @@ function iniciarFase() {
       <svg viewBox="-34 -34 68 68" aria-hidden="true">
         <circle class="rim" r="26"/>
         <g class="glass">
-          <rect x="-27" y="-7" width="54" height="14" rx="5" fill="#e0ae64" stroke="#332f2c" stroke-width="2"/>
-          <rect x="-23" y="-4" width="46" height="8" rx="3" fill="#adf2d7"/>
-          <path d="M-18-2h31" stroke="#f7fff2" stroke-width="2" stroke-linecap="round"/>
+          <rect x="-27" y="-7" width="54" height="14" rx="5" fill="#c99ef3" stroke="#20143e" stroke-width="2"/>
+          <rect x="-23" y="-4" width="46" height="8" rx="3" fill="#8ce8f5"/>
+          <path d="M-18-2h31" stroke="#f1fbff" stroke-width="2" stroke-linecap="round"/>
         </g>
       </svg>
     </button>`).join("");
