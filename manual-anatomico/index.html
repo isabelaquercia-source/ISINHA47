@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manual — corpo em SVG e Canvas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 12c2-6 8-6 10 0' fill='none' stroke='%230b57d0' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="#inicio">
+        <span class="mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 12c2-6 8-6 10 0" stroke="#0b57d0" stroke-width="1.2"/>
+            <circle cx="3" cy="12" r="1.2" fill="#1f1f1f"/>
+            <circle cx="8" cy="6" r="1.2" fill="#1f1f1f"/>
+            <circle cx="13" cy="12" r="1.2" fill="#1f1f1f"/>
+          </svg>
+        </span>
+        <span><strong>Manual</strong><small>Corpo</small></span>
+      </a>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.2" stroke="#5f6368"/><path d="M10.5 10.5L14 14" stroke="#5f6368"/></svg>
+        <input id="busca" type="search" placeholder="Buscar osso, músculo, marco, FDI" autocomplete="off" />
+      </label>
+      <span class="top-meta" id="contagem"></span>
+    </header>
+    <nav class="nav" id="nav" aria-label="Seções"></nav>
+    <main class="main" id="main"></main>
+    <aside class="inspector" id="inspector" aria-label="Consulta do path"></aside>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

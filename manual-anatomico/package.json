@@ -1,0 +1,8 @@
+{
+  "name": "manual-anatomico",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

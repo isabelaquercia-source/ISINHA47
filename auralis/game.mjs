@@ -3,7 +3,9 @@ import {classes,elements,rotations,locations,spawn,bounds,saveKey,fromSave,hasMa
 import {makeWorld,figure,mesh} from "./world.mjs";
 
 const $=id=>document.getElementById(id), canvas=$("world"), entry=$("entry"), hud=$("hud"), talk=$("talk");
+const objectiveColor=getComputedStyle(document.documentElement).getPropertyValue("--game-objective").trim();
 const statNames=["Ataque","Defesa","Magia","Velocidade","Vida"];
+let memorySave;
 let selected=classes[0], saved=readSave(), saveBaseline=null;
 for (const cls of classes) {
   const card=document.createElement("button");
@@ -20,6 +22,7 @@ function updateSelection(){
 updateSelection();
 
 function readStoredSave(){
+  if(memorySave!==undefined) return memorySave;
   try { return localStorage.getItem(saveKey); }
   catch { return null; }
 }
@@ -33,7 +36,12 @@ function save(){
   }
   saved={classId:cls.id,name:player.name,x:avatar.g.position.x,z:avatar.g.position.z,yaw,learned:player.learned,forge:player.forge,coins:player.coins,stock:player.stock};
   const next=JSON.stringify(saved);
-  try { localStorage.setItem(saveKey,next); saveBaseline=next; } catch { /* browser storage unavailable */ }
+  if(memorySave!==undefined) memorySave=next;
+  else {
+    try { localStorage.setItem(saveKey,next); }
+    catch { memorySave=next; }
+  }
+  saveBaseline=next;
 }
 
 const scene=new T.Scene();
@@ -54,7 +62,7 @@ try {
 }
 if (renderer) run();
 
-const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene) : {};
+const {walls,solids,roofs,pins,candles,trainer,trainerPin,gardenCanopies,treeTrunks}=renderer ? makeWorld(scene,objectiveColor) : {};
 const map=$("minimap").getContext("2d");
 const temp=new T.Vector3(), targetCamera=new T.Vector3();
 const cameraFocus=new T.Vector3(), shoulderCamera=new T.Vector3();
@@ -100,17 +108,30 @@ function start(data,baseline){
   cameraFollow(1); updateHud(); save();
 }
 if (renderer) {
-  $("start").addEventListener("submit",e=>{
-    e.preventDefault();
-    const name=$("name").value.trim();
-    if (!name) { $("name").focus(); return; }
+  const nameField=$("name");
+  const enter=()=>{
+    if(!nameField.reportValidity()) return;
+    const name=nameField.value.trim();
+    if(!name){nameField.focus();return;}
     const baseline=readStoredSave();
+    const data={...spawn,classId:selected.id,name};
     saved=fromSave(baseline);
-    if(saved && !window.confirm("Entrar em Auralis substituirá o progresso salvo de "+saved.name+". Deseja começar um novo jogo?")){
-      updateSelection();
-      return;
+    if(saved){
+      say("Começar um novo jogo?", "Entrar em Auralis substituirá o progresso salvo de "+saved.name+".",
+        "Substituir progresso",()=>{
+          if(readStoredSave()===baseline) start(data,baseline);
+          else {saved=readSave();updateSelection();}
+        },"Cancelar");
+      $("talk-close").focus();
+    } else start(data,baseline);
+  };
+  $("enter").onclick=enter;
+  $("start").addEventListener("submit",e=>{e.preventDefault();enter();});
+  nameField.addEventListener("keydown",e=>{
+    if(e.key==="Enter" && !e.isComposing){
+      e.preventDefault();
+      if(!e.repeat) enter();
     }
-    start({...spawn,classId:selected.id,name},baseline);
   });
   $("resume").onclick=()=>{
     const baseline=readStoredSave();
@@ -185,6 +206,9 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])
   padEl.addEventListener(event,e=>{if(e.pointerId===padId) resetPad();});
 $("act").onclick=interact; $("hit").onclick=attack; $("spell").onclick=cast; $("trap").onclick=layTrap; $("ult").onclick=ultimate;
 $("talk-close").onclick=()=>talk.close();
+talk.addEventListener("keydown",e=>{
+  if(!playing && e.key==="Enter" && e.repeat) e.preventDefault();
+});
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const here=()=>avatar.g.position;
@@ -193,9 +217,10 @@ function nearby(){
   const p=here();
   return locations.reduce((best,n)=>!(trial && n===trainerHome) && gap(p,n)<(best?gap(p,best):4.3)?n:best,null);
 }
-function say(title,text,label,doAction){
+function say(title,text,label,doAction,closeLabel="Fechar"){
   $("talk-title").textContent=title; $("talk-text").textContent=text;
   $("shop").hidden=true;
+  $("talk-close").textContent=closeLabel;
   const btn=$("talk-action");
   btn.hidden=!label; btn.textContent=label || "";
   btn.onclick=()=>{talk.close();doAction?.();};
@@ -672,7 +697,7 @@ function drawMap(p){
   map.fillStyle="#50435b";map.fillRect(x(-17),z(54),37,35);
   map.fillStyle="#9183a4";
   for(const w of walls) map.fillRect(x(w.x-w.w/2),z(w.z-w.d/2),Math.max(1,w.w*1.08),Math.max(1,w.d*1.19));
-  map.fillStyle="#e7ba77";
+  map.fillStyle=objectiveColor;
   for(const loc of locations){if(trial && loc===trainerHome) continue;map.beginPath();map.arc(x(loc.x),z(loc.z),2.5,0,Math.PI*2);map.fill();}
   map.fillStyle="#d6bcfa";map.font="9px system-ui";map.fillText("N",7,13);
   map.save();map.translate(x(p.x),z(p.z));map.rotate(Math.PI-avatar.g.rotation.y);

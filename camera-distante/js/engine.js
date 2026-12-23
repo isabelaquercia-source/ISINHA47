@@ -58,13 +58,19 @@
       playhead: 0.455,
       boardY: 0.495,
       boardH: 0.138,
-      accent: "#4ade80",
-      pause: "#6366f1",
+      interactive: "#4ade80",
+      interactiveInk: "#102620",
       font: "Outfit, system-ui, sans-serif",
       displayFont: "Fraunces, Georgia, serif",
     },
     window.CD_THEME || {}
   );
+
+  const palette = getComputedStyle(document.documentElement);
+  const objective = palette.getPropertyValue("--game-objective").trim() || "#ffd78e";
+  const danger = palette.getPropertyValue("--game-danger").trim() || "#ff8993";
+  const noteColor = (event, chord) =>
+    event.status === "perfect" ? "#16734f" : event.status === "missed" ? danger : chord?.color || "#888";
 
   const state = {
     playing: false,
@@ -247,10 +253,7 @@
       const bw = Math.max(10, ev.dur * px - 2);
       const top = ys[ch.lo] - step * 0.35;
       const bot = ys[ch.hi] + step * 0.35;
-      let col = ch.color;
-      if (ev.status === "perfect") col = "#16a34a";
-      if (ev.status === "missed") col = "#dc5b57";
-      ctx.fillStyle = col;
+      ctx.fillStyle = noteColor(ev, ch);
       ctx.beginPath();
       const r = 3;
       ctx.moveTo(x + r, top);
@@ -260,7 +263,7 @@
       ctx.arcTo(x, top, x + bw, top, r);
       ctx.fill();
       if (ev.first) {
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = ev.status === "missed" ? "#391821" : "#fff";
         ctx.font = `900 ${portrait ? 14 : 18}px ${theme.font}`;
         ctx.fillText(ch.name, x + 4, (top + bot) / 2 + 5);
       }
@@ -350,12 +353,12 @@
     mctx.clearRect(0, 0, w, h);
     const total = Math.max(1, state.total);
     state.sections.forEach((s) => {
-      mctx.fillStyle = "rgba(250,204,21,0.85)";
+      mctx.fillStyle = objective;
       mctx.fillRect((s.a / total) * w, 1, 1.4, h - 2);
     });
     state.events.forEach((ev) => {
       const ch = CHORDS[ev.chord];
-      mctx.fillStyle = ev.status === "perfect" ? "#22c55e" : ch ? ch.color : "#888";
+      mctx.fillStyle = noteColor(ev, ch);
       mctx.fillRect((ev.beat / total) * w, 4, Math.max(2, (ev.dur / total) * w), h - 8);
     });
     mctx.fillStyle = "#fff";
@@ -368,8 +371,9 @@
     const iconP = document.getElementById("iconPlay");
     const iconZ = document.getElementById("iconPause");
     if (!btn) return;
-    btn.style.background = state.playing ? theme.pause : theme.accent;
-    btn.style.color = state.playing ? "#fff" : "#052e1c";
+    btn.style.background = theme.interactive;
+    btn.style.color = theme.interactiveInk;
+    btn.setAttribute("aria-label", state.playing ? "Pausar" : "Reproduzir");
     if (iconP) iconP.classList.toggle("hidden", state.playing);
     if (iconZ) iconZ.classList.toggle("hidden", !state.playing);
     document.body.classList.toggle("is-playing", state.playing);

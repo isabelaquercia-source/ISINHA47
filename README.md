@@ -6,7 +6,7 @@ Estúdio de jogos de plataforma em português, sem instalação ou dependências
 Abra `criador-de-games/index.html` ou sirva a pasta com:
 
 ```bash
-python -m http.server 8770 --bind 127.0.0.1 --directory criador-de-games
+python -m http.server 8173 --bind 127.0.0.1 --directory criador-de-games
 ```
 
 Escolha um dos três mundos, desenhe plataformas, estrelas e espinhos, posicione
@@ -25,6 +25,57 @@ Testes de modelos, validação, física e condições de vitória/derrota:
 ```bash
 node --test criador-de-games/engine.test.js criador-de-games/editor.test.js criador-de-games/export.test.js
 ```
+
+## Vale dos Bichinhos
+
+Cuide de três bichinhos mágicos, cresça a dragãozinha Lilás e explore o vale
+voando nas costas dela. O **Livro de DIY** reúne cinco invenções ilustradas para
+fazer fora da tela. O progresso fica no navegador. Sem instalação; o mundo 3D
+usa o Three.js local do repositório e requer WebGL.
+
+```bash
+python -m http.server 8774 --bind 127.0.0.1
+node --test vale-dos-bichinhos/core.test.mjs
+```
+
+Abra http://127.0.0.1:8774/vale-dos-bichinhos/. Para testar o voo direto, avance
+Lilás até a fase adulta com **Testar crescimento** e clique em **Montar**. Use
+**WASD** ou as **setas** para avançar, recuar e virar; **Espaço** para subir
+e **Shift** para descer. No toque, segure os botões na tela. Pouse antes de desmontar.
+
+## Central ISINHA — Hub
+
+Casa web do repositório: painel do dia, widgets (anotar, marcar, lembretes,
+atividades) e portais para cada interface. Sirva a raiz para os links abrirem.
+
+```bash
+python3 -m http.server 8790 --bind 127.0.0.1 --directory .
+```
+
+Abra http://127.0.0.1:8790/hub/. Testes: `node --test hub/core.test.js`.
+
+## CORPO · Ombro
+
+Protótipo interativo da escápula direita (vista posterior): Atlas editorial,
+Relevo 2,5D e Estudo técnico, com dados locais imutáveis e medição em unidades
+da prancha. Sem dependências externas.
+
+```bash
+python3 -m http.server 8780 --bind 127.0.0.1 --directory corpo-ombro
+```
+
+Abra http://127.0.0.1:8780. Testes: `node --test corpo-ombro/core.test.js`.
+
+## Manual do corpo
+
+Consulta de renderização do corpo humano em SVG e Canvas: marcos, paths,
+cúbicas, parábolas e profundidade, da linha de fora ao osso. Sem dependências.
+
+```bash
+python3 -m http.server 8770 --bind 127.0.0.1 --directory manual-anatomico
+```
+
+Abra http://127.0.0.1:8770. Testes: `node --test manual-anatomico/atlas.test.js`.
 
 ## Devin Studio
 
@@ -126,3 +177,15 @@ python3 -m http.server 8767 --bind 127.0.0.1 --directory camera-distante
 ```
 
 Depois acesse `http://127.0.0.1:8767`.
+
+## Crônicas da Arena (JRPG 3D)
+
+Jogo completo em um único HTML + Three.js, inspirado em Dragon Quest Heroes:
+seleção de classe (Paladino, Arqueiro, Mago), mapa aberto, combate e Arena
+central com ondas de inimigos.
+
+```bash
+python3 -m http.server 8769 --bind 127.0.0.1 --directory dq-heroes-jrpg
+```
+
+Depois acesse `http://127.0.0.1:8769`.
