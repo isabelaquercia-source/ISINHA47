@@ -55,9 +55,13 @@ function limparControles() {
 }
 
 function salvarRecorde() {
-  if (s.pontos <= recorde) return;
-  recorde = s.pontos;
-  try { localStorage.setItem(recordKey, String(recorde)); } catch { /* Mantém o recorde em memória. */ }
+  try {
+    const salvo = Number(localStorage.getItem(recordKey)) || 0;
+    recorde = Math.max(recorde, salvo, s.pontos);
+    if (recorde > salvo) localStorage.setItem(recordKey, String(recorde));
+  } catch {
+    recorde = Math.max(recorde, s.pontos);
+  }
 }
 
 function painel() {
