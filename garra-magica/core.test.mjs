@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BEARS, BOUNDS, CHUTE, ROUND_SECONDS, createRound, drop, target, tick } from './core.mjs';
+import { readHand } from './gesture.mjs';
+
+function start() {
+  const round = createRound();
+  round.phase = 'aim';
+  return round;
+}
+
+function playTurn(round, random = () => 0) {
+  const events = [];
+  const phases = [];
+  for (let i = 0; i < 280 && !['aim', 'end'].includes(round.phase); i++) {
+    if (phases.at(-1) !== round.phase) phases.push(round.phase);
+    if (round.phase === 'release') {
+      assert.equal(round.x, CHUTE.x);
+      assert.equal(round.z, CHUTE.z);
+    }
+    events.push(...tick(round, .02, {}, random));
+  }
+  return { events, phases };
+}
+
+test('centered drop captures, carries and awards exactly one bear at the chute', () => {
+  const round = start();
+  const expected = target(round).bear;
+  assert.equal(expected.name, 'Chiclete');
+  assert.equal(drop(round), true);
+  assert.equal(drop(round), false);
+  assert.deepEqual(playTurn(round), {
+    events: ['grab', 'win'],
+    phases: ['down', 'close', 'up', 'carry', 'release', 'return'],
+  });
+  assert.equal(round.credits, BEARS.length - 1);
+  assert.equal(round.score, 1);
+  assert.equal(round.phase, 'aim');
+  assert.equal(expected.won, true);
+  assert.equal(target(round), null);
+});
+
+test('miss and slipped bear spend a token without scoring', () => {
+  const round = start();
+  [round.x, round.z] = [-1.55, 1.1];
+  assert.equal(target(round), null);
+  assert.equal(drop(round), true);
+  assert.deepEqual(playTurn(round).events, ['miss']);
+  round.x = .49;
+  const bear = target(round).bear;
+  assert.equal(drop(round), true);
+  assert.deepEqual(playTurn(round).events, ['grab', 'slip']);
+  for (let i = 0; i < 100; i++) tick(round, .02);
+  assert.equal(round.score, 0);
+  assert.equal(round.credits, BEARS.length - 2);
+  assert.equal(bear.y, 0);
+  assert.equal(bear.won, false);
+});
+
+test('aiming is bounded and the timer or last credit ends the round', () => {
+  const round = start();
+  assert.equal(round.time, ROUND_SECONDS);
+  tick(round, 4, { x: 1, z: -1 });
+  assert.equal(round.x, BOUNDS.x);
+  assert.equal(round.z, -BOUNDS.z);
+  assert.deepEqual(tick(round, ROUND_SECONDS), ['end']);
+  assert.equal(drop(round), false);
+
+  const fresh = start();
+  fresh.credits = 1;
+  assert.equal(drop(fresh), true);
+  assert.deepEqual(playTurn(fresh).events, ['grab', 'win', 'end']);
+});
+
+test('every plushie has a reachable center and all nine fit in the collection', () => {
+  const round = start();
+  for (const bear of round.bears) {
+    assert.ok(Math.abs(bear.x) < BOUNDS.x && Math.abs(bear.z) < BOUNDS.z);
+    [round.x, round.z] = [bear.x, bear.z];
+    assert.equal(target(round).bear, bear);
+    assert.equal(drop(round), true);
+    assert.ok(playTurn(round).events.includes('win'));
+  }
+  assert.equal(round.phase, 'end');
+  assert.equal(round.score, 9);
+  assert.equal(round.credits, 0);
+});
+
+test('gesture recognition mirrors horizontal steering and identifies a closing hand', () => {
+  const points = Array.from({ length: 21 }, () => ({ x: .3, y: .65 }));
+  points[0] = { x: .3, y: .85 };
+  for (const i of [8, 12, 16, 20]) points[i] = { x: .3, y: .3 };
+  const open = readHand(points);
+  assert.equal(open.open, true);
+  assert.equal(open.closed, false);
+  assert.ok(open.x > 0 && open.z > 0);
+  for (const i of [8, 12, 16, 20]) points[i] = { x: .3, y: .65 };
+  assert.equal(readHand(points).closed, true);
+  assert.equal(readHand([]), null);
+});
