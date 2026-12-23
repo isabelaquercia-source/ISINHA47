@@ -93,7 +93,7 @@ try{
   await waitFor('document.readyState==="complete"&&document.querySelectorAll(".card").length===12');
  };
  const center=async selector=>evalPage('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()');
- const drag=async (piece,slot,touch=false,offset=0)=>{
+ const drag=async (piece,slot,touch=false,offset=0,grip=0)=>{
   const source='[data-piece="'+piece+'"]', destination='[data-slot="'+slot+'"]';
   const initial=[(await center(source)).y,(await center(destination)).y].sort((a,b)=>a-b);
   const height=await evalPage('innerHeight');
@@ -102,12 +102,19 @@ try{
   }
   const from=await center(source);
   const to=await center(destination);
+  from.x+=grip;
   to.x+=offset;
   assert.equal(await evalPage('document.elementFromPoint('+from.x+','+from.y+')?.closest(".piece")?.dataset.piece'),String(piece),'Pointer can reach the piece');
   assert(from.y>=0&&to.y>=0&&from.y<(await evalPage('innerHeight'))&&to.y<(await evalPage('innerHeight')),'Drag endpoints visible');
   const mid={x:Math.round((from.x+to.x)/2),y:Math.round((from.y+to.y)/2)};
   if(touch){
-   for(const [type,touchPoints] of [['touchStart',[from]],['touchMove',[mid]],['touchMove',[to]],['touchEnd',[]]])await cmd('Input.dispatchTouchEvent',{type,touchPoints});
+   await evalPage('window.lastTouchMove=null;document.onpointermove=event=>{if(event.pointerType==="touch")window.lastTouchMove=event.clientX+","+event.clientY}');
+   for(const [type,touchPoints] of [['touchStart',[from]],['touchMove',[mid]],['touchMove',[to]]])await cmd('Input.dispatchTouchEvent',{type,touchPoints});
+   await waitFor('window.lastTouchMove==='+JSON.stringify(to.x+','+to.y));
+   const preview=await evalPage('document.querySelector(".slot.drop-target")?.dataset.slot');
+   await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert.equal(await evalPage('document.querySelector(".slot.drop-target")'),null,'Drop preview clears on release');
+   return preview;
   }else{
    for(const [type,point,buttons] of [['mousePressed',from,1],['mouseMoved',mid,1],['mouseMoved',to,1],['mouseReleased',to,0]]){
     await cmd('Input.dispatchMouseEvent',{type,...point,button:'left',buttons,clickCount:type==='mouseMoved'?0:1});
@@ -169,8 +176,22 @@ try{
   await click('[data-size="5"]');
   assert.equal(await evalPage('document.querySelectorAll(".piece").length'),25);
   assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'Mobile overflow at '+width);
+  assert(await evalPage('document.querySelector(".tray-section").getBoundingClientRect().bottom<=document.querySelector(".stats").getBoundingClientRect().top'),'Mobile stats stay below the tray');
+  assert(await evalPage('["#hint","#reset"].every(sel=>document.querySelector(sel).offsetHeight>=44)'),'Mobile control touch targets');
   await drag(0,0,true);
   assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),1,'Touch drop at '+width);
+  const cellWidth=await evalPage('document.querySelector(".slot").getBoundingClientRect().width');
+  const pieceWidth=await evalPage(`document.querySelector('[data-piece="1"]').getBoundingClientRect().width`);
+  assert.equal(await drag(1,1,true,Math.round(cellWidth*.83),Math.round(pieceWidth*.45)),'1','Preview follows the ghost center even when the finger is over a neighbor');
+  assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),2,'Off-center grip lands on the highlighted slot');
+  assert.equal(await drag(2,2,true,-Math.round(width*.46)),undefined,'No preview outside the board');
+  assert.equal(await evalPage('document.querySelector("#moves").textContent'),'2','Releasing outside the board does not cost a move');
+  for(const [selector,state] of [['[data-piece="2"]','document.querySelector(".piece.selected")?.dataset.piece==="2"'],['[data-slot="2"]','document.querySelectorAll(".slot.filled").length===3']]){
+   const point=await center(selector);
+   await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+   await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await waitFor(state);
+  }
   await solve();
   assert.equal(await evalPage('document.querySelector("#victory").open'),true);
   assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'Mobile victory overflow at '+width);

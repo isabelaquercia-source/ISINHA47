@@ -47,6 +47,7 @@ h1 span{color:var(--purple)}
 .slot:focus-visible{z-index:1;outline-offset:-4px}
 .slot.filled{border:0}
 .slot.reject{background:#f7498066}
+.slot.drop-target{outline:3px solid #7042dc;outline-offset:-3px}
 .board.choosing .slot:not(.filled){cursor:crosshair}
 .board-caption{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;font-size:.77rem;color:var(--mute);font-weight:650}
 meter{width:30%;min-width:55px;height:9px;border:none;background:#efe8f9;border-radius:12px}
@@ -75,7 +76,7 @@ meter::-webkit-meter-optimum-value{background:#9066dc;border-radius:12px}
 .piece:hover{box-shadow:0 0 0 2px #ac87ea}
 .piece.selected{outline:3px solid #7042dc;outline-offset:1px}
 .piece.dragging{opacity:.27}
-.ghost{position:fixed;top:0;left:0;pointer-events:none;z-index:20;border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #29194450}
+.ghost{position:fixed;top:0;left:0;pointer-events:none;z-index:20;border-radius:6px;overflow:hidden;opacity:.8;box-shadow:0 8px 24px #29194450}
 .gallery{padding-block:34px 40px;scroll-margin-top:12px}
 .gallery h2{font-size:clamp(1.65rem,4vw,2.4rem);letter-spacing:-.055em;margin:2px 0 4px}
 .gallery p:not(.eyebrow){color:var(--mute);font-size:.88rem}
@@ -101,7 +102,13 @@ dialog p{position:relative;font-size:.9rem;color:var(--mute)}
 @keyframes fall{to{transform:translate(var(--drift),340px) rotate(510deg);opacity:.15}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:760px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-deco{right:2%;width:110px}.subtitle{max-width:30rem}}
-@media(max-width:590px){.wrap{width:calc(100% - 26px)}.site-top{padding-block:12px}.hero{padding-block:25px 20px}.hero-deco{display:none}.game{grid-template-columns:minmax(0,1fr);border-radius:20px}.game-right{display:contents}.level-section{grid-row:1}.stats{margin:0}.tray-section{margin-top:-5px}.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gallery{padding-block:27px}.game-left{grid-row:2}}
+@media(max-width:590px){
+ .wrap{width:calc(100% - 26px)}.site-top{padding-block:12px}.hero{padding-block:15px 12px}.hero-deco,.hero .kicker{display:none}
+ .game{grid-template-columns:minmax(0,1fr);row-gap:10px;border-radius:20px}.game-right{display:contents}
+ .level-section{grid-row:1}.game-left{grid-row:2}.tray-section{grid-row:3}.stats{grid-row:4;margin:0}
+ .hint,.reset{min-height:44px}.reset{padding-inline:8px}
+ .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gallery{padding-block:27px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.confetti{display:none}}
 </style>
 </head>
@@ -141,7 +148,7 @@ dialog p{position:relative;font-size:.9rem;color:var(--mute)}
 <div class="stat"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 7 4-4 4 4M7 3v14m14 0-4 4-4-4m4 4V7"/></svg><div><b id="moves">0</b><span>Jogadas</span></div></div>
 </div>
 <div class="tray-section"><div class="tray-head"><h3>Pecinhas</h3><button type="button" class="reset" id="reset">↻ Recomeçar</button></div>
-<p class="instructions" id="instructions">Arraste uma peça ou toque nela e depois em um quadrado do tabuleiro.</p>
+<p class="instructions" id="instructions">Arraste uma peça ou toque nela e depois no quadrado.</p>
 <div id="tray" class="tray" role="group" aria-label="Peças disponíveis" aria-describedby="instructions"></div></div>
 </div>
 </section>
@@ -383,11 +390,19 @@ function select(piece){
  if(piece){piece.classList.add('selected');piece.setAttribute('aria-pressed','true');}
  board.classList.toggle('choosing',!!piece);
 }
+function togglePiece(piece,moveFocus=false){
+ select(selected===piece?null:piece);
+ if(selected){
+  announce('Peça selecionada. Escolha um quadrado.');
+  if(moveFocus)board.querySelector('.slot:not(:disabled)')?.focus();
+ }
+}
 function clearDrag(){
  if(!drag)return;
- const {piece,id,ghost}=drag;
+ const {piece,id,ghost,target}=drag;
  drag=null;
  ghost?.remove();
+ target?.classList.remove('drop-target');
  piece.classList.remove('dragging');
  if(piece.hasPointerCapture(id))piece.releasePointerCapture(id);
 }
@@ -470,11 +485,9 @@ function attempt(piece,slot,moveFocus=false){
  if(finished||!piece?.isConnected)return;
  if(started===null)started=performance.now();
  moves++;
- if(!slot||slot.disabled||piece.dataset.piece!==slot.dataset.slot){
-  if(slot&&!slot.disabled){
-   slot.classList.add('reject');
-   setTimeout(()=>slot.classList.remove('reject'),220);
-  }
+ if(piece.dataset.piece!==slot.dataset.slot){
+  slot.classList.add('reject');
+  setTimeout(()=>slot.classList.remove('reject'),220);
   updateStats();
   announce('Ainda não encaixou. Tente outro quadrado.');
   return;
@@ -494,16 +507,10 @@ function attempt(piece,slot,moveFocus=false){
 function placeGhost(event){
  drag.ghost.style.transform='translate('+(event.clientX-drag.dx)+'px,'+(event.clientY-drag.dy)+'px)';
 }
-function nearestSlot(x,y,piece){
- const bounds=board.getBoundingClientRect();
- const target=board.querySelector('[data-slot="'+piece.dataset.piece+'"]');
- const cell=target.getBoundingClientRect();
- const centerX=x-drag.dx+cell.width/2, centerY=y-drag.dy+cell.height/2;
- if(Math.abs(centerX-cell.left-cell.width/2)<=cell.width*.33&&Math.abs(centerY-cell.top-cell.height/2)<=cell.height*.33)return target;
- if(x<bounds.left||y<bounds.top||x>=bounds.right||y>=bounds.bottom)return null;
- const col=Math.min(size-1,Math.floor((x-bounds.left)/bounds.width*size));
- const row=Math.min(size-1,Math.floor((y-bounds.top)/bounds.height*size));
- return board.querySelector('[data-slot="'+(row*size+col)+'"]');
+function dropSlot(event){
+ const x=event.clientX-drag.dx+drag.w/2;
+ const y=event.clientY-drag.dy+drag.h/2;
+ return document.elementFromPoint(x,y)?.closest('.slot:not(:disabled)')??null;
 }
 tray.addEventListener('pointerdown',event=>{
  const piece=event.target.closest('.piece');
@@ -511,7 +518,7 @@ tray.addEventListener('pointerdown',event=>{
  suppressClick=null;
  const from=piece.getBoundingClientRect();
  const cell=board.querySelector('.slot').getBoundingClientRect();
- drag={piece,id:event.pointerId,x:event.clientX,y:event.clientY,dx:(event.clientX-from.left)*cell.width/from.width,dy:(event.clientY-from.top)*cell.height/from.height,w:cell.width,h:cell.height,ghost:null};
+ drag={piece,id:event.pointerId,x:event.clientX,y:event.clientY,dx:(event.clientX-from.left)*cell.width/from.width,dy:(event.clientY-from.top)*cell.height/from.height,w:cell.width,h:cell.height,ghost:null,target:null};
  piece.setPointerCapture(event.pointerId);
 });
 tray.addEventListener('pointermove',event=>{
@@ -530,15 +537,24 @@ tray.addEventListener('pointermove',event=>{
   drag.piece.classList.add('dragging');
  }
  placeGhost(event);
+ const target=dropSlot(event);
+ if(target!==drag.target){
+  drag.target?.classList.remove('drop-target');
+  target?.classList.add('drop-target');
+  drag.target=target;
+ }
 });
 tray.addEventListener('pointerup',event=>{
  if(drag?.id!==event.pointerId)return;
  const {piece,ghost}=drag;
- const slot=ghost?nearestSlot(event.clientX,event.clientY,piece):null;
+ const slot=ghost?dropSlot(event):null;
  clearDrag();
  if(ghost){
   suppressClick=piece;
-  attempt(piece,slot);
+  if(slot)attempt(piece,slot);
+ }else if(event.pointerType==='touch'){
+  suppressClick=piece;
+  togglePiece(piece);
  }
 });
 function cancelPointer(event){if(drag?.id===event.pointerId)clearDrag();}
@@ -548,11 +564,7 @@ tray.addEventListener('click',event=>{
  const piece=event.target.closest('.piece');
  if(!piece)return;
  if(piece===suppressClick&&event.detail){suppressClick=null;return;}
- select(selected===piece?null:piece);
- if(selected){
-  announce('Peça selecionada. Escolha um quadrado.');
-  if(event.detail===0)board.querySelector('.slot:not(:disabled)')?.focus();
- }
+ togglePiece(piece,event.detail===0);
 });
 board.addEventListener('click',event=>{
  const slot=event.target.closest('.slot');
