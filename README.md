@@ -1,5 +1,17 @@
 # ISINHA47
 
+## Mundo em Peças
+
+Doze quebra-cabeças ilustrados com temas diferentes, três dificuldades e
+recordes locais. Jogue no computador ou no celular, sem instalar nada.
+
+```bash
+python -m http.server 8775 --bind 127.0.0.1
+node quebra-cabeca-temas/smoke.mjs
+```
+
+Abra http://127.0.0.1:8775/quebra-cabeca-temas/.
+
 ## Garra Mágica — Clube dos Ursinhos
 
 Máquina de garra 3D com nove ursinhos de pelúcia colecionáveis e rodadas de três
@@ -13,7 +25,9 @@ python -m http.server 8775 --bind 127.0.0.1 --directory garra-magica
 node --test garra-magica/core.test.mjs
 ```
 
-Abra http://127.0.0.1:8775/. Não é necessário instalar dependências.
+Abra http://127.0.0.1:8775/. Se já estiver servindo a raiz do repositório
+na porta 8775, abra http://127.0.0.1:8775/garra-magica/ sem iniciar outro
+servidor. Não é necessário instalar dependências.
 
 ## Vale dos Bichinhos
 
