@@ -829,12 +829,21 @@
 
   btnHub.addEventListener('click', () => { sfx.click(); goHub(); });
   hubCards.forEach((btn, idx) => {
-    btn.addEventListener('mouseenter', () => { hubFocusIdx = idx; updateHubFocus(); });
+    function highlight() { hubFocusIdx = idx; updateHubFocus(); }
+    btn.addEventListener('mouseenter', highlight);
+    btn.addEventListener('focus', highlight);
     btn.addEventListener('click', () => startGame(btn.dataset.game));
   });
 
   function updateHubFocus() {
     hubCards.forEach((c, i) => c.classList.toggle('focused', i === hubFocusIdx));
+  }
+  function moveHubFocus(step) {
+    hubFocusIdx = (hubFocusIdx + hubCards.length + step) % hubCards.length;
+    updateHubFocus();
+    hubCards[hubFocusIdx].focus();
+    hubNavCooldown = 0.28;
+    sfx.click();
   }
   updateHubFocus();
 
@@ -1664,8 +1673,8 @@
     if (currentMode === 'hub' && !handlingModal) {
       hubNavCooldown = Math.max(0, hubNavCooldown - dt);
       if (hubNavCooldown <= 0) {
-        if (i1.dx > 0.5 || i2.dx > 0.5) { hubFocusIdx = (hubFocusIdx + 1) % hubCards.length; updateHubFocus(); hubNavCooldown = 0.28; sfx.click(); }
-        else if (i1.dx < -0.5 || i2.dx < -0.5) { hubFocusIdx = (hubFocusIdx + hubCards.length - 1) % hubCards.length; updateHubFocus(); hubNavCooldown = 0.28; sfx.click(); }
+        if (i1.dx > 0.5 || i2.dx > 0.5) moveHubFocus(1);
+        else if (i1.dx < -0.5 || i2.dx < -0.5) moveHubFocus(-1);
         else if (i1.actionPressed || i2.actionPressed) { startGame(hubCards[hubFocusIdx].dataset.game); }
       }
     }

@@ -194,6 +194,15 @@ try{
      await beyKey('keyUp','Enter','Enter',13);
      assert.equal(await evaluate(`${hub}.querySelector("#muteIcon").textContent`),'🔊','Gameplay keys do not toggle sound');
      await hubClick('#btnHub');
+     await evaluate(`${hub}.querySelector('[data-game="garden"]').focus()`);
+     await beyKey('keyDown','ArrowRight','ArrowRight',39);
+     await waitFor(`${hub}.querySelector("#hubCards .focused").dataset.game==="platformer"`);
+     await beyKey('keyUp','ArrowRight','ArrowRight',39);
+     assert.equal(await evaluate(`${hub}.activeElement.dataset.game`),'platformer','Arrow navigation moves DOM focus with the highlight');
+     await beyKey('keyDown','Space',' ',32);
+     await beyKey('keyUp','Space',' ',32);
+     await waitFor(`${hub}.querySelector("#modeTitle").textContent==="Ilha das Estrelas"`);
+     await hubClick('#btnHub');
     }
     await hubClick('[data-game="beyblade"]');
     await waitFor('!!document.querySelector(".bey-start")');
