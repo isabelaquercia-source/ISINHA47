@@ -62,3 +62,11 @@ python3 -m http.server 8770 --bind 127.0.0.1 --directory escapula-3d
 ```
 
 Depois acesse `http://127.0.0.1:8770`. A página carrega o Three.js r128 do cdnjs, então precisa de internet.
+
+### Trapézio e respiração alta
+
+- A chave "Trapézio" liga a camada de cima, com as três partes numeradas: 5 superior, 6 média e 7 inferior. Cada parte mostra se encurta ou alonga no atalho escolhido.
+- "Ver embaixo" deixa o trapézio translúcido para mostrar os músculos de baixo. Os números dele saem do desenho, para não cobrir os de baixo.
+- Em "Respirar", o modo "Alta" mostra a respiração que sobe o peito e os ombros. O trapézio superior e o elevador da escápula trabalham mais, e a página explica o que muda.
+- Os números só aparecem ou somem quando a câmera para, quando o atalho muda ou quando uma camada liga ou desliga. A respiração sozinha nunca faz um número piscar.
+- Um número que não cabe na vista aparece vazado na legenda.

@@ -110,6 +110,14 @@ h1{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
 /* com a cor ligada, o disco do número toma a cor com que o músculo está pintado: a legenda vira a chave das cores */
 .key button .num.is-short{background:var(--tint-red);color:var(--plate-num-fg)}
 .key button .num.is-long{background:var(--tint-blue);color:var(--plate-num-fg)}
+/* número FORA do desenho nesta vista (só com uma camada ligada; o ui.js segue a decisão do app): vazado — só o contorno,
+   sem preenchimento — nas duas legendas; o nome acessível ganha "(fora do desenho nesta vista)" (.fora-txt) */
+.key button[data-muscle] .num.is-out{background:none;color:var(--plate-num);box-shadow:inset 0 0 0 1.5px currentColor}
+.key button[aria-pressed="true"] .num.is-out{color:var(--plate-accent)}
+.key.has-sel button[aria-pressed="false"] .num.is-out{color:var(--plate-dim)}
+.leg-head .num.is-out,.leg-head[aria-pressed="true"] .num.is-out{background:none;color:var(--num-bg);box-shadow:inset 0 0 0 1.5px currentColor}
+.leg-head[aria-pressed="true"] .num.is-out{color:var(--accent)}
+.fora-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* "Elevador da escápula" ocupa duas linhas na legenda estreita (celular, tablet em pé, celular deitado); quando a
    leitura aparece, a segunda linha passa a ser a leitura e o nome fica só "Elevador" (o resto continua lá para o
    leitor de tela): a legenda não cresce */
@@ -444,6 +452,7 @@ h2{margin:0;font-family:var(--display);font-stretch:condensed;font-weight:700;fo
       </div>
       <p class="tint-key" id="ev-tint-key" hidden><span><i class="r"></i>vermelho: encurta</span><span><i class="b"></i>azul: alonga</span></p>
       <p class="note" id="ev-trap-note" hidden>O trapézio é o músculo mais de fora das costas: ele cobre o elevador e os romboides (1&nbsp;a&nbsp;3). “Ver embaixo” deixa o trapézio transparente.</p>
+      <p class="note" id="ev-under-note" hidden>Em ‘Ver embaixo’ os números do trapézio saem do desenho para não cobrir os de baixo.</p>
       <div class="breath" id="ev-breath" hidden>
         <div class="seg" role="group" aria-label="Como respirar">
           <button type="button" id="ev-b-baixa" data-modo="baixa" aria-pressed="true"><b>Baixa</b> <span>(costelas)</span></button>

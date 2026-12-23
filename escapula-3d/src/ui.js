@@ -450,7 +450,7 @@ function leituras(st, cache){
     const k = KEY[n];
     k.leg.hidden = !f; k.now.hidden = !mostra;
     k.btn.classList.toggle('has-read', mostra);
-    k.num.className = 'num' + (pinta ? ' ' + pinta : '');
+    k.num.className = 'num' + (pinta ? ' ' + pinta : '') + (foraN[n] ? ' is-out' : '');           // vazado: fora do desenho (rodada 9)
     if (!f) continue;
     k.leg.className = 'leg-now ' + f.cls; k.leg.lastElementChild.textContent = f.txt;
     k.now.className = 'key-now ' + f.cls; k.now.textContent = f.curto;
@@ -478,6 +478,29 @@ function selecionar(n){
   if (sel) mostrarNaLegenda(sel, false);                 // escolhido na legenda completa: a do canto mostra o mesmo item
 }
 for (const b of itens) b.addEventListener('click', () => selecionar(Number(b.dataset.muscle)));
+
+/* Legenda honesta (SPEC 12 'markers', rodada 9, V4): com alguma camada ligada e os números à mostra, a linha cujo número
+   NÃO está no desenho (EVAPP.markersShown / onMarkers: a decisão do app, não o quadro) mostra o número vazado e o nome
+   acessível ganha "(fora do desenho nesta vista)" — nas duas legendas. Vale para 5–7 que a decisão tirou e para 1–4
+   encobertos pela camada opaca. Com as camadas desligadas, a legenda é a de antes (nada muda nela). */
+const FORA = ' (fora do desenho nesta vista)', foraN = {};
+let mostrados = null;
+const algumaCamada = () => { try { const l = APP.layers || {}; return Object.keys(l).some(k => l[k]); } catch (e) { return false; } };
+function legendaHonesta(){
+  const vale = !!mostrados && algumaCamada() && numerosOn();
+  for (const b of itens){
+    const n = Number(b.dataset.muscle), fora = vale && mostrados[n] === false, num = b.querySelector('.num');
+    foraN[n] = fora;
+    if (num) num.classList.toggle('is-out', fora);
+    let x = b.querySelector('.fora-txt');
+    if (!x && fora){
+      x = document.createElement('span'); x.className = 'fora-txt'; x.textContent = FORA;
+      const nome = b.querySelector('.key-name, .leg-name'); b.insertBefore(x, nome ? nome.nextSibling : null);
+    }
+    if (x) x.hidden = !fora;
+  }
+}
+if (typeof APP.onMarkers === 'function') APP.onMarkers(o => { mostrados = o; legendaHonesta(); });
 
 /* Legenda do canto com 7 itens (trapézio ligado). Ela fica presa no canto de cima, por cima do desenho: com 7 linhas
    desceria até o meio do ombro. Então a caixa não passa de onde os 4 itens de sempre terminam (medido a cada mudança
@@ -558,7 +581,7 @@ function chave(id, inicial, fn){
   ler.set = v => { if (!!v !== on) muda(v); };                                          // ligar/desligar pelo código (atalhos)
   return ler;
 }
-const numerosOn = chave('ev-t-num', true, on => APP.setMarkers(on));
+const numerosOn = chave('ev-t-num', true, on => { APP.setMarkers(on); legendaHonesta(); });
 chave('ev-t-body', true, on => { corpoOn = on; aplicarVisiveis(); });
 
 /* Respirar: baixa (costelas; a de sempre) ou alta (os ombros sobem a cada inspiração). A escolha aparece com a
@@ -658,6 +681,7 @@ const trapezio = chave('ev-t-trap', false, on => {
   if (typeof APP.setLayer === 'function') APP.setLayer('trapezius', on);               // antes de a peça existir o app guarda o pedido
   for (const el of document.querySelectorAll('.trap')) el.hidden = !on;
   btnBaixo.hidden = !on; $('ev-trap-note').hidden = !on; keyBox.classList.toggle('has-trap', on);
+  $('ev-under-note').hidden = !(on && transparente()); legendaHonesta();             // rodada 9 (V4)
   if (sel && sel < 5) aplicarVisiveis();                                                // "ver só este" de 1 a 4 continua só com ele
   canvas.setAttribute('aria-label', on ? ROTULO.replace('e o serrátil anterior.', 'e o serrátil anterior, com o trapézio por cima.') : ROTULO);
   for (let n = 5; n <= 7; n++) delete ultimo[n];
@@ -672,6 +696,7 @@ const trapezio = chave('ev-t-trap', false, on => {
 });
 const transparente = chave('ev-t-under', false, on => {
   try { APP.parts.trapezius.setOpacity(on ? 0.4 : 1); } catch (e) { /* fica opaco */ }
+  $('ev-under-note').hidden = !(on && trapOn);                                           // os números do trapézio saem do desenho (rodada 9, V2)
   if (on){ if (sel) mostrarNaLegenda(sel, false); else mostrarNaLegenda(1, true); }     // transparente: 1 a 3 voltam ao desenho
 });
 /* "Ver na prancha" (respiração alta): prepara a prancha para o que a explicação descreve — todos os músculos e os

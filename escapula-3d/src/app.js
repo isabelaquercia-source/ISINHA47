@@ -23,13 +23,22 @@
              · (rodada 7, C6-03) e também `alt: {pos(state), normal(state), ref?}`, opcional: uma âncora alternativa
                (no trapézio, a da vista De lado; principal e alternativa são pontos livres, escolhidos por medida).
                (rodada 8) `ref: {pos, normal}`, opcional, na definição e na `alt`: a normal de referência constante
-               da âncora. A escolha depende SÓ da câmera: d = s(alt) − s(principal), s = cosseno entre `ref.normal` e
-               a direção da câmera; a tela passa para a alternativa com d > MK_ON e volta com d < MK_OFF (histerese;
-               câmera parada não troca, respirar e animar atalho não trocam); shot() usa a mesma regra, sem memória
-               (d > MK_ON). Na troca o disco que sai se apaga em MK_MS e só muda de lugar depois de um quadro
-               desenhado apagado (m.tk). Colisão (só 5–7, camadas): um 5–7 a < 1,25 disco de um 1–4 aceso se apaga
-               em ~150 ms e só volta acima de 1,4 disco (m.col; m.dCol guarda a distância); os 1–4 nunca mudam.
-               Marcador sem `alt`: escolha nenhuma. Detalhes junto de escolheAncora e mkColisao.
+               da âncora. A câmera pede a alternativa com d = s(alt) − s(principal) > MK_ON e a principal com
+               d < MK_OFF (s = cosseno entre `ref.normal` e a direção da câmera; histerese); shot() usa a mesma regra,
+               sem memória (d > MK_ON). (rodada 9) A troca de âncora só acontece numa decisão (abaixo).
+             · (rodada 9, SPEC 12 'markers' V1–V6 — no lugar da colisão por quadro da rodada 8) números de CAMADA
+               (n ≥ 5) aparecem por DECISÃO, só em "momentos de decisão" (câmera parada depois de girar/arrastar, fim
+               da transição, estado escolhido mudou — inclusive o fim do deslize de um atalho —, camada, opacidade da
+               camada, visibilidade, Números, tamanho do número, modo/liga-desliga da respiração e o fim da rampa de
+               parada, tamanho da tela ou da legenda/botões, shot()); a respiração sozinha nunca os acende nem apaga.
+               A decisão avalia o ciclo (breath 0 e 1, com a regra da alta se for o modo) e pede: de frente, ≥ 60% do
+               disco visível e ≥ 60% sobre a própria parte, fora da legenda e dos botões, camada não translúcida
+               ("ver embaixo": os números dela saem), a ≥ 1,4 disco de todo número MENOR que vá aparecer. Durante giro,
+               arraste e atalho animado qualquer número (1–4 também) pode apagar, mas só acende no fim.
+               Def. do marcador: `parte` (opcional) = o userData.n da malha que é a parte dele (sem ela: a ordem + 1).
+             · EVAPP.markersShown() → {n: bool} (a decisão atual; 1–4: aceso em algum estado avaliado) ·
+               EVAPP.onMarkers(fn) → fn({n: bool}) quando a decisão muda; devolve a função que cancela.
+               Detalhes junto de decide().
      Tinta   · EVAPP.tintColors = {short, long, shortSoft, longSoft} (sRGB) · EVAPP.tintFor(strain) → [r, g, b, k]
                (rodada 5) k = 0 enquanto Math.round(|strain|·100) < 3 — o MESMO limiar do disco cinza da legenda
                (|strain| < 2,5%) —, depois rampa suave (smoothstep) curta: metade a 2,55%, toda (0,97) a 2,6% (rodada 7;
@@ -125,6 +134,7 @@ try {
   /* sem WebGL a API inteira continua existindo (no-op), para a interface não quebrar na primeira chamada */
   for (const k of ['setCamera', 'setVisible', 'setBreathing', 'setMarkers', 'setTint', 'invalidate', 'setMarkerSize', 'orbit', 'zoom', 'setLayer']) APP[k] = () => {};
   APP.onCamera = () => () => {}; APP.onState = () => () => {}; APP.tintFor = () => [0, 0, 0, 0]; APP.tintOn = false;
+  APP.markersShown = () => ({}); APP.onMarkers = () => () => {};
   APP.layers = Object.freeze({}); APP.breathMode = 'baixa'; Object.defineProperty(APP, 'stateEff', {get: () => APP.state, enumerable: true});
   APP.setState = parcial => { Object.assign(APP.state, parcial || {}); };
   APP.getCamera = () => ({az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]});
@@ -259,6 +269,7 @@ function orbitBy(daz, del, rollK){
 const camListeners = [], camEvt = {az: 0, el: 0, dist: 0, fov: 0, roll: 0, target: [0, 0, 0]};
 let camQuiet = 0, camTelling = false;
 function camChanged(origem){
+  if (!camQuiet){ if (origem === 'set') pedeDecisao(); else mkMexe(origem === 'anim' ? 0 : MK_PARADO); }   // números (rodada 9): parou × anda
   if (camQuiet || camTelling || !camListeners.length) return;
   camTelling = true;
   for (let i = 0; i < camListeners.length; i++){
@@ -284,7 +295,7 @@ function camRestore(p){
   cam.az = p.az; cam.el = p.el; cam.roll = p.roll; cam.fov = p.fov; cam.dist = p.dist; cam.target.set(p.target[0], p.target[1], p.target[2]);
   piv.y = p.y; piv.d = p.d; piv.h = p.h; piv.f = p.f;
 }
-function stopCamAnim(){ camAnim = null; }
+function stopCamAnim(){ if (camAnim){ camAnim = null; invalidate(); } }       // parou no meio: o quadro seguinte vê (números)
 function stepCamAnim(t){
   const A = camAnim, a = A.a, b = A.b, k = EV.clamp((t - A.t0) / A.ms, 0, 1);
   if (k >= 1){ camAnim = null; camRestore(b); applyCam(); invalidate(); camChanged('anim'); if (A.done) A.done(); return; }
@@ -359,7 +370,7 @@ function fit(){
   setDensity(emMov ? prMove : prFull);
   if (pixelRatio < prFull && !settleId) settleId = setTimeout(settle, 170);
   renderer.getSize(_sz); if (_sz.x !== w || _sz.y !== h) renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix(); setLine(h * pixelRatio); fitMarkerDepth(); faceMarkers(); invalidate();
+  camera.aspect = w / h; camera.updateProjectionMatrix(); setLine(h * pixelRatio); fitMarkerDepth(); faceMarkers(); pedeDecisao(); invalidate();
 }
 
 /* -------------------------------------------------------------------- estado
@@ -417,14 +428,16 @@ function applyState(semTinta){                                        // semTint
 APP.setState = (parcial, opts) => {
   if (parando && parcial && 'breath' in parcial){ parando = false; altaK = 0; }   // breath pedido à mão vence a rampa de parada
   animPed = !!(opts && opts.animado);
+  const escolha = !!parcial && Object.keys(parcial).some(k => k !== 'breath' && APP.state[k] !== parcial[k]);   // o estado ESCOLHIDO mudou
   /* passo animado: a tinta fica com o que está na tela até o quadro, que a escreve já com o fade (fadeQuadro) */
   Object.assign(APP.state, parcial || {}); applyState(animPed && built && tintOn); invalidate();
+  if (animPed) mkMexe(MK_ANIM); else if (escolha) pedeDecisao();     // números (rodada 9): o atalho anda × decisão
 };
 APP.onState = fn => { if (typeof fn !== 'function') return () => {}; stateFns.add(fn); return () => { stateFns.delete(fn); }; };
 APP.setVisible = o => {
   o = o || {};
   for (const n of order){ const p = APP.parts[n]; if (p && p.group){ visReq[n] = (!o.only || o.only.indexOf(n) >= 0) && !(o.hide && o.hide.indexOf(n) >= 0); refreshVisible(n); } }
-  placeMarkers(); invalidate();
+  placeMarkers(); pedeDecisao(); invalidate();
 };
 /* EVAPP.setLayer(nome, on): liga/desliga a camada. Ao ligar, a peça recebe o estado da hora (não era atualizada
    escondida) e a tinta é reescrita nela, antes do quadro em que aparece. */
@@ -435,7 +448,7 @@ APP.setLayer = (nome, on) => {
   publishLayers();
   if (on !== era){ applyState(); if (!tintOn) applyTint(); }
   else placeMarkers();
-  invalidate();
+  pedeDecisao(); invalidate();
 };
 Object.defineProperty(APP, 'layers', {get: () => layersView, enumerable: true});
 Object.defineProperty(APP, 'stateEff', {get: () => { effState(); return stEff; }, enumerable: true});
@@ -577,32 +590,64 @@ APP.tintFor = s => tintVivo(Number(s) || 0, fadeCtx === null ? null : fadeCtx + 
    canvas) pixels de CSS, seja qual for a distância da câmera (refeito a cada mudança de câmera, de estado e de
    tamanho; shot() usa a largura pedida). setMarkerSize(null) volta aos 1,5 cm. EVAPP.markerSizeManaged = true
    avisa a interface de que este app sabe fazer isso (ela não precisa mexer em sprite.scale).
-   SOME O QUE NÃO SE VÊ — o número se apaga, com passagem suave, quando o ponto do músculo que ele marca não está
-   à vista: (1) de costas: a normal para fora do tronco naquele ponto aponta para longe da câmera; (2) encoberto:
-   uma passada extra e pequena grava a profundidade da cena (sem o corpo translúcido) numa textura, e o próprio
-   sprite a consulta em 9 pontos em volta do seu centro — o que estiver mais de MK_GAP cm à frente da âncora
-   encobre (se for músculo com número, só a partir de MK_GAPM cm: a textura diz de quem é a superfície, e de
-   perfil a pele do próprio músculo já fica centímetros à frente da âncora); e se ali não houver superfície
-   nenhuma até MK_FAR cm atrás dela (a âncora ficou solta sobre o fundo), também não há músculo à vista para
-   marcar. A consulta é feita pelo ponto que fica MK_IN cm SOB a âncora, dentro do músculo: de frente dá no mesmo,
-   e de perfil (o 4 visto de trás, no flanco) o número continua aceso enquanto houver músculo à vista ali. Tudo na GPU, sem ler pixels; o teste de profundidade comum
-   do sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a
-   interface (as duas coisas se multiplicam).
+   SOME O QUE NÃO SE VÊ (números 1–4, os das peças comuns) — o número se apaga, com passagem suave, quando o ponto do
+   músculo que ele marca não está à vista: (1) de costas: a normal para fora do tronco naquele ponto aponta para longe
+   da câmera; (2) encoberto: uma passada extra e pequena grava a profundidade da cena (sem o corpo translúcido) numa
+   textura, e o próprio sprite a consulta em 9 pontos em volta do seu centro — o que estiver mais de MK_GAP cm à frente
+   da âncora encobre (se for músculo com número, só a partir de MK_GAPM cm: a textura diz de quem é a superfície, e de
+   perfil a pele do próprio músculo já fica centímetros à frente da âncora); e se ali não houver superfície nenhuma até
+   MK_FAR cm atrás dela (a âncora ficou solta sobre o fundo), também não há músculo à vista para marcar. A consulta é
+   feita pelo ponto que fica MK_IN cm SOB a âncora, dentro do músculo: de frente dá no mesmo, e de perfil (o 4 visto de
+   trás, no flanco) o número continua aceso enquanto houver músculo à vista ali. O teste comum de profundidade do
+   sprite continua desligado (o disco afundaria no músculo). sprite.material.opacity continua livre para a interface
+   (as duas coisas se multiplicam).
    CAMADA POR CIMA (rodada 4) — uma peça de camada (o trapézio) é uma lâmina fina deitada SOBRE os músculos que têm
-   número: a folga de 7 cm dos músculos não a deixaria encobrir nada. Ela entra na textura numa terceira passada,
-   com um código próprio no alfa (0,3, 0,4, …): para os números DELA vale a folga dos músculos (7 cm); para os números
-   dos OUTROS, qualquer coisa além de MK_COVER cm à frente da âncora encobre — com o trapézio opaco por cima, o 1, o 2 e
-   o 3 se apagam onde ele os cobre. Malha translúcida da camada (setOpacity < 1: "ver o que está embaixo") não entra na
-   passada: não encobre nada. Os números da própria camada só se apagam encobertos (ou de costas): para eles não vale
-   o "nada atrás até MK_FAR cm" (translúcida, ela não está na textura e atrás do alto do ombro pode não haver nada).
-   Sem camada à mostra a passada não existe e o shader faz a mesma conta de antes (tudo como antes). */
+   número: ela entra na textura numa terceira passada, com um código próprio no alfa (0,3, 0,4, …; mais 0,01 × o
+   `userData.n` de cada malha, até 4, para a decisão saber de que parte é cada pixel); para os números dos OUTROS,
+   qualquer coisa da camada além de MK_COVER cm à frente da âncora encobre — com o trapézio opaco por cima, o 1, o 2 e o
+   3 se apagam onde ele os cobre. Malha translúcida da camada (setOpacity < 1: "ver o que está embaixo") não entra na
+   passada: não encobre nada. Sem camada à mostra a passada não tem a terceira parte e tudo é como antes.
+   NÚMEROS DE CAMADA (n ≥ 5; SPEC 12 'markers', rodada 9 — V1 a V6) — não há mais acende/apaga quadro a quadro. Eles
+   aparecem por DECISÃO (decide), tomada só num "momento de decisão": a câmera parou depois de girar/arrastar/
+   aproximar (MK_PARADO ms sem mudança e sem dedo na tela) ou no fim da transição; o estado ESCOLHIDO mudou (setState
+   com elev/retr/rot, sem {animado}; o fim do deslize de um atalho); setLayer, setVisible, setMarkers, setMarkerSize,
+   setBreathing, o fim da rampa de parada, a opacidade de uma camada (lida a cada quadro), o tamanho da tela ou dos
+   elementos da página sobre o canvas; shot(). A respiração sozinha NUNCA acende nem apaga um deles (o disco só
+   acompanha a lâmina: no quadro, o número de camada não passa pelo teste de profundidade do shader nem pelo de costas).
+   A decisão avalia o CICLO: respirando (ou parando), o estado escolhido com breath 0 e com breath 1 (com a subida dos
+   ombros da alta, se o modo for alta); sem respirar, o estado da hora; em shot(), o da foto. Em cada um ela atualiza
+   as peças, refaz a passada e mede cada número de camada: de frente (m.fb ≥ 0,9), ≥ MK_MIN (60%) do disco visível e
+   ≥ MK_MIN sobre a PRÓPRIA parte (a malha cujo userData.n = def.parte, ou a ordem do marcador na peça + 1; peça sem
+   userData.n: a camada inteira), opacidade do sprite > 0,5, camada não translúcida ("ver embaixo": os números DELA
+   saem do desenho, V2) e o disco fora dos elementos da página por cima do canvas (legenda, botões; não em shot).
+   Depois, em ordem de numeral, cada um precisa ficar a ≥ MK_SEP (1,4) disco de todo número MENOR que vá aparecer
+   naquele estado (o menor ganha; os 1–4 contam quando acesos pela conta do shader). As peças voltam ao estado da hora.
+   O número de camada vai até a decisão numa rampa de MK_MS (150 ms); a troca da âncora principal × alternativa (que
+   continua dependendo só da câmera) também só acontece na decisão.
+   EM MOVIMENTO (V3: arraste, pinça, roda, orbit/zoom, transição de câmera, deslize de atalho com {animado}) qualquer
+   número pode apagar mas nenhum acende: o desenho de cada um é um TETO que só desce. Ele parte do que o último quadro
+   parado mostrava e, a cada quadro, vira o mínimo dele e de fb × a visibilidade lida da textura (a conta do shader,
+   9 amostras) — o shader não testa a profundidade nesses quadros: a conta já está no fade —; se a âncora pedida pela
+   câmera mudou, desce a 0 em MK_MS. No fim vem a decisão nova e o teto sobe em MK_MS. Parado, o teto é 1, o shader
+   testa e os 1–4 são exatamente como antes.
+   COM CAMADA NO DESENHO a decisão também segura os 1–4 (m.porta): cada um aparece só se, pela conta do shader, ficar
+   aceso (fb × visibilidade ≥ 0,5) em todos os estados avaliados (respirando, também no meio do ciclo, breath 0,5 —
+   só para eles) e vai até isso na rampa de MK_MS; aparecendo, o fade é mín(fb, rampa) e o shader NÃO testa a
+   profundidade dele (evOwn = 1; visGPU mede sempre com o código de construção, m.ownU): um 1–4 no fio de uma borda
+   não pisca com a respiração, e a legenda pode dizer a verdade (C7-15). Na foto (shot) e sem camada nenhuma, os
+   1–4 são os de sempre (fade = fb, com o teste), idênticos ao HEAD.
+   EVAPP.markersShown() → {n: true|false}: a decisão atual (5+; 1–4: passam o ciclo; sem camada à mostra: a peça à
+   mostra). EVAPP.onMarkers(fn) → fn(o mesmo objeto) quando a decisão
+   muda; devolve a função que cancela. Vale para qualquer camada nova (V6): prioridade pelo numeral, opacidade por
+   camada, sem código novo. */
 const markers = new T.Group(); markers.visible = false; scene.add(markers);
 const markerList = [];
 const MK_CM = 1.5, MK_DISC = 0.96, MK_GAP = 2.2, MK_GAPM = 7, MK_FAR = 6, MK_IN = 0.9, MK_COVER = 0.1;
+const MK_MS = 150, MK_MIN = 0.6, MK_SEP = 1.4, MK_FB = 0.9, MK_PARADO = 180, MK_ANIM = 120;
 let mkSize = null;                                                    // null = 1,5 cm · {frac, minPx, maxPx} = pixels na tela
 let MK_ZC = -2.1; try { MK_ZC = EV.mats.look.cage.value.z; } catch (e) { /* fica o padrão */ }   // z do eixo do tronco
 /* material da passada: profundidade LINEAR (0..1 = 0..far da câmera) nos canais RGB e, no alfa, de quem é a
-   superfície: 0 = músculo que tem número, 1 = osso e o resto (e o fundo) */
+   superfície: 0 = músculo que tem número, 1 = osso e o resto (e o fundo), 0,3…0,74 = camada (+ a parte) */
 const mkFar = {value: 900};
 const mkDepthMatOf = tag => new T.ShaderMaterial({side: T.DoubleSide, uniforms: {evFar: mkFar},
   vertexShader: 'varying float vEvZ;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vEvZ = -mv.z; gl_Position = projectionMatrix * mv; }',
@@ -613,9 +658,9 @@ mkRT.texture.generateMipmaps = false;
 const mkU = {evDepth: {value: mkRT.texture}, evDP: {value: new T.Vector4(MK_GAPM, 900, MK_GAP, 0)}, evView: {value: camera.matrixWorldInverse}};   // evDP: folga à frente sobre músculo, longe, folga à frente sobre o resto (cm), folga atrás (0 = desligado)
 mkU.evCov = {value: MK_COVER};                                        // folga à frente sobre uma camada por cima (números dos outros)
 const mkGroups = [], mkKind = [], mkVis = [];                         // grupos das peças · 0 = translúcida (o corpo: não encobre nada), 1 = osso e o resto, 2 = músculo com número, 3 = camada (por cima)
-const mkCode = [], mkCoverMats = {};                                  // código de cada camada no alfa da textura (0,3, 0,4, … 0,7) e o material da passada dela
-const mkCoverMat = c => mkCoverMats[c] || (mkCoverMats[c] = mkDepthMatOf(c.toFixed(2)));
-const _hid = [];                                                      // malhas translúcidas de uma camada, escondidas durante a passada dela
+const mkCode = [], mkCoverMats = {};                                  // código de cada camada no alfa da textura (0,3, 0,4, … 0,7) e os materiais da passada
+const mkCoverMat = c => { const k = c.toFixed(2); return mkCoverMats[k] || (mkCoverMats[k] = mkDepthMatOf(k)); };
+const _hid = [], _troca = [];                                         // malhas translúcidas escondidas / materiais trocados durante a passada de uma camada
 const _mv = new T.Vector3(), _mf = new T.Vector3(), _cc = new T.Color();
 function fitMarkerDepth(){
   const w = APP.quality < 1 ? 256 : 384, h = Math.max(8, Math.round(w * viewH / Math.max(1, viewW)));
@@ -647,22 +692,22 @@ function markerSprite(n){
        (cantos): manda o que está sob o centro. Olhar pelo ponto de dentro não muda nada de frente (ele fica atrás
        da âncora, no mesmo pixel) e resolve o perfil: a âncora flutua uns milímetros fora da silhueta do seu músculo
        (o 4 visto de trás, no flanco) e o raio por ela não acharia superfície nenhuma. (evView = a matriz de vista
-       da câmera: o three.js não entrega `viewMatrix` aos sprites.) */
+       da câmera: o three.js não entrega `viewMatrix` aos sprites.) evOwn ≥ 0 (número de camada; 1–4 que passou o
+       ciclo com camada no desenho): sem teste — quem decide é a DECISÃO (rodada 9). */
     sh.vertexShader = 'uniform vec3 evPt;\nuniform mat4 evView;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.vertexShader
       .replace(V0, V0 + '\n\tvec4 evCl = projectionMatrix * mvPosition;\n\tvec4 evC2 = projectionMatrix * evView * vec4(evPt, 1.0);\n\tvEvM = vec3(evC2.xy / evC2.w * 0.5 + 0.5, -mvPosition.z);')
       .replace(V1, V1 + '\n\tvEvR = 0.06 * scale * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) / evCl.w;');
     sh.fragmentShader = 'uniform sampler2D evDepth;\nuniform vec4 evDP;\nuniform float evFade;\nuniform float evCov;\nuniform float evOwn;\nvarying vec3 vEvM;\nvarying vec2 vEvR;\n' + sh.fragmentShader
       .replace(F0, [
         'float evVis = 1.0;',
-        'if (evDP.w > 0.5) {',
+        'if (evDP.w > 0.5 && evOwn < 0.0) {',
         '  float evS = 0.0;',
         '  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {',
         '    vec4 evT = texture2D(evDepth, vEvM.xy + vec2(float(i), float(j)) * vEvR);',
         '    float evD = dot(evT.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * evDP.y;',
         '    float evG = mix(evDP.x, evDP.z, evT.a);',                                     // 0 = músculo com número, 1 = o resto
-        '    if (evT.a > 0.25 && evT.a < 0.75) evG = abs(evT.a - evOwn) < 0.04 ? evDP.x : evCov;',   // camada por cima: a dona ou os outros
-        '    float evW = evOwn > 0.0 ? 1.0e4 : evDP.w;',                                  // número de camada: só o "encoberto" vale (translúcida, ela não entra na textura e atrás pode não haver nada; de costas, apaga pela normal)
-        '    evS += step(vEvM.z - evG, evD) * step(evD, vEvM.z + evW) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
+        '    if (evT.a > 0.25 && evT.a < 0.75) evG = evCov;',                              // camada por cima
+        '    evS += step(vEvM.z - evG, evD) * step(evD, vEvM.z + evDP.w) * (2.0 - abs(float(i))) * (2.0 - abs(float(j)));',
         '  }',
         '  evVis = smoothstep(0.30, 0.70, evS / 16.0);',
         '}',
@@ -678,9 +723,9 @@ function markerSprite(n){
 /* posição (depende do estado) e normal para fora de cada âncora. A normal é a que a peça der (opcional:
    `normal(state) -> Vector3` ao lado de `pos` na definição do marcador); sem ela, a de um tronco de seção elíptica
    (28 cm de largura por 20 de fundo: as costas são quase planas, a normal dos romboides olha para trás) que vira
-   círculo no pescoço (acima de y ≈ 47). */
-function placeMarkers(){
-  const st = effState();                                              // o estado desenhado
+   círculo no pescoço (acima de y ≈ 47). `st`: o estado (sem ele, o desenhado). */
+function placeMarkers(st){
+  st = st || effState();
   for (const m of markerList){
     const g = APP.parts[m.part] && APP.parts[m.part].group;
     m.on = !g || g.visible;
@@ -703,26 +748,22 @@ function placeMarkers(){
   }
   faceMarkers();
 }
-/* ÂNCORA ALTERNATIVA E A ESCOLHA (SPEC 12 'markers', rodada 8, regras 1 e 2) — `alt: {pos(state), normal(state), ref?}`
-   na definição do marcador: o mesmo número noutro ponto (no trapézio, a âncora da vista De lado; as duas escolhidas por
+/* ÂNCORA ALTERNATIVA (SPEC 12 'markers', rodada 8, regras 1 e 2) — `alt: {pos(state), normal(state), ref?}` na
+   definição do marcador: o mesmo número noutro ponto (no trapézio, a âncora da vista De lado; as duas escolhidas por
    medida, não precisam ser espelho). As posições e normais dependem do estado (placeMarkers/ancoraAlt); a ESCOLHA
    depende SÓ DA CÂMERA: cada âncora tem uma normal de referência constante (`ref: {pos, normal}` da peça — no trapézio,
    a do repouso, média num retalho de 2 cm, igual em q1 e q0,6 —; sem `ref`, a da primeira vez que a âncora foi posta) e
-   d = s(alternativa) − s(principal), s = cosseno entre a normal de referência e a direção da câmera. A tela passa para
-   a alternativa com d > MK_ON e volta com d < MK_OFF (histerese no giro). Respirando ou animando um atalho a câmera não
-   anda: d não muda e a escolha não muda (nada de piscar). Na troca, o disco que sai se apaga no tempo (MK_MS) e o
-   número só muda de lugar depois de um quadro DESENHADO com ele apagado (mesmo com a câmera rápida ou um quadro lento);
-   o que entra acende no tempo. shot() escolhe sem memória (d > MK_ON), pela câmera da foto, sem mexer na escolha da
-   tela (m.altFoto guarda a escolha da última foto, para testes). O apagar de quem está de costas (faceMarkers) usa a
-   normal(state) da peça — no trapézio, suavizada num retalho (regra 2). Sem `alt`, nada disso roda. */
+   d = s(alternativa) − s(principal), s = cosseno entre a normal de referência e a direção da câmera. A câmera PEDE a
+   alternativa com d > MK_ON e a principal com d < MK_OFF (histerese, m.quer); a troca de verdade (m.usaAlt) só
+   acontece numa decisão (rodada 9: durante o giro o número que quer trocar apaga, e a decisão o põe no outro ponto).
+   shot() escolhe sem memória (d > MK_ON), pela câmera da foto, sem mexer na escolha da tela (m.altFoto guarda a escolha
+   da última foto, para testes). Sem `alt`, nada disso roda. */
 /* MK_ON/MK_OFF medidos com as âncoras do trapézio (out/trapezius-r8): d fica ≤ 0,26 em ref e ≤ −0,14 De trás, ≥ 0,47
    De lado, e a ≥ 0,07 de MK_ON nas outras vistas da prancha (mesma escolha em q1 e q0,6) */
-const MK_ON = 0.40, MK_OFF = 0.32, MK_MS = 150;
-/* rampas no tempo (troca de âncora, colisão): valor linear de v0 até o alvo em MK_MS ms por unidade, a partir de t0 */
+const MK_ON = 0.40, MK_OFF = 0.32;
+/* rampa no tempo: valor linear de v0 até o alvo em MK_MS ms por unidade, a partir de t0 */
 const rampa = v => ({v0: v, alvo: v, t0: 0});
 const rampaVal = (r, t) => { const s = (t - r.t0) / MK_MS; return r.alvo > r.v0 ? Math.min(r.alvo, r.v0 + s) : Math.max(r.alvo, r.v0 - s); };
-const rampaPara = (r, alvo, t) => { if (r.alvo !== alvo){ r.v0 = rampaVal(r, t); r.t0 = t; r.alvo = alvo; } };
-const fatorTempo = (m, t) => (m.tk ? rampaVal(m.tk, t) : 1) * (m.col ? rampaVal(m.col, t) : 1);
 function ancoraAlt(m, st){
   const A = m.anc || (m.anc = [0, 1].map(() => ({p: new T.Vector3(), n: new T.Vector3(), pt: new T.Vector3(), rp: null, rn: null})));
   A[0].p.copy(m.sprite.position); A[0].n.copy(m.n); A[0].pt.copy(m.pt.value);
@@ -746,143 +787,289 @@ function ancoraAlt(m, st){
 const olha = a => { _mv.copy(camera.position).sub(a.rp); return _mv.dot(a.rn) / (_mv.length() || 1); };
 function poeAncora(m, alt){
   const a = m.anc[alt ? 1 : 0]; m.sprite.position.copy(a.p); m.n.copy(a.n); m.pt.value.copy(a.pt);
-  _mv.copy(a.p).sub(camera.position); m.fb = EV.smoothstep(-0.14, -0.04, -_mv.dot(a.n) / (_mv.length() || 1));   // de costas: apaga
 }
-/* a escolha desta câmera (só dela): põe no sprite a âncora em uso. Na tela, uma troca pedida (m.quer ≠ m.usaAlt) só
-   apaga o disco de agora (m.tk → 0); quem troca é mkTempo, no quadro seguinte ao desenhado com ele apagado. Número que
-   acaba de aparecer (camada ligada, peça à mostra) começa direto na âncora desta câmera. */
+/* a escolha desta câmera: põe no sprite a âncora em uso (na tela, m.usaAlt — trocada só em decide; m.quer = o que a
+   câmera pede). Número que acaba de aparecer (camada ligada, peça à mostra) começa direto na âncora desta câmera. */
 function escolheAncora(m){
   const A = m.anc, d = olha(A[1]) - olha(A[0]);
   m.dAnc = d;
   if (camQuiet){ m.altQ = d > MK_ON; poeAncora(m, m.altQ); return; }         // foto: sem memória
   m.quer = m.usaAlt ? d >= MK_OFF : d > MK_ON;
-  if (!m.visto){ m.usaAlt = m.quer; m.tk = rampa(1); m.d0 = false; m.visto = true; }
-  else rampaPara(m.tk, m.quer === m.usaAlt ? 1 : 0, now());
+  if (!m.visto){ m.usaAlt = m.quer; m.visto = true; }
   poeAncora(m, m.usaAlt);
 }
-/* o que depende da câmera: tamanho na tela (se pedido) e o apagar de quem está de costas */
+/* o que depende da câmera: a âncora, o tamanho na tela (se pedido) e o "de costas" (m.fb) */
 function faceMarkers(){
   if (!markerList.length) return;
   camera.getWorldDirection(_mf);
   const px = mkSize ? Math.min(mkSize.maxPx, Math.max(mkSize.minPx, mkSize.frac * viewW)) : 0;
   const cmPorPx = 2 * Math.tan(cam.fov * DEG / 2) / viewH;            // a 1 cm de profundidade
-  const t = now();
   for (const m of markerList){
     const sp = m.sprite;
     if (m.anc && m.on) escolheAncora(m);                              // com alternativa: a âncora desta câmera
     _mv.copy(sp.position).sub(camera.position);
     if (px > 0){ const s = px / MK_DISC * cmPorPx * Math.max(1, _mv.dot(_mf)); sp.scale.set(s, s, 1); }
-    const face = -_mv.dot(m.n) / (_mv.length() || 1);
-    m.fb = EV.smoothstep(-0.14, -0.04, face);                         // de perfil (na silhueta) ainda vale; de costas, não
-    if (m.anc) m.face = face;
-    const k = camQuiet ? 1 : fatorTempo(m, t);                        // troca de âncora e colisão (só números de camada)
-    m.fade.value = m.fb * k;
-    if (sp.material.userData.evPlain) sp.visible = m.on && face > -0.09 && k > 0.5;   // sem o shader próprio: liga/desliga
+    m.face = -_mv.dot(m.n) / (_mv.length() || 1);
+    m.fb = EV.smoothstep(-0.14, -0.04, m.face);                       // de perfil (na silhueta) ainda vale; de costas, não
   }
 }
-/* a cada quadro desenhado (não em shot): anda as rampas no tempo, faz as trocas de âncora pendentes (o disco que sai já
-   foi desenhado apagado) e pede outro quadro enquanto alguma rampa anda. Números sem `alt` e fora de camada: nada. */
-function mkTempo(){
+const ehCamada = m => partLayer[m.part] !== undefined;
+/* o fade de base de cada número fora do movimento: de camada = a rampa da decisão; 1–4 = m.fb (a lógica deles, como
+   sempre) e, com alguma camada no desenho (m.porta, posta pela decisão), também a rampa da decisão (rodada 9: com a
+   camada por cima, a respiração não acende nem apaga o 1–4 — ele aparece só se passar o ciclo inteiro) */
+const baseDe = (m, t) => ehCamada(m) ? rampaVal(m.rDec, t) : m.porta ? Math.min(m.fb, rampaVal(m.rDec, t)) : m.fb;
+/* ---- movimento (V3): mkMove enquanto a câmera ou um atalho anda; termina MK_PARADO ms depois do último giro/arraste
+   (sem dedo na tela), logo depois da transição, MK_ANIM ms depois do último passo animado de setState. Em movimento o
+   desenho de cada número é o TETO dele (o shader não testa a profundidade: o app lê a mesma conta da textura, visGPU,
+   e a põe no fade), e o teto só desce: começa no que o último quadro parado mostrava (mkIni: a conta com a câmera e a
+   textura daquele quadro, _vAnt) e vira o mínimo de fb × visibilidade a cada quadro. Acende só no fim (decisão). */
+let mkMove = false, mkMoveT = 0, mkWait = 0, decPedida = false, mkIni = false;
+const _vAnt = {inv: new T.Matrix4(), proj: new T.Matrix4()};           // câmera da última passada da tela
+/* teto de cada número: sobe (fora do movimento) em MK_MS até 1 a partir de onde está */
+function tetoSobe(m, t){ if (m.teto < 1) m.teto = Math.min(1, m.teto + Math.max(0, t - m.tetoT) / MK_MS); m.tetoT = t; }
+function mkMexe(espera){
   if (camQuiet) return;
-  const t = now(); let anda = false;
+  const t = now();
+  if (!mkMove){ mkMove = true; mkIni = true; for (const m of markerList) tetoSobe(m, t); }
+  mkMoveT = t; mkWait = espera; invalidate();
+}
+function pedeDecisao(){ if (camQuiet) return; decPedida = true; invalidate(); }
+/* a cada quadro (fora de shot): o fade de cada número = mín(base, teto); base = m.fb (1–4) ou a rampa da decisão (5+) */
+function mkFades(t){
+  let anda = false;
   for (const m of markerList){
-    if (!m.tk && !m.col) continue;
-    if (!m.on){ if (m.col){ m.col = rampa(1); m.colOn = false; } continue; }
-    if (m.tk && m.anc) poeAncora(m, m.usaAlt);                        // a da tela (uma foto pode ter posto outra)
-    if (m.tk && m.anc){
-      if (m.quer !== m.usaAlt){
-        if (m.fb * (m.col ? rampaVal(m.col, t) : 1) < 0.01) m.tk = {v0: 0, alvo: 0, t0: t};   // já apagado (de costas): não espera
-        if (rampaVal(m.tk, t) <= 0){
-          if (m.d0){                                                  // o quadro de antes já o desenhou apagado: troca
-            m.usaAlt = m.quer; m.d0 = false; m.tk = {v0: 0, alvo: 1, t0: t}; poeAncora(m, m.usaAlt);
-          } else m.d0 = true;                                         // este quadro o desenha apagado
-        } else m.d0 = false;
-        anda = true;
-      } else { m.d0 = false; if (rampaVal(m.tk, t) < 1) anda = true; }
+    const sp = m.sprite;
+    const own = sp.material.userData.evOwn;
+    if (camQuiet){ m.fade.value = ehCamada(m) ? (m.foto ? 1 : 0) : m.fb; own.value = m.ownU; }   // foto: os 1–4 com o teste de sempre
+    else if (!m.on){ m.teto = 1; m.tetoT = t; if (m.rDec.v0 || m.rDec.alvo) m.rDec = rampa(0); m.fade.value = 0; own.value = m.ownU; }
+    else {
+      if (!mkMove) tetoSobe(m, t);
+      const base = baseDe(m, t);
+      m.fade.value = Math.min(base, m.teto);
+      own.value = m.porta && m.rDec.alvo > 0 ? 1 : m.ownU;           // 1–4 que passaram o ciclo (camada no desenho): sem o teste do shader
+      if ((!mkMove && m.teto < 1) || ((ehCamada(m) || m.porta) && rampaVal(m.rDec, t) !== m.rDec.alvo)) anda = true;   // em movimento o teto não sobe: sem quadros à toa
     }
-    if (m.col && rampaVal(m.col, t) !== m.col.alvo) anda = true;
-    m.fade.value = m.fb * fatorTempo(m, t);
+    if (sp.material.userData.evPlain) sp.visible = m.on && m.fade.value > 0.5;   // sem o shader próprio: liga/desliga
   }
   if (anda) invalidate();
 }
-/* COLISÃO (SPEC 12 'markers', regra 3; rodada 8): um número de CAMADA (5–7) a menos de MK_COL_IN discos de um número
-   aceso de peça comum (1–4) se apaga no tempo (MK_MS) e só volta acima de MK_COL_OUT discos (histerese). Medido em
-   pixels da tela no quadro: centros projetados, disco = média dos dois. "Aceso" = o que o sprite desenha (fade ×
-   opacidade do material × visibilidade da passada de profundidade, a MESMA conta do shader, lida da textura só quando
-   há um par perto: com o trapézio opaco por cima, o 1–3 encoberto não conta). Os números 1–4 nunca mudam; sem número de
-   camada à mostra nada disso roda. Durante a transição animada entre vistas (camAnim) a colisão só apaga, não solta:
-   o número volta no fim, senão um 5–7 que passa perto de um 1–4 no caminho acende e apaga de novo na troca de âncora.
-   Em shot(): sem memória (apaga abaixo de MK_COL_IN). m.dCol = a menor distância (discos) a um 1–4 aceso, para testes. */
-const MK_COL_IN = 1.25, MK_COL_OUT = 1.4;
-const ehCamada = m => partLayer[m.part] !== undefined;
+/* em movimento, depois da passada: o teto só desce — na hora até fb × a visibilidade lida da textura (a conta do
+   shader); em MK_MS ms até 0 se o número quer trocar de âncora. O fade é o desenho inteiro (o shader não testa). */
+function mkTeto(t){
+  camera.getWorldDirection(_mf);
+  let anda = false;
+  for (const m of markerList){
+    if (!m.on){ m.tetoT = t; continue; }
+    const cam5 = ehCamada(m), base = baseDe(m, t);
+    if (cam5 && base <= 0 && m.rDec.alvo <= 0){ m.tetoT = t; continue; }    // apagado pela decisão: o teto não importa
+    let v = 0;
+    if (m.teto > 0 && m.fb > 0 && m.sprite.visible) v = m.fb * visGPU(m);
+    if (m.anc && m.quer !== m.usaAlt){ v = Math.min(v, Math.max(0, m.teto - Math.max(0, t - m.tetoT) / MK_MS)); if (v > 0) anda = true; }
+    m.teto = Math.min(m.teto, v); m.tetoT = t;
+    m.fade.value = Math.min(base, m.teto);
+  }
+  mkU.evDP.value.w = 0;                                               // o desenho deste quadro: o fade já tem a visibilidade
+  if (anda) invalidate();
+}
 const _pj = new T.Vector3(), _v4 = new T.Vector4(), _rb = new Uint8Array(4 * 33 * 33);
+let _rbd = new Uint8Array(4 * 48 * 48);
+/* centro do disco na tela (m.sx, m.sy, pixels de CSS) e o diâmetro dele (m.dpx) */
 function telaDe(m){
   _pj.copy(m.sprite.position).project(camera);
   m.sx = (_pj.x + 1) / 2 * viewW; m.sy = (1 - _pj.y) / 2 * viewH;
   _mv.copy(m.sprite.position).sub(camera.position);
   m.dpx = MK_DISC * m.sprite.scale.y * camera.projectionMatrix.elements[5] / Math.max(1e-3, _mv.dot(_mf)) * viewH / 2;
 }
+const profDe = (b, q, far) => (b[q] / 255 + b[q + 1] / 65025 + b[q + 2] / 16581375) * far;
 /* visibilidade (0..1) do número k pela textura da passada de profundidade: a conta do shader do sprite (9 amostras) */
-function visGPU(k){
+function visGPU(k, cam){
   const mat = k.sprite.material; if (mat.userData.evPlain) return 1;
   if (!(mkU.evDP.value.w > 0.5)) return 1;                           // sem a passada: o shader não testa nada
-  const W = mkRT.width, H = mkRT.height, P = camera.projectionMatrix.elements;
-  _v4.set(k.pt.value.x, k.pt.value.y, k.pt.value.z, 1).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+  const inv = cam ? cam.inv : camera.matrixWorldInverse, proj = cam ? cam.proj : camera.projectionMatrix;   // cam: a câmera de um quadro anterior (_vAnt)
+  const W = mkRT.width, H = mkRT.height, P = proj.elements;
+  _v4.set(k.pt.value.x, k.pt.value.y, k.pt.value.z, 1).applyMatrix4(inv).applyMatrix4(proj);
   if (!(_v4.w > 1e-6)) return 0;
   const ux = _v4.x / _v4.w * 0.5 + 0.5, uy = _v4.y / _v4.w * 0.5 + 0.5;
-  _pj.copy(k.sprite.position).applyMatrix4(camera.matrixWorldInverse); const z = -_pj.z; if (!(z > 1e-6)) return 0;
+  _pj.copy(k.sprite.position).applyMatrix4(inv); const z = -_pj.z; if (!(z > 1e-6)) return 0;
   const rx = 0.06 * k.sprite.scale.x * P[0] / z, ry = 0.06 * k.sprite.scale.y * P[5] / z;
   const tx = u => Math.min(W - 1, Math.max(0, Math.floor(u * W))), ty = v => Math.min(H - 1, Math.max(0, Math.floor(v * H)));
   const x0 = tx(ux - rx), x1 = tx(ux + rx), y0 = ty(uy - ry), y1 = ty(uy + ry), w = x1 - x0 + 1, h = y1 - y0 + 1;
   if (w > 33 || h > 33) return 1;
   try { renderer.readRenderTargetPixels(mkRT, x0, y0, w, h, _rb); } catch (e) { return 1; }
-  const dp = mkU.evDP.value, own = mat.userData.evOwn.value, ev = own > 0 ? 1e4 : dp.w;
+  const dp = mkU.evDP.value, own = k.ownU, ev = own > 0 ? 1e4 : dp.w;   // a conta de sempre (o uniforme pode estar em "sem teste")
   let S = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++){
     const q = ((ty(uy + j * ry) - y0) * w + (tx(ux + i * rx) - x0)) * 4;
-    const dd = (_rb[q] / 255 + _rb[q + 1] / 65025 + _rb[q + 2] / 16581375) * dp.y, a = _rb[q + 3] / 255;
+    const dd = profDe(_rb, q, dp.y), a = _rb[q + 3] / 255;
     let g = dp.x + (dp.z - dp.x) * a;
     if (a > 0.25 && a < 0.75) g = Math.abs(a - own) < 0.04 ? dp.x : mkU.evCov.value;
     if (dd >= z - g && dd <= z + ev) S += (2 - Math.abs(i)) * (2 - Math.abs(j));
   }
   return EV.smoothstep(0.3, 0.7, S / 16);
 }
-function mkColisao(){
-  if (!markers.visible) return;
-  let algum = false;
-  for (const m of markerList) if (m.on && m.fb > 0 && ehCamada(m)){ algum = true; break; }
-  if (!algum) return;
-  const t = now(), quieto = camQuiet > 0, vis = new Map();
-  camera.getWorldDirection(_mf);
-  for (const m of markerList) if (m.on) telaDe(m);
-  for (const m of markerList){
-    if (!ehCamada(m) || !m.on) continue;
-    let dmin = 99;
-    if (m.fb > 0) for (const k of markerList){
-      if (ehCamada(k) || !k.on || !k.sprite.visible) continue;
-      const f = k.fade.value * k.sprite.material.opacity; if (f < 0.3) continue;
-      const d = Math.hypot(m.sx - k.sx, m.sy - k.sy) / Math.max(1e-3, 0.5 * (m.dpx + k.dpx));
-      if (d >= dmin || d >= MK_COL_OUT + 0.1) continue;
-      let v = vis.get(k); if (v === undefined){ v = visGPU(k); vis.set(k, v); }
-      if (f * v >= 0.3) dmin = d;
-    }
-    m.dCol = dmin;
-    if (quieto){ if (dmin < MK_COL_IN) m.fade.value = 0; continue; }
-    if (!m.col) m.col = rampa(1);
-    const bate = m.colOn ? (dmin < MK_COL_OUT || camAnim !== null) : dmin < MK_COL_IN;   // na transição de vista só apaga
-    if (bate !== !!m.colOn){ m.colOn = bate; rampaPara(m.col, bate ? 0 : 1, t); invalidate(); }
+/* fração do DISCO do número de camada m (como aparece na tela) [visível, sobre a própria parte], pixel a pixel na
+   textura da passada; o que cai fora da tela conta como não visível */
+function cobertura(m){
+  const W = mkRT.width, H = mkRT.height;
+  _pj.copy(m.sprite.position).project(camera);
+  const cx = (_pj.x + 1) / 2 * W, cy = (_pj.y + 1) / 2 * H, r = Math.max(1, 0.5 * m.dpx * W / Math.max(1, viewW));
+  const X0 = Math.floor(cx - r), X1 = Math.ceil(cx + r), Y0 = Math.floor(cy - r), Y1 = Math.ceil(cy + r);
+  const x0 = Math.max(0, X0), x1 = Math.min(W - 1, X1), y0 = Math.max(0, Y0), y1 = Math.min(H - 1, Y1), w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if (w > 0 && h > 0){
+    if (_rbd.length < 4 * w * h) _rbd = new Uint8Array(4 * w * h);
+    try { renderer.readRenderTargetPixels(mkRT, x0, y0, w, h, _rbd); } catch (e) { return [1, 1]; }
   }
+  _pj.copy(m.sprite.position).applyMatrix4(camera.matrixWorldInverse);
+  const z = -_pj.z, far = mkU.evDP.value.y;
+  let n = 0, vis = 0, dono = 0;
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy > r * r) continue;
+    n++;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const q = ((y - y0) * w + (x - x0)) * 4, dd = profDe(_rbd, q, far), a = _rbd[q + 3] / 255;
+    const camada = a > 0.25 && a < 0.75, dela = camada && Math.abs(a - m.own) < 0.04;
+    const g = dela ? MK_GAPM : camada ? MK_COVER : MK_GAPM + (MK_GAP - MK_GAPM) * a;
+    if (dd < z - g) continue;                                         // algo na frente: encoberto
+    vis++;
+    if (m.temPartes ? Math.abs(a - m.cod) < 0.005 : dela) dono++;
+  }
+  return n ? [vis / n, dono / n] : [0, 0];
 }
-/* passada de profundidade para os marcadores (só quando há algum à mostra) */
-function markerDepthPass(){
-  mkTempo();                                                          // (rodada 8) rampas no tempo dos números de camada
-  if (camQuiet) for (const m of markerList) if (m.anc) m.altFoto = !!m.altQ;   // a escolha da foto que se desenha agora
-  let need = false;
-  if (markers.visible) for (const m of markerList) if (m.sprite.visible && m.fade.value > 0 && !m.sprite.material.userData.evPlain){ need = true; break; }
-  mkU.evDP.value.w = need ? MK_FAR : 0;
-  if (!need){ mkColisao(); return; }
-  mkU.evDP.value.y = mkFar.value = camera.far;
-  const au = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
+/* camada translúcida ("ver o que está embaixo", V2): alguma malha da PARTE do número m deixa ver através */
+const seeThrough = m => !!m && m.transparent === true && m.opacity < 0.98;
+function translucida(m){
+  const g = APP.parts[m.part] && APP.parts[m.part].group; let t = false;
+  if (g) g.traverse(o => {
+    if (t || !o.isMesh || (m.temPartes ? o.userData.n !== m.parte : false)) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    if (ms.some(x => seeThrough(x) && x.opacity > 0.02)) t = true;
+  });
+  return t;
+}
+/* retângulos (pixels de CSS do canvas) dos elementos da página por cima do canvas: legenda, botões */
+function tampas(){
+  const fig = canvas.parentElement, out = [];
+  if (!fig || !canvas.getBoundingClientRect) return out;
+  const rc = canvas.getBoundingClientRect(), kx = viewW / Math.max(1, rc.width), ky = viewH / Math.max(1, rc.height);
+  for (const el of Array.from(fig.children)){
+    if (el === canvas || /^(SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName)) continue;
+    const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) continue;
+    let cs = null; try { cs = getComputedStyle(el); } catch (e) { /* sem estilo: conta */ }
+    if (cs && (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05)) continue;
+    out.push([(r.left - rc.left) * kx, (r.top - rc.top) * ky, (r.right - rc.left) * kx, (r.bottom - rc.top) * ky]);
+  }
+  return out;
+}
+function foraDe(m, rects){
+  const R = 0.5 * m.dpx + 2;
+  for (const q of rects){
+    const x = Math.min(q[2], Math.max(q[0], m.sx)), y = Math.min(q[3], Math.max(q[1], m.sy));
+    if (Math.hypot(m.sx - x, m.sy - y) < R) return false;
+  }
+  return true;
+}
+/* atualiza as peças (e os números) para o estado st, sem tinta: só para a decisão medir */
+function pecasEm(st){
+  for (const n of order){
+    const p = APP.parts[n];
+    if (p && p.update && !layerOff(n)){ try { p.update(st); } catch (e) { /* o quadro normal registra o erro */ } }
+  }
+  placeMarkers(st);
+}
+/* os estados que a decisão avalia (V1) */
+function estadosDaDecisao(){
+  const st = effState();
+  if (camQuiet || !(breathing || parando)) return [st];
+  const alta = breathMode === 'alta', e = Number(APP.state.elev) || 0;
+  return [0, 1].map(b => cicloEm(b, alta, e));
+}
+function cicloEm(b, alta, e){
+  const s = Object.assign({}, APP.state, {breath: b});
+  if (alta) s.elev = e + Math.max(0, Math.min(ALTA_ELEV * b, 1 - e));
+  return s;
+}
+/* só para os 1–4 (com camada no desenho): o meio do ciclo também — eles ficam sem o teste do shader */
+function extrasDaDecisao(){
+  if (camQuiet || !(breathing || parando)) return [];
+  return [cicloEm(0.5, breathMode === 'alta', Number(APP.state.elev) || 0)];
+}
+/* mede todos os números em cada estado e resolve a distância pelo numeral. res[i] = {ok (5+: passa em tudo),
+   ap[s] (1–4: aceso no estado s), x, y, d (centro e diâmetro na tela, por estado)}. extras: estados só para os 1–4
+   (o meio do ciclo; os números de camada e a distância usam só os estados da decisão). legenda = a tela (conta a
+   legenda e os botões; 1–4 aceso = fb × visibilidade ≥ 0,5, e só o que passa o ciclo afasta os maiores); sem ela,
+   a foto (1–4 aceso ≥ 0,3, como o shader os desenha na foto) */
+function avalia(estados, legenda, extras){
+  const L = markerList, atual = effState(), res = L.map(() => ({ok: true, ap: [], x: [], y: [], d: [], motivo: '', cob: null}));
+  const nDec = estados.length; estados = estados.concat(extras || []);
+  const rects = legenda ? tampas() : [], fv = fadeVivo;
+  fadeVivo = false;                                                   // a tinta das peças fora do fade no tempo enquanto mede
+  try {
+    estados.forEach((st, s) => {
+      if (st !== atual) pecasEm(st); else faceMarkers();                  // m.fb da âncora em uso (decide pode ter acabado de trocá-la)
+      passada();
+      camera.getWorldDirection(_mf);
+      L.forEach((m, i) => {
+        const r = res[i], op = m.sprite.material.opacity, vis = m.on && m.sprite.visible;
+        telaDe(m); r.x[s] = m.sx; r.y[s] = m.sy; r.d[s] = m.dpx;
+        if (!ehCamada(m)){ r.ap[s] = vis && op >= 0.3 && m.fb * op * visGPU(m) >= (legenda ? 0.5 : 0.3); return; }   // 1–4: aceso pela conta do shader (na tela, mais que meio)
+        if (!r.ok || s >= nDec) return;                                // números de camada: só os estados da decisão (V1)
+        const por = !(vis && op > 0.5) ? 'oculto' : m.fb < MK_FB ? 'costas' : translucida(m) ? 'translúcida' : !foraDe(m, rects) ? 'legenda' : '';
+        if (por){ r.ok = false; r.motivo = por + '@' + s; return; }
+        const c = r.cob = cobertura(m);
+        if (c[0] < MK_MIN || c[1] < MK_MIN){ r.ok = false; r.motivo = (c[0] < MK_MIN ? 'encoberto' : 'parte') + '@' + s; }
+      });
+    });
+  } finally {
+    if (estados.some(st => st !== atual)) pecasEm(effState());
+    fadeVivo = fv;
+  }
+  const ordem = L.filter(ehCamada).sort((a, b) => a.def.n - b.def.n);
+  for (const m of ordem){
+    const r = res[L.indexOf(m)];
+    for (let j = 0; j < L.length && r.ok; j++){
+      const k = L[j], q = res[j];
+      if (k === m || !(k.def.n < m.def.n)) continue;
+      for (let s = 0; s < nDec; s++){
+        if (!(ehCamada(k) ? q.ok : legenda ? q.ap.every(Boolean) : q.ap[s])) continue;    // só os que vão aparecer (na tela, os 1–4 que passam o ciclo)
+        if (Math.hypot(r.x[s] - q.x[s], r.y[s] - q.y[s]) < MK_SEP * 0.5 * (r.d[s] + q.d[s])){ r.ok = false; r.motivo = 'perto do ' + k.def.n + '@' + s; break; }
+      }
+    }
+  }
+  return res;
+}
+/* a DECISÃO da tela (V1): troca as âncoras pedidas, mede e põe cada número de camada na rampa até ela */
+let shown = {}, shownSig = '';
+const mkFns = new Set();
+function decide(t){
+  decPedida = false;
+  for (const m of markerList) if (m.anc && m.on && m.visto && m.quer !== m.usaAlt){ m.usaAlt = m.quer; m.trocou = true; poeAncora(m, m.usaAlt); }
+  const tem = markers.visible && markerList.some(m => m.on && ehCamada(m));
+  const res = tem ? avalia(estadosDaDecisao(), true, extrasDaDecisao()) : null, novo = {};
+  markerList.forEach((m, i) => {
+    const r = res && res[i], c5 = ehCamada(m);
+    const vis = markers.visible && m.on && (c5 ? !!r && r.ok : !r || r.ap.every(Boolean));
+    if (!c5){                                                         // 1–4: com camada no desenho, a decisão também os segura
+      const agora = Math.min(baseDe(m, t), m.teto);
+      m.porta = !!r; m.rDec = {v0: r ? agora : 1, alvo: vis || !r ? 1 : 0, t0: t};
+    }
+    if (c5){
+      const agora = m.trocou ? 0 : Math.min(rampaVal(m.rDec, t), m.teto);
+      m.rDec = {v0: agora, alvo: vis ? 1 : 0, t0: t}; m.teto = 1; m.tetoT = t; m.trocou = false;
+      m.motivo = r ? r.motivo || '' : 'oculto'; m.cob = r && r.cob;     // (para testes) por que ficou de fora; a última cobertura medida
+    }
+    novo[m.def.n] = vis;
+  });
+  const sig = JSON.stringify(novo);
+  if (sig === shownSig) return;
+  shown = novo; shownSig = sig;
+  for (const f of Array.from(mkFns)){ try { f(Object.assign({}, shown)); } catch (e) { /* quem ouve não derruba o quadro */ } }
+}
+APP.markersShown = () => Object.assign({}, shown);
+APP.onMarkers = fn => { if (typeof fn !== 'function') return () => {}; mkFns.add(fn); return () => { mkFns.delete(fn); }; };
+/* a passada de profundidade (para o shader dos 1–4 e para a decisão) */
+function passada(){
+  mkU.evDP.value.w = MK_FAR; mkU.evDP.value.y = mkFar.value = camera.far;
+  const au = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, ca = renderer.getClearAlpha(), mv = markers.visible; renderer.getClearColor(_cc);
   for (let i = 0; i < mkGroups.length; i++) mkVis[i] = mkGroups[i].visible;
   renderer.shadowMap.autoUpdate = false; markers.visible = false;
   renderer.setRenderTarget(mkRT); renderer.setClearColor(0xffffff, 1);
@@ -892,35 +1079,66 @@ function markerDepthPass(){
     scene.overrideMaterial = mkDepthMat; renderer.render(scene, camera);
     for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i] && mkKind[i] === 2;
     scene.overrideMaterial = mkDepthMatM; renderer.autoClear = false; renderer.render(scene, camera);
-    /* 3: as camadas à mostra (só existe com uma ligada), cada uma com o seu código, sem as malhas translúcidas */
+    /* 3: as camadas à mostra (só existe com uma ligada), cada malha com o código da camada + 0,01 × a parte dela, sem
+       as malhas translúcidas */
+    scene.overrideMaterial = null;
     for (let j = 0; j < mkGroups.length; j++){
       if (mkKind[j] !== 3 || !mkVis[j]) continue;
       for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = i === j;
       mkGroups[j].traverse(hideSeeThrough);
-      scene.overrideMaterial = mkCoverMat(mkCode[j]); renderer.render(scene, camera);
+      mkGroups[j].traverse(o => { if (o.isMesh){ _troca.push(o, o.material); o.material = mkCoverMat(mkCode[j] + 0.01 * Math.min(4, (o.userData && o.userData.n) | 0)); } });
+      renderer.render(scene, camera);
+      for (let i = 0; i < _troca.length; i += 2) _troca[i].material = _troca[i + 1];
+      _troca.length = 0;
       for (const o of _hid) o.visible = true;
       _hid.length = 0;
     }
   } finally {
+    for (let i = 0; i < _troca.length; i += 2) _troca[i].material = _troca[i + 1];
+    _troca.length = 0;
     for (const o of _hid) o.visible = true;
     _hid.length = 0;
     renderer.autoClear = ac; renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca);
-    scene.overrideMaterial = null; markers.visible = true; renderer.shadowMap.autoUpdate = au;
+    scene.overrideMaterial = null; markers.visible = mv; renderer.shadowMap.autoUpdate = au;
     for (let i = 0; i < mkGroups.length; i++) mkGroups[i].visible = mkVis[i];
+    if (!camQuiet){ _vAnt.inv.copy(camera.matrixWorldInverse); _vAnt.proj.copy(camera.projectionMatrix); }
   }
-  mkColisao();                                                        // (rodada 8) 5–7 perto de um 1–4 aceso: apaga
 }
-const seeThrough = m => !!m && m.transparent === true && m.opacity < 0.98;
+/* antes de cada desenho: (na tela) o fim do movimento, a opacidade das camadas, a decisão pedida; os fades; a passada
+   (só quando há algum número à mostra); em movimento, o teto */
+function markerDepthPass(){
+  const t = now();
+  if (camQuiet){ for (const m of markerList) if (m.anc) m.altFoto = !!m.altQ; }   // a escolha da foto que se desenha agora
+  else {
+    for (const m of markerList) if (m.on && ehCamada(m)){ const tr = translucida(m); if (tr !== m.tr){ m.tr = tr; decPedida = true; } }
+    if (mkMove){
+      const espera = camAnim !== null || ptr.size > 0 || t - mkMoveT < mkWait || markerList.some(m => m.on && m.anc && m.quer !== m.usaAlt && m.fade.value > 0.01);
+      if (espera){ if (!ptr.size) invalidate(); }                    // continua olhando (o dedo parado não pede quadros)
+      else { mkMove = false; decPedida = true; }
+    }
+    if (decPedida && !mkMove) decide(t);
+    if (mkMove && mkIni){                                             // 1º quadro do movimento: o teto parte do que estava desenhado
+      mkIni = false;
+      for (const m of markerList) if (m.on) m.teto = Math.min(m.teto, m.fade.value * (m.sprite.material.userData.evOwn.value >= 0 ? 1 : visGPU(m, _vAnt)));
+    }
+  }
+  mkFades(t);
+  let need = false;
+  if (markers.visible) for (const m of markerList) if (m.sprite.visible && m.fade.value > 0 && !m.sprite.material.userData.evPlain){ need = true; break; }
+  if (!need){ mkU.evDP.value.w = 0; return; }
+  passada();
+  if (!camQuiet && mkMove) mkTeto(t);
+}
 function hideSeeThrough(o){
   if (!o.isMesh || !o.visible) return;
   if (Array.isArray(o.material) ? o.material.some(seeThrough) : seeThrough(o.material)){ o.visible = false; _hid.push(o); }
 }
-APP.setMarkers = on => { markers.visible = !!on; invalidate(); };
+APP.setMarkers = on => { markers.visible = !!on; pedeDecisao(); invalidate(); };
 APP.setMarkerSize = o => {
   const f = o ? Number(o.frac) || 0 : 0, mn = o ? Number(o.minPx) || 0 : 0, mx = o && Number(o.maxPx) > 0 ? Number(o.maxPx) : Infinity;
   mkSize = f > 0 || mn > 0 ? {frac: f, minPx: mn, maxPx: mx} : null;
   if (!mkSize) for (const m of markerList) m.sprite.scale.set(MK_CM, MK_CM, 1);
-  faceMarkers(); invalidate();
+  faceMarkers(); pedeDecisao(); invalidate();
 };
 APP.markerSizeManaged = true;
 APP.markers = markerList;
@@ -946,11 +1164,17 @@ function buildPart(nome){
     APP.parts[nome] = inst; order.push(nome); scene.add(inst.group);
     if (inst.layer){ partLayer[nome] = String(inst.layer); refreshVisible(nome); publishLayers(); }   // camada: começa escondida
     if (inst.update) inst.update(effState());
-    for (const def of inst.markers || []){
+    let temPartes = false; inst.group.traverse(o => { if (o.isMesh && o.userData && o.userData.n) temPartes = true; });
+    (inst.markers || []).forEach((def, i) => {
       const sprite = markerSprite(def.n); markers.add(sprite);
-      if (inst.layer && !fantasma) sprite.material.userData.evOwn.value = codigo;   // os números da camada não são encobertos por ela
-      markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade, pt: sprite.material.userData.evPt});
-    }
+      if (inst.layer && !fantasma) sprite.material.userData.evOwn.value = codigo;   // número de camada: quem decide é decide()
+      /* parte própria (rodada 9): a malha com userData.n = def.parte, ou a ordem do marcador na peça + 1 (código no alfa
+         da passada: o da camada + 0,01 × a parte, até 4) */
+      const parte = Number(def.parte) || i + 1;
+      markerList.push({part: nome, def, sprite, on: true, n: new T.Vector3(0, 0, 1), fade: sprite.material.userData.evFade, pt: sprite.material.userData.evPt,
+        own: codigo, parte, temPartes, cod: codigo + 0.01 * Math.min(4, temPartes ? parte : 0), teto: 1, tetoT: 0, rDec: rampa(0),
+        ownU: sprite.material.userData.evOwn.value});                 // o evOwn de construção: o da medida (visGPU) e o da foto
+    });
   } catch (e) {
     APP.errors.push(nome + ': ' + (e && (e.stack || e.message) || e).toString().split('\n').slice(0, 3).join(' | '));
   }
@@ -996,11 +1220,11 @@ function stepRamp(t){
 const PARA_RAMP = 700;                                     // a mesma duração da troca de modo (ALTA_RAMP)
 function stepPara(t){
   const k = EV.clamp((t - paraT0) / PARA_RAMP, 0, 1);
-  if (k >= 1){ parando = false; APP.state.breath = 0; altaK = rampA = rampB = 0; return; }
+  if (k >= 1){ parando = false; APP.state.breath = 0; altaK = rampA = rampB = 0; pedeDecisao(); return; }   // parou: decide de novo (só o repouso)
   APP.state.breath = paraB0 * (1 - k * k * (3 - 2 * k));
 }
 APP.setBreathing = (on, opts) => {
-  on = !!on;
+  on = !!on; pedeDecisao();                                          // números (rodada 9): o ciclo avaliado muda
   const pedido = modoDe(opts);
   if (on && breathing && pedido){                                    // troca de modo andando: o ciclo continua, sem salto
     breathMode = pedido; rampA = altaK; rampB = altaAlvo(); rampT0 = now(); invalidate(); return;
@@ -1088,7 +1312,11 @@ APP.shot = o => {
     shotAlta = modoDe(o.breathMode) === 'alta' ? 1 : 0;
     APP.setVisible({only: o.only, hide: o.hide});
     markers.visible = !!o.markers;
-    applyState(); render();
+    applyState();
+    /* números de camada da foto: a decisão no estado da foto, sem memória e sem a legenda (rodada 9) */
+    const foto = markers.visible && markerList.some(m => m.on && ehCamada(m)) ? avalia([effState()], false) : null;
+    markerList.forEach((m, i) => { m.foto = !!foto && ehCamada(m) && foto[i].ok; });
+    render();
     url = canvas.toDataURL('image/png');
   } finally {
     /* restaura */
@@ -1101,8 +1329,8 @@ APP.shot = o => {
     for (const k in layerOn) if (!(k in keep.lay)) delete layerOn[k];
     Object.assign(layerOn, keep.lay);
     order.forEach((n, i) => { if (keep.req[i] === undefined) delete visReq[n]; else visReq[n] = keep.req[i]; APP.parts[n].group.visible = keep.vis[i]; });
+    camQuiet--;                                                      // antes de pôr os números: a âncora da TELA volta
     markers.visible = keep.mk; applyState(); invalidate();
-    camQuiet--;
   }
   return url;
 };
@@ -1147,7 +1375,7 @@ canvas.addEventListener('pointermove', e => {
     syncPiv(); applyCam(); invalidate(); camChanged('pinch');
   }
 });
-const pointerUp = e => { ptr.delete(e.pointerId); pinch0 = 0; if (!ptr.size) canvas.style.cursor = 'grab'; };
+const pointerUp = e => { ptr.delete(e.pointerId); pinch0 = 0; if (!ptr.size){ canvas.style.cursor = 'grab'; if (mkMove) mkMexe(MK_PARADO); } };   // soltou: conta o MK_PARADO daqui
 canvas.addEventListener('pointerup', pointerUp); canvas.addEventListener('pointercancel', pointerUp);
 canvas.addEventListener('wheel', e => {
   e.preventDefault(); stopCamAnim();
@@ -1164,6 +1392,11 @@ APP.setCamera('ref');
 fit();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas); else window.addEventListener('resize', fit);
 window.addEventListener('resize', fit);                    // a densidade do aparelho pode mudar sem o canvas mudar de tamanho (zoom do navegador)
+/* números de camada (rodada 9): a legenda e os botões por cima do canvas mudaram de tamanho (ou apareceram): decide de novo */
+if (window.ResizeObserver && canvas.parentElement){
+  const ro = new ResizeObserver(() => pedeDecisao());
+  for (const el of Array.from(canvas.parentElement.children)) if (el !== canvas) ro.observe(el);
+}
 /* constrói uma peça por tarefa (a página não trava e dá para mostrar progresso em EVAPP.onProgress) */
 const nomes = Object.keys(EV.parts);
 let ni = 0;
@@ -1173,6 +1406,6 @@ let ni = 0;
     if (typeof APP.onProgress === 'function'){ try { APP.onProgress(ni / nomes.length, nomes[ni - 1]); } catch (e) { /* ignora */ } }
     invalidate(); setTimeout(next, 0); return;
   }
-  built = true; applyState(); invalidate(); resolveReady();
+  built = true; applyState(); pedeDecisao(); invalidate(); resolveReady();
 })();
 })();
