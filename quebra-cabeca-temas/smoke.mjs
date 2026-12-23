@@ -153,7 +153,8 @@ try{
  await waitFor('location.href==="about:blank"&&document.readyState==="complete"');
  await load(url);
  assert.equal(await evalPage('document.documentElement.lang'),'pt-BR');
- assert.equal(await evalPage('document.querySelector("a[href=\\"../hub/\\"]").textContent'),'← Voltar à Central');
+ const hubLink='a[href="../index.html"]';
+ assert.equal(await evalPage('document.querySelector('+JSON.stringify(hubLink)+').textContent'),'← Voltar à Central');
  await evalPage('window.playedTones=[];const savedStart=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.playedTones.push(this.frequency.value);return savedStart.apply(this,args);};window.buzzes=[];navigator.vibrate=value=>window.buzzes.push(value)');
  const names=['Ela','Bichinho','Sereia','Viajando','Emilly Vick','Corinthians','Cachorrinho pompom','Chocolate','Ovelhinha','Espaço','Unicórnio','Doces'];
  assert.deepEqual(await evalPage('[...document.querySelectorAll(".card-label")].map(card=>card.textContent)'),names);
@@ -307,7 +308,11 @@ try{
  assert.equal(await evalPage('document.querySelectorAll(".piece").length'),9);
  assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({passed:true,themes:names.length,grids:[3,4,5],mouseDrag:true,touchWidths:[390,320],narrowViewports,mobileTrayFits:true,touchEdgeScroll:true,confirmProgress:true,seamlessReveal:true,escapeKeepsControls:true,audioMute:true,finale:true,consistentRecords:true,fileProtocol:true,externalAssets:0,consoleErrors:errors.length}));
+ const gameErrors=errors.length;
+ await click(hubLink);
+ const hubFile=new URL('../hub/index.html',file).href;
+ await waitFor('location.href==='+JSON.stringify(hubFile)+'&&document.title==="Central ISINHA — Hub"');
+ console.log(JSON.stringify({passed:true,themes:names.length,grids:[3,4,5],mouseDrag:true,touchWidths:[390,320],narrowViewports,mobileTrayFits:true,touchEdgeScroll:true,confirmProgress:true,seamlessReveal:true,escapeKeepsControls:true,audioMute:true,finale:true,consistentRecords:true,fileProtocol:true,fileHubNavigation:true,externalAssets:0,consoleErrors:gameErrors}));
 }finally{
  ws?.close();
  child.kill();
