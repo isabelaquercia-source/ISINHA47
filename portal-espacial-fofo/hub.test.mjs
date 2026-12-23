@@ -6,11 +6,19 @@ import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('aventura-da-dupla.html',import.meta.url),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function hub(code){
- const element={
-  addEventListener(){},getContext(){return {setTransform(){}};},
-  classList:{add(){},remove(){},toggle(){}}
- };
- const document={getElementById:()=>({...element}),querySelectorAll:()=>[]};
+ const elements=new Map();
+ const document={getElementById:id=>{
+  if(!elements.has(id)){
+   const listeners={};
+   const element={
+    addEventListener(type,callback){listeners[type]=callback;},getContext(){return {setTransform(){}};},
+    classList:{add(){},remove(){},toggle(){}},
+    focus(){document.activeElement=this;},click(){listeners.click?.();}
+   };
+   elements.set(id,element);
+  }
+  return elements.get(id);
+ },querySelectorAll:()=>[]};
  const window={innerWidth:1280,innerHeight:720,addEventListener(){}};
  return runInNewContext(source.replace(/\}\)\(\);\s*$/,`sfx.muted=true; ${code} })();`),{window,document,setTimeout(){}});
 }
@@ -54,4 +62,22 @@ test('Café: a player can return an ingredient to pick up a prepared order',()=>
  assert.equal(state.holding,'suco');
  assert.equal(state.other,'leite');
  assert.equal(state.output,null);
+});
+
+test('Gamepad: a held action does not dismiss results; a new press can select either button',()=>{
+ const result=hub(`
+  const gamepad=(x,pressed)=>[{connected:true,axes:[x],buttons:[{pressed}]}];
+  const show=()=>showModal({onPrimary:()=>next++});
+  let next=0;
+  currentMode='cafe';
+  updateModalPad(gamepad(0,true));show();updateModalPad(gamepad(0,true));
+  const remainedOpen=modalActive;
+  updateModalPad(gamepad(0,false));updateModalPad(gamepad(0,true));
+  show();updateModalPad(gamepad(1,false));updateModalPad(gamepad(1,true));
+  return {remainedOpen,next,currentMode,modalActive};
+ `);
+ assert.equal(result.remainedOpen,true);
+ assert.equal(result.next,1);
+ assert.equal(result.currentMode,'hub');
+ assert.equal(result.modalActive,false);
 });

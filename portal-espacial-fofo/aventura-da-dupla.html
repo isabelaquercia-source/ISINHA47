@@ -731,6 +731,26 @@
   const modalPrimary = document.getElementById('modalPrimary');
   const modalSecondary = document.getElementById('modalSecondary');
   let modalPrimaryCb = null;
+  let previousModalDirection = 0;
+  let previousModalConfirm = false;
+
+  function updateModalPad(gamepads) {
+    let direction = 0, confirm = false;
+    for (const gp of gamepads) {
+      if (!gp?.connected) continue;
+      if (gp.axes[0] < -0.5 || gp.buttons[14]?.pressed) direction = -1;
+      else if (gp.axes[0] > 0.5 || gp.buttons[15]?.pressed) direction = 1;
+      confirm ||= Boolean(gp.buttons[0]?.pressed || gp.buttons[2]?.pressed || gp.buttons[3]?.pressed);
+    }
+    if (modalActive && direction && direction !== previousModalDirection) {
+      (direction < 0 ? modalPrimary : modalSecondary).focus();
+    }
+    if (modalActive && confirm && !previousModalConfirm) {
+      (document.activeElement === modalSecondary ? modalSecondary : modalPrimary).click();
+    }
+    previousModalDirection = direction;
+    previousModalConfirm = confirm;
+  }
 
   function showModal({ emoji, title, desc, stars = 0, primaryText, onPrimary, secondaryText = 'Voltar ao Menu' }) {
     modalActive = true;
@@ -747,6 +767,7 @@
     modalSecondary.textContent = secondaryText;
     modalPrimaryCb = onPrimary;
     modalOverlay.classList.remove('hidden');
+    modalPrimary.focus();
     sfx.fanfare();
   }
 
@@ -1622,6 +1643,7 @@
 
     const gamepads = connectedGamepads();
     updateGamepadBadges(gamepads);
+    updateModalPad(gamepads);
     const i1 = readPlayerInput(0, gamepads);
     const i2 = readPlayerInput(1, gamepads);
 
