@@ -205,7 +205,10 @@ byId('start').addEventListener('click', () => begin());
 camera.addEventListener('click', beginWithCamera);
 byId('restart').addEventListener('click', () => begin(Boolean(detect)));
 dropButton.addEventListener('click', tryDrop);
-byId('view').addEventListener('click', () => scene?.orbit());
+byId('view').addEventListener('click', event => {
+  scene?.orbit();
+  if (event.detail > 0) event.currentTarget.blur();
+});
 soundButton.addEventListener('click', () => {
   muted = !muted;
   soundButton.setAttribute('aria-pressed', String(!muted));
