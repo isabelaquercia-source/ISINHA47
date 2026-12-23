@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CARGA, SETORES, atualizar, projetar, pulso, setor } from "./core.mjs";
+import { CARGA, INTEGRIDADE, SETORES, atualizar, projetar, pulso, setor } from "./core.mjs";
 
 const quieto = { dx: 0, dy: 0, tiro: false };
 
@@ -47,7 +47,7 @@ test("o chefe conclui um setor e o próximo restaura a nave sem apagar pontos", 
   atualizar(s, .01, quieto, 1);
   assert.equal(s.resultado, "completo");
   const proximo = setor(1, s.pontos);
-  assert.equal(proximo.vida, 3);
+  assert.equal(proximo.vida, INTEGRIDADE);
   assert.equal(proximo.pontos, 600);
   assert.equal(proximo.indice, 1);
 });
@@ -87,12 +87,12 @@ test("rochas causam dano, mas o escudo absorve um impacto", () => {
   s.rochas.push({ ...pedra });
   assert.ok(atualizar(s, .01, quieto, 1).some(e => e.tipo === "bloqueio"));
   assert.equal(s.escudo, false);
-  assert.equal(s.vida, 3);
+  assert.equal(s.vida, INTEGRIDADE);
   s.invencivel = 0;
   s.rochas.push({ ...pedra });
   const hit = atualizar(s, .01, quieto, 1).find(e => e.tipo === "dano");
   assert.ok(hit.angulo > 2.9);
-  assert.equal(s.vida, 2);
+  assert.equal(s.vida, INTEGRIDADE - 1);
 });
 
 test("o bônus expira e a nave respeita a margem superior", () => {
@@ -108,4 +108,28 @@ test("o bônus expira e a nave respeita a margem superior", () => {
   s.tiros = [];
   atualizar(s, .02, { ...quieto, tiro: true }, 1);
   assert.deepEqual(s.tiros.map(t => t.dx), [0]);
+});
+
+test("a margem inferior deixa espaço para o rastro sem reduzir a altura de voo no topo", () => {
+  const s = setor();
+  s.y = 1;
+  atualizar(s, 0, { ...quieto, margem: .17, margemInferior: .26 }, 1);
+  assert.equal(s.y, .74);
+  s.y = 0;
+  atualizar(s, 0, { ...quieto, margem: .17, margemInferior: .26 }, 1);
+  assert.equal(s.y, .17);
+});
+
+test("um impacto custa um coração e a chegada do guardião repara um coração", () => {
+  const s = setor();
+  const acertar = () => {
+    s.perigos.push({ x: s.x, y: s.y, dx: 0, dy: 0 });
+    atualizar(s, .01, quieto, 1);
+  };
+  acertar();
+  acertar();
+  assert.equal(s.vida, INTEGRIDADE - 1);
+  s.ondas = SETORES[0].ondas;
+  assert.deepEqual(atualizar(s, .01, quieto, 1), [{ tipo: "chefe", reparo: true }]);
+  assert.equal(s.vida, INTEGRIDADE);
 });

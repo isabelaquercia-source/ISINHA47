@@ -198,3 +198,34 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
   .garden .actions { justify-content: flex-start; gap: .35rem; }
   .garden .actions button { padding-inline: .55rem; font-size: .875rem; }
 }
+
+@media (orientation: landscape) and (max-height: 460px) {
+  :is(.garden, .moon) .arcade { padding-block: .4rem; }
+  :is(.garden, .moon) .masthead { padding-bottom: .3rem; }
+  :is(.garden, .moon) .layout {
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
+    gap: .75rem;
+    margin-top: .5rem;
+    align-items: center;
+  }
+  :is(.garden, .moon) .intro { display: block; }
+  :is(.garden, .moon) .intro h1 { font-size: clamp(1.55rem, 4vw, 2.35rem); }
+  :is(.garden, .moon) .intro p { font-size: .875rem; }
+  :is(.garden, .moon) .cover { display: none; }
+  :is(.garden, .moon) .cabinet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "play heading" "play stats" "play status" "play actions" "play hint";
+    align-items: center;
+    gap: .35rem .75rem;
+    padding: .6rem;
+  }
+  :is(.garden, .moon) .game-top { grid-area: heading; margin: 0; }
+  :is(.garden, .moon) .stats { grid-area: stats; margin: 0; }
+  :is(.garden, .moon) :is(.board, .pads) { grid-area: play; }
+  .garden .board { width: min(100%, max(15rem, calc(100dvh - 7rem))); }
+  :is(.garden, .moon) .status { grid-area: status; margin: 0; }
+  :is(.garden, .moon) .actions { grid-area: actions; gap: .35rem; justify-content: flex-start; }
+  :is(.garden, .moon) .actions button { padding-inline: .5rem; font-size: .875rem; }
+  :is(.garden, .moon) .hint { grid-area: hint; margin: 0; }
+}

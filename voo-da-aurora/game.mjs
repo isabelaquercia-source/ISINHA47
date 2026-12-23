@@ -1,4 +1,4 @@
-import { CARGA, SETORES, atualizar, limitar, pulso, raioNave, setor } from "./core.mjs";
+import { CARGA, INTEGRIDADE, SETORES, atualizar, limitar, pulso, raioNave, setor } from "./core.mjs";
 import { criarArte } from "./art.mjs";
 
 const $ = id => document.getElementById(id);
@@ -66,8 +66,8 @@ function salvarRecorde() {
 
 function painel() {
   const fase = SETORES[s.indice];
-  $("health").textContent = "♥".repeat(s.vida) + "♡".repeat(3 - s.vida);
-  $("health").setAttribute("aria-label", s.vida + " de 3 corações");
+  $("health").textContent = "♥".repeat(s.vida) + "♡".repeat(INTEGRIDADE - s.vida);
+  $("health").setAttribute("aria-label", s.vida + " de " + INTEGRIDADE + " corações");
   $("sector").textContent = "Setor " + (s.indice + 1) + " de " + SETORES.length;
   $("sector-name").textContent = fase.nome;
   $("waves").max = fase.ondas;
@@ -160,7 +160,7 @@ function dispararPulso() {
 }
 
 function efeitos(eventos) {
-  for (const { tipo, x, y, grande, angulo } of eventos) {
+  for (const { tipo, x, y, grande, angulo, reparo } of eventos) {
     if (tipo === "tiro") nota(430, 193, .12, .028, 0, "triangle");
     if (tipo === "acerto") particulas(x, y, "#fff0bc", 5, .23);
     if (tipo === "cristal") {
@@ -193,7 +193,7 @@ function efeitos(eventos) {
     }
     if (tipo === "chefe") {
       avisoAte = visual.tempo + 2;
-      $("warning").textContent = SETORES[s.indice].chefe + " à vista!";
+      $("warning").textContent = SETORES[s.indice].chefe + " à vista!" + (reparo ? " +1 coração" : "");
       nota(98, 118, .5, .11, 0, "triangle");
     }
   }
@@ -214,12 +214,15 @@ function desfecho() {
 
 function comando() {
   const tem = (...ids) => ids.some(id => teclas.has(id));
+  const altura = canvas.clientHeight || 1;
+  const escala = raioNave(canvas.clientWidth, altura) / altura;
   return {
     dx: Number(tem("arrowright", "d")) - Number(tem("arrowleft", "a")),
     dy: Number(tem("arrowdown", "s")) - Number(tem("arrowup", "w")),
     tiro: tem(" ") || Boolean(alvo),
     alvo,
-    margem: Math.min(.40, 1.04 * raioNave(canvas.clientWidth, canvas.clientHeight) / (canvas.clientHeight || 1)),
+    margem: 1.04 * escala,
+    margemInferior: Math.max(.12, 1.5 * escala) + 8 / altura,
   };
 }
 

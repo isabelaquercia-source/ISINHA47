@@ -1,10 +1,11 @@
 export const SETORES = [
-  { nome: "Mar de Madrepérola", cor: "#d8c3ff", ceu: "#1d1745", chefe: "Sentinela de opala", ondas: 12, vida: 9 },
-  { nome: "Jardim das Nebulosas", cor: "#83e6df", ceu: "#0d3047", chefe: "Guardião do véu", ondas: 15, vida: 13 },
-  { nome: "Coroa da Via Láctea", cor: "#ffc8df", ceu: "#331a48", chefe: "Coração da aurora", ondas: 17, vida: 16 },
+  { nome: "Mar de Madrepérola", cor: "#d8c3ff", ceu: "#1d1745", chefe: "Sentinela de opala", ondas: 12, vida: 6 },
+  { nome: "Jardim das Nebulosas", cor: "#83e6df", ceu: "#0d3047", chefe: "Guardião do véu", ondas: 15, vida: 8 },
+  { nome: "Coroa da Via Láctea", cor: "#ffc8df", ceu: "#331a48", chefe: "Coração da aurora", ondas: 17, vida: 10 },
 ];
 
 export const CARGA = 8;
+export const INTEGRIDADE = 5;
 export const limitar = (valor, min, max) => Math.max(min, Math.min(max, valor));
 export const raioNave = (largura, altura) => Math.min(Math.min(largura, altura) * .17, 81);
 
@@ -15,7 +16,7 @@ export function projetar({ x, y, z }) {
 
 export function setor(indice = 0, pontos = 0) {
   return {
-    indice, pontos, tempo: 0, vida: 3, carga: CARGA, invencivel: 0,
+    indice, pontos, tempo: 0, vida: INTEGRIDADE, carga: CARGA, invencivel: 0,
     x: .5, y: .76, inimigos: [], tiros: [], perigos: [], cristais: [],
     rochas: [], bonus: [], escudo: false, dispersao: 0,
     proximaOnda: .75, ondas: 0, chefeCriado: false, recarga: 0, resultado: "voando",
@@ -37,7 +38,8 @@ function perto(a, b, raio, proporcao) {
 
 function ataque(e, s, proporcao, mira) {
   const disparo = (angulo, v, cor) => {
-    s.perigos.push({ x: e.px, y: e.py, dx: Math.cos(angulo) * v / proporcao, dy: Math.sin(angulo) * v, cor });
+    const velocidade = v * .72;
+    s.perigos.push({ x: e.px, y: e.py, dx: Math.cos(angulo) * velocidade / proporcao, dy: Math.sin(angulo) * velocidade, cor });
   };
   if (e.chefe && s.indice === 1) {
     e.salva = (e.salva ?? 0) + 1;
@@ -80,7 +82,7 @@ export function atualizar(s, dt, input, proporcao, sorteio = Math.random) {
   const margem = input.margem ?? .12;
   const margemX = Math.min(.45, margem / proporcao);
   s.x = limitar(s.x, margemX, 1 - margemX);
-  s.y = limitar(s.y, margem, 1 - margem);
+  s.y = limitar(s.y, margem, 1 - (input.margemInferior ?? margem));
 
   if (input.tiro && s.recarga <= 0) {
     s.recarga = .13;
@@ -106,7 +108,9 @@ export function atualizar(s, dt, input, proporcao, sorteio = Math.random) {
   if (s.ondas === fase.ondas && !s.inimigos.length && !s.chefeCriado) {
     s.chefeCriado = true;
     s.inimigos.push({ x: .5, y: .32, z: 1.4, vida: fase.vida, tiro: 2, fase: 0, idade: 0, chefe: true });
-    eventos.push({ tipo: "chefe" });
+    const reparo = s.vida < INTEGRIDADE;
+    if (reparo) s.vida++;
+    eventos.push({ tipo: "chefe", reparo });
   }
 
   const dano = (ponto, dx = 0, dy = 1) => {
@@ -114,7 +118,7 @@ export function atualizar(s, dt, input, proporcao, sorteio = Math.random) {
     const bloqueado = s.escudo;
     if (bloqueado) s.escudo = false;
     else s.vida--;
-    s.invencivel = 1.4;
+    s.invencivel = 2.1;
     const x = (ponto.x - s.x) * proporcao;
     const y = ponto.y - s.y;
     const angulo = Math.hypot(x, y) > .008 ? Math.atan2(y, x) : Math.atan2(-dy, -dx * proporcao);
@@ -126,13 +130,13 @@ export function atualizar(s, dt, input, proporcao, sorteio = Math.random) {
     e.z = e.chefe ? Math.max(0, e.z - dt * .62) : e.z - dt * (e.tipo === "batedor" ? .67 : e.tipo === "pesado" ? .39 : .46 + s.indice * .055);
     const p = projetar(e);
     e.px = p.x + Math.sin(e.idade * (e.chefe ? 1.6 : e.tipo === "batedor" ? 5 : 3) + e.fase)
-      * (e.chefe ? .28 : e.tipo === "batedor" ? .09 : .045) * p.escala;
+      * (e.chefe ? .21 : e.tipo === "batedor" ? .09 : .045) * p.escala;
     e.py = p.y + (e.chefe ? Math.sin(e.idade * 2) * .055 : Math.max(0, -e.z) * .8);
     e.raio = (e.chefe ? .104 : e.tipo === "pesado" ? .055 : .038) * p.escala;
     if (e.vida <= 0) continue;
     e.tiro -= dt;
     if (e.tiro <= 0 && p.escala > .55 && e.py < .82) {
-      e.tiro = ataque(e, s, proporcao, Math.atan2(s.y - e.py, (s.x - e.px) * proporcao));
+      e.tiro = 1.35 * ataque(e, s, proporcao, Math.atan2(s.y - e.py, (s.x - e.px) * proporcao));
     }
   }
 
@@ -163,7 +167,7 @@ export function atualizar(s, dt, input, proporcao, sorteio = Math.random) {
   for (const p of s.perigos) {
     p.x += p.dx * dt;
     p.y += p.dy * dt;
-    if (perto(s, p, .041, proporcao)) {
+    if (perto(s, p, .03, proporcao)) {
       dano(p, p.dx, p.dy);
       p.y = 2;
     }
