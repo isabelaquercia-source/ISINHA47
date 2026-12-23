@@ -6,9 +6,11 @@ ou 5 × 5). Arraste as pecinhas, ou selecione uma e toque no quadrado certo.
 Com o teclado, use Tab e Enter para selecionar a peça e as setas para encontrar
 o quadrado.
 
-**Ver imagem** mostra o desenho no tabuleiro. No fim, veja as estrelas e vá para
-o próximo tema. O melhor tempo e a maior pontuação de cada tema e dificuldade
-ficam no navegador quando o armazenamento local está disponível.
+**Ver imagem** mostra o desenho no tabuleiro. Monte sem a dica e dentro do
+limite de jogadas para ganhar três estrelas. Ao terminar, veja a ilustração
+sem divisórias e avance para o próximo tema. O recorde guarda as estrelas
+e o tempo da mesma partida: mais estrelas primeiro, menor tempo no empate.
+Use o botão do alto-falante para silenciar os sons.
 
 Da raiz do repositório:
 
