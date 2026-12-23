@@ -1,4 +1,4 @@
-import { SETORES } from "./core.mjs";
+import { SETORES, raioNave } from "./core.mjs";
 
 const TAU = Math.PI * 2;
 const path = (g, desenho, cor) => {
@@ -160,10 +160,35 @@ function nave(g, x, y, r, inclinacao, tempo, cor, expressao) {
   g.restore();
 }
 
-function sentinela(g, x, y, r, chefe, tempo) {
+function sentinela(g, x, y, r, chefe, tempo, tipo, setor) {
   g.save();
   g.translate(x, y);
   g.scale(r, r);
+  if ((chefe && setor > 0) || tipo === "batedor" || tipo === "pesado") {
+    const azul = chefe ? setor === 1 : tipo === "batedor";
+    const cor = azul ? "#a9fff2" : "#ffb978";
+    brilho(g, 0, 0, 1.8, azul ? "#46e9e38c" : "#ffa58090");
+    if (chefe && setor === 2) {
+      g.save();
+      g.rotate(tempo * .65);
+      for (let i = 0; i < 6; i++) {
+        path(g, "M0-.32.34-.74.24-1.19 0-1.3-.24-1.19-.34-.74Z", linha(g, -1.3, -.32, "#fff4c5", "#e8869c", "#682850"));
+        g.rotate(TAU / 6);
+      }
+      g.restore();
+      oval(g, 0, 0, .49, .49, "#2c193e");
+    } else {
+      const casco = chefe ? "M-1.22-.71-.56-.44 0-.92.56-.44 1.22-.71 1.03.28.61.49 0 .88-.61.49-1.03.28Z"
+        : azul ? "M0-.88.35-.29.94.51.29.37 0 .77-.29.37-.94.51-.35-.29Z"
+          : "M-.58-.70H.58L.88-.28V.48L.49.74H-.49L-.88.48V-.28Z";
+      path(g, casco, azul ? linha(g, -.8, .7, "#d7fff5", "#47a6b6", "#263d70") : linha(g, -.8, .7, "#ffe2bc", "#a15274", "#472744"));
+      path(g, azul ? "M-.8.14-.4-.13-.30.23ZM.8.14.4-.13.30.23Z" : "M-.76-.18H-.42V.43H-.76ZM.76-.18H.42V.43H.76Z", cor);
+    }
+    oval(g, 0, 0, .30, .26, "#221a38");
+    estrela(g, 0, 0, .22, cor);
+    g.restore();
+    return;
+  }
   brilho(g, 0, 0, 1.8, chefe ? "#ff95ae8f" : "#9862ef7c");
   for (const lado of [-1, 1]) {
     g.save();
@@ -294,34 +319,77 @@ export function criarArte(canvas, retrato, reduzido) {
       nave(g, x, y, escala * (compacto ? .37 : .33), .23, movimento, "#fff3c4", "feliz");
       if (!compacto) sentinela(g, w * .77, h * .52, escala * .16, true, movimento);
     } else {
-      for (const e of s.inimigos) sentinela(g, e.px * w, e.py * h, e.raio * h, e.chefe, movimento);
+      for (const e of s.inimigos) sentinela(g, e.px * w, e.py * h, e.raio * h, e.chefe, movimento, e.tipo, s.indice);
+      for (const pedra of s.rochas) {
+        brilho(g, pedra.x * w, pedra.y * h, pedra.raio * h * 1.45, "#ffca755b");
+        rocha(g, pedra.x * w, pedra.y * h, pedra.raio * h, "#eeb285");
+      }
+      for (const item of s.bonus) {
+        const x = item.x * w, y = item.y * h;
+        const cor = item.tipo === "escudo" ? "#96faff" : "#f5d3ff";
+        oval(g, x, y, 13, 13, cor);
+        oval(g, x, y, 11, 11, "#202244");
+        if (item.tipo === "escudo") {
+          g.save();
+          g.translate(x, y);
+          path(g, "M-6-4 0-7 6-4 4 3 0 7-4 3Z", cor);
+          g.restore();
+        } else {
+          for (const i of [-1, 0, 1]) oval(g, x + i * 4, y + Math.abs(i) * 3, 1.4, 4, cor);
+        }
+      }
       for (const c of s.cristais) {
         brilho(g, c.x * w, c.y * h, 19, "#8ef3ffb5");
         estrela(g, c.x * w, c.y * h, 9 + Math.sin(movimento * 7) * 2, "#c8fbff");
       }
       for (const p of s.perigos) {
-        brilho(g, p.x * w, p.y * h, 11, "#ff7aabce");
-        oval(g, p.x * w, p.y * h, 3, 4, "#ffb3c8");
+        brilho(g, p.x * w, p.y * h, 15, "#ff4974ad");
+        oval(g, p.x * w, p.y * h, 6, 6, "#311029");
+        oval(g, p.x * w, p.y * h, 4.4, 4.4, p.cor);
+        oval(g, p.x * w, p.y * h, 1.9, 1.9, "#fff3ed");
       }
       for (const a of s.tiros) {
-        brilho(g, a.x * w, a.y * h, 10, "#98d5ffc4");
-        oval(g, a.x * w, a.y * h, 2, 8, "#f1f8ff");
+        oval(g, a.x * w, a.y * h, 4, 10, "#143b56");
+        oval(g, a.x * w, a.y * h, 2, 8, "#9af5ff");
       }
       const expressao = !s.vida || s.invencivel > .75 ? "susto" : s.resultado === "completo" || visual.alegriaAte > t ? "feliz" : "normal";
       pintarRetrato(retratoCtx, movimento, expressao);
       if (s.vida) {
         if (s.invencivel && !reduzido.matches) g.globalAlpha = .84 + Math.sin(t * 27) * .15;
-        nave(g, s.x * w, s.y * h, Math.min(escala * .13, 67), visual.inclinacao, movimento, fase.cor, expressao);
+        const raio = raioNave(w, h);
+        nave(g, s.x * w, s.y * h, raio, visual.inclinacao, movimento, fase.cor, expressao);
+        g.globalAlpha = 1;
+        if (s.escudo) {
+          g.beginPath();
+          g.arc(s.x * w, s.y * h, raio * 1.07, 0, TAU);
+          g.lineWidth = 2;
+          g.strokeStyle = "#94f8ffbc";
+          g.stroke();
+        }
+        if (visual.impacto?.ate > t) {
+          g.save();
+          g.translate(s.x * w, s.y * h);
+          g.rotate(visual.impacto.angulo);
+          g.globalAlpha = (visual.impacto.ate - t) / .65;
+          g.scale(raio, raio);
+          const indicador = new Path2D("M.92 0 1.24-.22 1.18 0 1.24.22Z");
+          g.fillStyle = "#ff90ac";
+          g.strokeStyle = "#311029";
+          g.lineWidth = .06;
+          g.stroke(indicador);
+          g.fill(indicador);
+          g.restore();
+        }
       }
     }
     g.restore();
-    for (let i = 0; i < 5; i++) {
-      const p = (movimento * .40 + i * .225) % 1;
+    for (let i = 0; i < 7; i++) {
+      const p = (movimento * (.41 + i * .017) + i * .225) % 1;
       const lado = i % 2 ? 1 : -1;
-      const x = w * (.5 + lado * (.43 + p ** 2 * .23) - camX * .09 * p);
-      const y = h * (.31 + p ** 2 * .64 - camY * .28 * p);
-      g.globalAlpha = p * .72;
-      rocha(g, x, y, escala * (.01 + p ** 2 * .18), "#d9a7ee");
+      const x = w * (.5 + lado * (.13 + i % 3 * .09 + p ** 2 * .33) - camX * .25 * p);
+      const y = h * (.31 + p ** 2 * .82 - camY * .26 * p);
+      g.globalAlpha = Math.sin(p * Math.PI) * .40;
+      rocha(g, x, y, escala * (.01 + p ** 2 * .21), "#d9a7ee");
     }
     g.globalAlpha = 1;
   }

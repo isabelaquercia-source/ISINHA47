@@ -1,4 +1,4 @@
-import { CARGA, SETORES, atualizar, limitar, pulso, setor } from "./core.mjs";
+import { CARGA, SETORES, atualizar, limitar, pulso, raioNave, setor } from "./core.mjs";
 import { criarArte } from "./art.mjs";
 
 const $ = id => document.getElementById(id);
@@ -70,6 +70,9 @@ function painel() {
   $("health").setAttribute("aria-label", s.vida + " de 3 corações");
   $("sector").textContent = "Setor " + (s.indice + 1) + " de " + SETORES.length;
   $("sector-name").textContent = fase.nome;
+  $("waves").max = fase.ondas;
+  $("waves").value = s.ondas;
+  $("waves").setAttribute("aria-valuetext", s.ondas + " de " + fase.ondas + " ondas");
   $("score").textContent = s.pontos;
   $("charge").textContent = s.carga >= CARGA ? "Pronto" : Math.ceil(CARGA - s.carga) + " s";
   $("pulse").disabled = visual.modo !== "play" || s.carga < CARGA;
@@ -120,6 +123,7 @@ function comecar(indice = 0, pontos = 0) {
   visual.ondas = [];
   visual.inclinacao = visual.tremor = 0;
   visual.alegriaAte = 0;
+  visual.impacto = null;
   limparControles();
   continuar();
   acorde();
@@ -156,13 +160,22 @@ function dispararPulso() {
 }
 
 function efeitos(eventos) {
-  for (const { tipo, x, y, grande } of eventos) {
+  for (const { tipo, x, y, grande, angulo } of eventos) {
     if (tipo === "tiro") nota(430, 193, .12, .028, 0, "triangle");
     if (tipo === "acerto") particulas(x, y, "#fff0bc", 5, .23);
     if (tipo === "cristal") {
       visual.alegriaAte = visual.tempo + 1;
       particulas(x, y, "#b7f5ff", 12, .23);
       nota(660, 880, .20, .07);
+    }
+    if (tipo === "escudo" || tipo === "dispersao" || tipo === "bloqueio") {
+      visual.alegriaAte = visual.tempo + 1;
+      onda(x, y, "#a5f8ff", .33, .52);
+      nota(440, 880, .28, .085);
+      if (tipo !== "bloqueio") {
+        avisoAte = visual.tempo + 1.4;
+        $("warning").textContent = tipo === "escudo" ? "Escudo equipado!" : "Tiro triplo por 7 segundos!";
+      }
     }
     if (tipo === "explosao") {
       particulas(x, y, "#ffc5df", grande ? 58 : 17, grande ? .79 : .36);
@@ -172,6 +185,7 @@ function efeitos(eventos) {
       nota(118, 41, .28, .11, 0, "triangle");
     }
     if (tipo === "dano") {
+      visual.impacto = { angulo, ate: visual.tempo + .65 };
       particulas(x, y, "#ff8cac", 26, .40);
       onda(x, y, "#ff98a6", .25, .40);
       visual.tremor = .72;
@@ -205,6 +219,7 @@ function comando() {
     dy: Number(tem("arrowdown", "s")) - Number(tem("arrowup", "w")),
     tiro: tem(" ") || Boolean(alvo),
     alvo,
+    margem: Math.min(.40, 1.04 * raioNave(canvas.clientWidth, canvas.clientHeight) / (canvas.clientHeight || 1)),
   };
 }
 
@@ -274,7 +289,7 @@ document.addEventListener("keydown", e => {
   if (tecla === "escape" && ["play", "paused"].includes(visual.modo)) {
     e.preventDefault();
     if (!e.repeat) pausar();
-  } else if (visual.modo === "play" && !(tecla === " " && e.target.closest("button, a"))) {
+  } else if (visual.modo === "play") {
     e.preventDefault();
     if (tecla === "x") {
       if (!e.repeat) dispararPulso();

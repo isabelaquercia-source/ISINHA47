@@ -17,7 +17,10 @@
       <a class="back" href="../hub/#arena" aria-label="Voltar à Arena do Hub">← Hub</a>
       <div class="hud" id="hud" hidden>
         <div class="hud-chip score"><span>Pontos</span><strong id="score"></strong></div>
-        <div class="hud-chip sector"><span id="sector"></span><strong id="sector-name"></strong></div>
+        <div class="hud-chip sector">
+          <span id="sector"></span><strong id="sector-name"></strong>
+          <progress id="waves" aria-label="Ondas do setor"></progress>
+        </div>
         <div class="pilot-hud hud-chip">
           <canvas id="portrait" width="96" height="96" aria-hidden="true"></canvas>
           <div><span>Paola</span><strong id="health"></strong></div>
@@ -44,7 +47,7 @@
       </div>
     </section>
     <footer class="flight-controls">
-      <p class="hint keyboard-hint">Mova com as <strong>setas</strong> ou <strong>WASD</strong>. Segure <strong>Espaço</strong> para atirar e use <strong>X</strong> para o pulso.</p>
+      <p class="hint keyboard-hint"><strong>Setas/WASD</strong> para pilotar · <strong>Espaço</strong> para atirar · <strong>X</strong> para o pulso · <strong>Esc</strong> para pausar.</p>
       <p class="hint touch-hint">Arraste no céu para pilotar e atirar. Use outro dedo no botão <strong>Pulso estelar</strong>.</p>
       <button type="button" id="pulse" aria-keyshortcuts="X" disabled>
         <span>Pulso estelar</span><span id="charge">Pronto</span>
