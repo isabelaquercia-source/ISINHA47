@@ -110,7 +110,7 @@
 .answers .correct, .primary { background: var(--lime); }
 .answers .incorrect { border-color: #9a4937; background: #f5d9cf; }
 .primary { padding: 0 16px; }
-.primary:hover { background: #b9d254; }
+.primary:hover { background: #b9d254; color: var(--ink); }
 .game a:focus-visible, .game-header a:focus-visible, .game :focus-visible {
   outline: 3px solid #327566;
   outline-offset: 3px;
