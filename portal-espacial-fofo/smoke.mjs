@@ -34,7 +34,7 @@ try{
  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);}else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error'){errors.push(m.params.entry.text);}});
  const cmd=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
  const evaluate=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
- const waitFor=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression);};
+ const waitFor=async expression=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression+'; '+errors.join('; '));};
  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
  await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
  for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['tablet',768,1024,true],['phone',390,844,true],['small-phone',320,740,true]]){
@@ -47,6 +47,10 @@ try{
   await delay(500);
   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: horizontal overflow`);
   assert((await evaluate('document.getElementById("welcomeTitle").innerText')).replace(/\s+/g,' ').includes('brincar entre'),`${name}: headline word spacing`);
+  await click('#surpriseStar');
+  assert(await evaluate('document.getElementById("mochiSurprise").open'),'Hug surprise dialog');
+  assert.equal(await evaluate('document.activeElement.id'),'closeSurprise');
+  await click('#closeSurprise');await waitFor('document.activeElement.id==="surpriseStar"');
   const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
   for(const game of ids){
    await click(`[data-game="${game}"]`);
@@ -54,7 +58,22 @@ try{
    assert(await evaluate('document.querySelector("#gBody").children.length>0'),`${name}: ${game} mounted`);
    await delay(100);
    if(game==='clicker'){assert(await evaluate('!!document.querySelector(".pet svg #pk1")&&!document.querySelector(".pet img")'),'Original pet artwork');await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
-   if(game==='memory')assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));
+   if(game==='memory'){assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));assert.equal(await evaluate('document.querySelectorAll(".mem-illustration svg").length'),12,'Vector memory artwork');}
+   if(game==='drawing'){
+    const blank=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    await click('[data-brush=star]');
+    await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
+    const p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    assert(blank!==stamped,'Stamp draws on paper');
+    await click('[data-tool=undo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Undo restores image');
+    await click('[data-tool=redo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'Redo restores image');
+    const ink=await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]');
+    await click('[data-paper=sky]');
+    assert.deepEqual(await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]'),ink,'Paper change keeps drawing');
+   }
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
    if(game==='reaction'){

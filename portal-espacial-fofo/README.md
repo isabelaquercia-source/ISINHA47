@@ -22,6 +22,18 @@ as instruções junto. Favoritos e categorias ajudam a escolher a brincadeira.
 A abertura animada pode ser pulada ou revista pelo rodapé. O som começa
 desligado em novos navegadores; o botão no topo liga os efeitos.
 
+A estrelinha com **psiu…** abre uma surpresa: o fundo escurece, Mochi flutua
+e a menina aparece abraçando o amiguinho roxo. O botão de voltar ou Escape
+fecha a cena. O bichinho original do jogo de carinho foi preservado; Mochi
+não o substitui. Não há mais uma chamada de “Brincar com o Mochi” na página.
+
+As cartas da memória usam seis ilustrações SVG leves, independentes de fontes
+de emoji. O ateliê tem pincel, canetinha, borracha e carimbos; dez cores,
+tamanho ajustável, papéis e desenhos-base de arco-íris/foguete, desfazer e
+refazer. Trocar o papel mantém os traços. A borracha apaga só a pintura, não o
+desenho-base. O histórico mantém até dez ações; os movimentos são agrupados
+por quadro, e a exportação PNG de 800×700 inclui o papel escolhido.
+
 **Para adultos** permite ocultar jogos sem apagá-los e zerar recordes mediante
 confirmação. É uma organização da experiência, não um bloqueio de segurança.
 O portal mantém a chave de recordes `portal_espacial_fofo_v1` da versão original,
@@ -51,4 +63,5 @@ todos os jogos.
 O HTML é a fonte editável e o arquivo de distribuição. O segundo bloco de CSS
 contém o redesign. `META` configura nomes, descrições e categorias; `GAMES`
 registra os jogos. `ART` contém as duas imagens embutidas (menina ilustrada e
-Mochi extraído do HTML fornecido). Não há etapa de build.
+Mochi extraído do HTML fornecido); `ART.hug` contém a nova cena ilustrada do
+abraço. Não há etapa de build.
