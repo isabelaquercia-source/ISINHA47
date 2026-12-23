@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121816" />
+  <title>Conta Estrelas — Central ISINHA</title>
+  <link rel="stylesheet" href="../hub/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./core.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="game-header">
+    <div class="game-header-inner">
+      <a class="brand" href="../hub/index.html">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span><strong>Central ISINHA</strong><small>casa das interfaces</small></span>
+      </a>
+      <span class="header-label">Arena · Jogo de contar</span>
+    </div>
+  </header>
+
+  <main class="game">
+    <div class="game-intro">
+      <p class="eyebrow">ARENA / MINI JOGOS</p>
+      <h1>Conta Estrelas</h1>
+      <p>Conte as estrelas e escolha o número certo. São cinco rodadas, sem pressa!</p>
+    </div>
+
+    <section class="game-card" aria-labelledby="question">
+      <div class="round-header">
+        <p id="round-label" class="eyebrow"></p>
+        <progress id="progress" aria-label="Rodadas concluídas"></progress>
+      </div>
+      <h2 id="question" tabindex="-1">Quantas estrelas você vê?</h2>
+      <div id="stars" class="stars" role="list" aria-label="Estrelas para contar"></div>
+      <div id="answers" class="answers" role="group" aria-label="Escolha um número"></div>
+      <div class="game-footer">
+        <p id="feedback" role="status"></p>
+        <button id="next" class="primary" type="button" hidden></button>
+      </div>
+      <noscript>Ative o JavaScript para jogar.</noscript>
+    </section>
+  </main>
+
+  <template id="star-template">
+    <span class="star-tile" role="listitem">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 5 40 22 59 25 45 39 48 58 32 49 16 58 19 39 5 25 24 22Z" />
+      </svg>
+      <span class="sr">Estrela</span>
+    </span>
+  </template>
+</body>
+</html>

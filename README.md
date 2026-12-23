@@ -1,5 +1,17 @@
 # ISINHA47
 
+## Conta Estrelas
+
+Jogo de contagem da Arena da Central ISINHA: conte as estrelas e escolha o
+número certo em cinco rodadas, sem cronômetro. Abra
+[`jogo-de-contar/index.html`](jogo-de-contar/index.html) diretamente no navegador,
+ou sirva a raiz do repositório e abra http://127.0.0.1:8080/jogo-de-contar/.
+
+```bash
+python -m http.server 8080 --bind 127.0.0.1
+node --test jogo-de-contar/core.test.cjs
+```
+
 ## Garra Mágica — Clube dos Ursinhos
 
 Máquina de garra 3D com nove ursinhos de pelúcia colecionáveis e rodadas de três

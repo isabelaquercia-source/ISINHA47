@@ -92,6 +92,17 @@ export const PORTAIS = [
     icone: "brush",
   },
   {
+    id: "jogo-de-contar",
+    nome: "Conta Estrelas",
+    grupo: "arena",
+    grupos: ["arena"],
+    tipo: "Minijogo de contagem",
+    encaixa: "Conte as estrelas e escolha o número certo.",
+    resumo: "Cinco rodadas fáceis, sem cronômetro.",
+    href: "../jogo-de-contar/",
+    icone: "spark",
+  },
+  {
     id: "auralis",
     nome: "AURALIS",
     grupo: "arena",
