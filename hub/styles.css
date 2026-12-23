@@ -96,6 +96,7 @@ body {
   color: inherit;
   text-align: left;
   font: inherit;
+  text-decoration: none;
   padding: 10px 12px;
   border-radius: 12px;
   cursor: pointer;
@@ -154,7 +155,7 @@ body {
   font: inherit;
 }
 
-.menu-btn { display: none; }
+.mobile-nav { display: none; }
 
 main { padding: 8px clamp(16px, 3vw, 36px) 40px; }
 
@@ -274,7 +275,7 @@ button.ghost {
 
 .portais {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
 .portal {
@@ -308,6 +309,9 @@ button.ghost {
 }
 .portal h3 { margin: 0; font-size: 1.05rem; }
 .portal p { margin: 0; color: var(--ink-soft); font-size: 0.84rem; line-height: 1.35; }
+.portal-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+.portal-ilustrado .portal-top { align-items: center; }
+.portal-ilustrado .icon { width: 32px; height: 32px; border-radius: 9px; }
 .encaixa { font-size: 0.78rem !important; }
 
 .empty {
@@ -343,8 +347,12 @@ button.ghost {
   }
   body.menu-open .sidebar { transform: none; }
   .shell { margin-left: 0; }
+  .mobile-nav { display: flex; gap: 6px; align-items: center; }
+  .arena-shortcut { display: grid; place-items: center; min-height: 44px; padding-inline: 12px; border-radius: 12px; color: var(--night); background: var(--lime); font-weight: 800; text-decoration: none; }
   .menu-btn {
     display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     border: 0;
     background: var(--night);
     color: var(--lime);
@@ -353,4 +361,20 @@ button.ghost {
     font: inherit;
     font-weight: 700;
   }
+}
+
+@media (max-width: 610px) {
+  .arena .portais { grid-template-columns: minmax(0, 1fr); }
+  .arena .portal-ilustrado {
+    grid-template-columns: clamp(78px, 25vw, 118px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 0;
+    padding: 10px;
+  }
+  .arena .portal-cover { grid-row: 1 / span 3; }
+  .arena .portal-ilustrado :is(.portal-top, h3, p) { grid-column: 2; }
+  .arena .portal-ilustrado :is(.icon, .encaixa) { display: none; }
 }

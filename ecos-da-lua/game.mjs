@@ -71,7 +71,8 @@ function jogar(i) {
       mostrarSequencia();
     }, 900);
   } else {
-    status.textContent = "Certo! Faltam " + (sequencia.length - etapa) + ".";
+    const faltam = sequencia.length - etapa;
+    status.textContent = faltam === 1 ? "Certo! Falta 1 sinal." : "Certo! Faltam " + faltam + " sinais.";
   }
   mostrar();
 }

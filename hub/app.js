@@ -85,15 +85,16 @@ function renderSalas() {
     .join("");
 }
 
-function portaisHtml() {
-  const lista = filtrarPortais({ grupo: ui.grupo, busca: ui.busca });
+function portaisHtml(grupo = ui.grupo) {
+  const lista = filtrarPortais({ grupo, busca: ui.busca });
   if (!lista.length) {
     return `<p class="empty" data-testid="portais-vazio">Nenhum portal combina com essa busca.</p>`;
   }
   return `<div class="portais" data-testid="portais">${lista
     .map((p) => {
       const g = grupoPorId(p.grupo);
-      return `<a class="portal" href="${escapar(p.href)}" data-portal="${escapar(p.id)}">
+      return `<a class="portal${p.capa ? " portal-ilustrado" : ""}" href="${escapar(p.href)}" data-portal="${escapar(p.id)}">
+        ${p.capa ? `<img class="portal-cover" src="${escapar(p.capa)}" alt="" width="360" height="240">` : ""}
         <div class="portal-top">
           <span class="icon" style="background:${g.cor}" aria-hidden="true">${ICONES[p.icone] || ""}</span>
           <span class="badge">${escapar(g.nome)}</span>
@@ -253,14 +254,36 @@ function renderPortais() {
     </section>`;
 }
 
+function renderArena() {
+  main.innerHTML = `
+    <section class="widget wide arena" aria-labelledby="titulo-view">
+      <p class="hint">Escolha um jogo para abrir.</p>
+      ${portaisHtml("arena")}
+    </section>`;
+}
+
 function render() {
   $("#saudacao").textContent = `${saudacao(new Date().getHours())} · ${dataHoje()}`;
-  $("#titulo-view").textContent = ui.view === "portais" ? "Portais da casa" : "Painel do dia";
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.classList.toggle("is-on", btn.dataset.view === ui.view);
+  $("#titulo-view").textContent = { painel: "Painel do dia", portais: "Portais da casa", arena: "Arena" }[ui.view];
+  document.querySelectorAll("[data-view]").forEach((link) => {
+    const ativa = link.dataset.view === ui.view;
+    link.classList.toggle("is-on", ativa);
+    if (ativa) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
   if (ui.view === "portais") renderPortais();
+  else if (ui.view === "arena") renderArena();
   else renderPainel();
+}
+
+function sincronizarRota() {
+  const view = location.hash.slice(1) || "painel";
+  if (!["painel", "portais", "arena"].includes(view)) return false;
+  ui.view = view;
+  ui.busca = "";
+  $("#busca").value = "";
+  render();
+  return true;
 }
 
 function aplicarBusca(valor) {
@@ -371,14 +394,13 @@ main.addEventListener("input", (ev) => {
   }
 });
 
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    ui.view = btn.dataset.view;
+document.querySelectorAll("[data-view]").forEach((link) => {
+  link.addEventListener("click", () => {
     document.body.classList.remove("menu-open");
     $("#menu-btn").setAttribute("aria-expanded", "false");
-    render();
   });
 });
+window.addEventListener("hashchange", sincronizarRota);
 
 $("#busca").addEventListener("input", (ev) => aplicarBusca(ev.target.value));
 
@@ -388,4 +410,4 @@ $("#menu-btn").addEventListener("click", () => {
 });
 
 renderSalas();
-render();
+if (!sincronizarRota()) render();

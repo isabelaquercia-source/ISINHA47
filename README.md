@@ -33,7 +33,7 @@ Abra http://127.0.0.1:8790/hub/. Testes: `node --test hub/core.test.js`.
 Abra a Central e escolha **Arena** para encontrar os três jogos. Eles rodam no
 navegador, sem instalar nada, com teclado ou toque:
 
-- [**Voo da Aurora**](voo-da-aurora/) — Pilote uma nave pela Via Láctea, recolha cristais e enfrente guardiões em três setores. Use **setas/WASD** ou arraste no céu para voar, **Espaço** ou arraste para atirar e **X** ou **Pulso estelar** para limpar os disparos inimigos. O recorde fica no navegador.
+- [**Space Flight**](voo-da-aurora/) — Pilote com a Paola pela Via Láctea, recolha cristais e enfrente guardiões em três setores. No teclado, use **setas/WASD** para voar, **Espaço** para atirar e **X** para disparar o pulso. No celular, arraste no céu para voar e atirar e use outro dedo no botão **Pulso estelar**. O recorde fica no navegador.
 - [**Jardim das Lanternas**](jardim-das-lanternas/) — Acenda três canteiros. Toque numa lanterna ou selecione com **Tab** e pressione **Enter** para alterná-la junto com as vizinhas.
 - [**Ecos da Lua**](ecos-da-lua/) — Repita os sinais na ordem em cinco rodadas. Toque nos símbolos ou use as teclas **1 a 4**.
 

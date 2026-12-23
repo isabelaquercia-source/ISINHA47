@@ -9,46 +9,47 @@
   <link rel="stylesheet" href="../hub/arcade.css">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./game.mjs"></script>
-  <title>Voo da Aurora · Central ISINHA</title>
+  <title>Space Flight · Central ISINHA</title>
 </head>
 <body class="flight">
-  <main class="arcade">
-    <header class="masthead">
-      <a class="back" href="../hub/">← Voltar ao Hub</a>
-      <span class="tag">Arena · 01</span>
-    </header>
-    <div class="flight-heading">
-      <div><span class="tag">Expedição interestelar</span><h1>Voo da Aurora</h1></div>
-      <div class="actions">
+  <main class="viewport" aria-label="Space Flight">
+    <header class="flight-top">
+      <a class="back" href="../hub/#arena" aria-label="Voltar à Arena do Hub">← Hub</a>
+      <div class="hud" id="hud" hidden>
+        <div class="hud-chip score"><span>Pontos</span><strong id="score"></strong></div>
+        <div class="hud-chip sector"><span id="sector"></span><strong id="sector-name"></strong></div>
+        <div class="pilot-hud hud-chip">
+          <canvas id="portrait" width="96" height="96" aria-hidden="true"></canvas>
+          <div><span>Paola</span><strong id="health"></strong></div>
+        </div>
+      </div>
+      <div class="flight-options">
         <button type="button" id="sound" aria-pressed="true">Som: ligado</button>
         <button type="button" id="pause" aria-keyshortcuts="Escape" disabled>Pausar</button>
       </div>
-    </div>
-    <section class="viewport" aria-label="Cabine de voo">
+    </header>
+    <section class="sky" aria-label="Cabine de voo">
       <canvas id="space" tabindex="-1" aria-label="Área de voo"></canvas>
-      <div class="hud" id="hud" hidden>
-        <div class="hud-chip"><span>Integridade</span><strong id="health"></strong></div>
-        <div class="hud-chip sector"><span id="sector"></span><strong id="sector-name"></strong></div>
-        <div class="hud-chip"><span>Pontos</span><strong id="score"></strong></div>
-      </div>
       <div id="warning" class="warning" role="status" hidden></div>
       <div id="boss" class="boss" hidden><span id="boss-name"></span><progress id="boss-life" aria-label="Energia do guardião"></progress></div>
       <div class="brief" id="brief" data-screen="title">
+        <h1 class="flight-logo" aria-label="Space Flight"><span>Space</span><span>Flight</span></h1>
         <div class="brief-copy">
-          <span class="tag" id="brief-tag">Diário de bordo · Arquivo 01</span>
-          <h2 id="brief-title">Além da<br><em>Via Láctea</em></h2>
-          <p id="brief-text">Atravesse três setores com a piloto da Aurora, recolha cristais e enfrente as sentinelas da galáxia.</p>
-          <p class="record">Recorde local <strong id="record">0</strong></p>
+          <span class="tag" id="brief-tag">Paola · Piloto da Aurora</span>
+          <h2 id="brief-title" hidden></h2>
+          <p id="brief-text" hidden></p>
+          <p class="record">Recorde <strong id="record">0</strong></p>
           <button type="button" class="primary" id="start">Decolar <span aria-hidden="true">↗</span></button>
         </div>
       </div>
     </section>
-    <div class="flight-controls">
-      <p class="hint">Mova com as <strong>setas</strong>, <strong>WASD</strong> ou arraste no céu. Segure <strong>Espaço</strong> para atirar; no toque, arrastar também dispara. Use <strong>X</strong> para o pulso.</p>
+    <footer class="flight-controls">
+      <p class="hint keyboard-hint">Mova com as <strong>setas</strong> ou <strong>WASD</strong>. Segure <strong>Espaço</strong> para atirar e use <strong>X</strong> para o pulso.</p>
+      <p class="hint touch-hint">Arraste no céu para pilotar e atirar. Use outro dedo no botão <strong>Pulso estelar</strong>.</p>
       <button type="button" id="pulse" aria-keyshortcuts="X" disabled>
         <span>Pulso estelar</span><span id="charge">Pronto</span>
       </button>
-    </div>
+    </footer>
   </main>
 </body>
 </html>

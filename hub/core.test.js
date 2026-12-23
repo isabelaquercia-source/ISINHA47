@@ -87,11 +87,13 @@ describe("portais", () => {
     assert.equal(vazio.length, 0);
   });
 
-  it("abre os três novos jogos da Arena, começando pelo Voo da Aurora", () => {
+  it("abre os três novos jogos da Arena, começando pelo Space Flight", () => {
     const arena = filtrarPortais({ grupo: "arena" });
+    assert.equal(filtrarPortais({ grupo: "arena", busca: "space flight" })[0]?.id, "voo-da-aurora");
     assert.deepEqual(arena.slice(0, 3).map(p => p.id), ["voo-da-aurora", "jardim-das-lanternas", "ecos-da-lua"]);
-    for (const { href } of arena.slice(0, 3)) {
+    for (const { href, capa } of arena.slice(0, 3)) {
       assert.ok(existsSync(new URL(href + "index.html", import.meta.url)), href);
+      assert.ok(existsSync(new URL(capa, import.meta.url)), capa);
     }
   });
 });

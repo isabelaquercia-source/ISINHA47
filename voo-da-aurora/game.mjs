@@ -4,11 +4,11 @@ import { criarArte } from "./art.mjs";
 const $ = id => document.getElementById(id);
 const canvas = $("space");
 const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
-const arte = criarArte(canvas, reduzido);
+const arte = criarArte(canvas, $("portrait"), reduzido);
 const recordKey = "isinha-voo-da-aurora-recorde";
 const teclas = new Set();
 const comandos = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", " ", "x", "escape"]);
-const visual = { modo: "title", tempo: 0, inclinacao: 0, particulas: [], ondas: [], tremor: 0 };
+const visual = { modo: "title", tempo: 0, inclinacao: 0, particulas: [], ondas: [], tremor: 0, alegriaAte: 0 };
 let s = setor();
 let pontosDoSetor = 0;
 let recorde = 0;
@@ -71,7 +71,7 @@ function painel() {
   $("sector").textContent = "Setor " + (s.indice + 1) + " de " + SETORES.length;
   $("sector-name").textContent = fase.nome;
   $("score").textContent = s.pontos;
-  $("charge").textContent = s.carga >= CARGA ? "Pronto · X" : Math.ceil(CARGA - s.carga) + " s";
+  $("charge").textContent = s.carga >= CARGA ? "Pronto" : Math.ceil(CARGA - s.carga) + " s";
   $("pulse").disabled = visual.modo !== "play" || s.carga < CARGA;
   const chefe = s.inimigos.find(e => e.chefe);
   $("boss").hidden = !chefe;
@@ -89,7 +89,9 @@ function tela(modo, tag, titulo, texto, botao, proxima) {
   $("brief").dataset.screen = modo;
   $("brief").hidden = false;
   $("brief-tag").textContent = tag;
+  $("brief-title").hidden = false;
   $("brief-title").textContent = titulo;
+  $("brief-text").hidden = false;
   $("brief-text").textContent = texto;
   $("record").textContent = recorde;
   $("start").textContent = botao;
@@ -117,6 +119,7 @@ function comecar(indice = 0, pontos = 0) {
   visual.particulas = [];
   visual.ondas = [];
   visual.inclinacao = visual.tremor = 0;
+  visual.alegriaAte = 0;
   limparControles();
   continuar();
   acorde();
@@ -143,6 +146,7 @@ function onda(x, y, cor, alcance, duracao) {
 
 function dispararPulso() {
   if (visual.modo !== "play" || !pulso(s)) return;
+  visual.alegriaAte = visual.tempo + 1;
   onda(s.x, s.y, "#dfcdff", 2.25, .68);
   particulas(s.x, s.y, "#c9d7ff", 24, .72);
   visual.tremor = .32;
@@ -156,6 +160,7 @@ function efeitos(eventos) {
     if (tipo === "tiro") nota(430, 193, .12, .028, 0, "triangle");
     if (tipo === "acerto") particulas(x, y, "#fff0bc", 5, .23);
     if (tipo === "cristal") {
+      visual.alegriaAte = visual.tempo + 1;
       particulas(x, y, "#b7f5ff", 12, .23);
       nota(660, 880, .20, .07);
     }
@@ -183,13 +188,13 @@ function efeitos(eventos) {
 function desfecho() {
   salvarRecorde();
   if (s.resultado === "perdeu") {
-    tela("over", "Sinal interrompido", "Retorno à base", "Você marcou " + s.pontos + " pontos. Tente de novo do início deste setor.", "Tentar o setor de novo", () => comecar(s.indice, pontosDoSetor));
+    tela("over", "Sinal interrompido", "Paola volta à base", "Paola fez " + s.pontos + " pontos. Tente de novo do início deste setor.", "Tentar o setor de novo", () => comecar(s.indice, pontosDoSetor));
   } else if (s.indice + 1 < SETORES.length) {
     acorde();
     tela("clear", "Setor concluído", "Passagem livre!", "Próximo destino: " + SETORES[s.indice + 1].nome + ". A nave decola com a integridade restaurada.", "Ir ao próximo setor", () => comecar(s.indice + 1, s.pontos));
   } else {
     acorde();
-    tela("clear", "Expedição concluída", "A galáxia é sua!", "A Aurora cruzou os três setores e voltou com " + s.pontos + " pontos.", "Nova expedição", comecar);
+    tela("clear", "Expedição concluída", "A galáxia é sua!", "Paola cruzou os três setores com a Aurora e voltou com " + s.pontos + " pontos.", "Nova expedição", comecar);
   }
 }
 
@@ -249,7 +254,6 @@ function direcionar(e) {
 
 canvas.addEventListener("pointerdown", e => {
   if (visual.modo !== "play" || ponteiro !== null || e.button !== 0) return;
-  e.preventDefault();
   destravarSom();
   canvas.setPointerCapture(e.pointerId);
   ponteiro = e.pointerId;
@@ -281,7 +285,12 @@ document.addEventListener("keyup", e => teclas.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => { if (visual.modo === "play") pausar(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && visual.modo === "play") pausar(); });
 $("start").addEventListener("click", () => { destravarSom(); acao(); });
-$("pulse").addEventListener("click", dispararPulso);
+$("pulse").addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch" && e.button === 0) dispararPulso();
+});
+$("pulse").addEventListener("click", e => {
+  if (e.pointerType !== "touch") dispararPulso();
+});
 $("pause").addEventListener("click", pausar);
 $("sound").addEventListener("click", () => {
   som = !som;

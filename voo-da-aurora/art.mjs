@@ -95,7 +95,36 @@ function planeta(g, x, y, r, fase) {
   g.restore();
 }
 
-function nave(g, x, y, r, inclinacao, tempo, cor) {
+function paola(g, tempo, expressao, inclinacao) {
+  const vento = Math.sin(tempo * 6) * .07 + inclinacao * .25;
+  g.save();
+  g.rotate(vento);
+  path(g, "M-.55.31Q-.77-.08-.52-.40Q-.34-.68 .02-.65Q.54-.67 .59-.20Q.67.10.56.38L.33.27.1.43-.25.36-.51.44Z", "#261d3b");
+  path(g, "M-.52-.06Q-.56-.42-.22-.55Q.02-.66.30-.52Q-.14-.58-.35-.19Z", "#624780");
+  oval(g, 0, .62, .49, .32, linha(g, .32, 1, "#fff4ff", "#ceacfa", "#8064b4"));
+  oval(g, 0, .49, .20, .145, "#ae83ca");
+  oval(g, 0, .435, .155, .105, "#ebb9c3");
+  oval(g, 0, -.025, .39, .445, linha(g, -.44, .43, "#ffeef0", "#fce2e7", "#efb5bd"));
+  path(g, "M-.39-.03Q-.52-.51-.12-.58Q.31-.65.42-.22L.35.01 .27-.15 .19-.07 .12-.26 .02-.12-.04-.22-.15-.075-.22-.205-.38.035Z", "#271e38");
+  path(g, "M-.34-.20Q-.23-.52.12-.51Q.30-.49.35-.37Q-.02-.49-.34-.20Z", "#544064");
+  for (const lado of [-1, 1]) {
+    oval(g, lado * .365, .10, .072, .125, "#b99be1");
+    oval(g, lado * .371, .085, .038, .073, "#fff0f9");
+    oval(g, lado * .235, .215, .068, .039, "#ef9eb6");
+    if (expressao === "susto" || tempo % 3.7 > 3.55) {
+      oval(g, lado * .165, .074, .061, .013, "#301c42");
+    } else {
+      oval(g, lado * .165, .061, .048, .073, "#291c3d");
+      oval(g, lado * .165 - .015, .039, .015, .019, "#fffbff");
+    }
+  }
+  if (expressao === "susto") oval(g, 0, .255, .052, .060, "#944864");
+  else path(g, expressao === "feliz" ? "M-.113.212Q0 .257.113.212Q.04.400 0 .355Q-.078.343-.113.212Z" : "M-.075.242Q0 .281.075.235Q.005.343-.075.242Z", "#994b69");
+  estrela(g, 0, .69, .075, "#fff1a2");
+  g.restore();
+}
+
+function nave(g, x, y, r, inclinacao, tempo, cor, expressao) {
   g.save();
   g.translate(x, y);
   g.rotate(inclinacao);
@@ -111,22 +140,17 @@ function nave(g, x, y, r, inclinacao, tempo, cor) {
     oval(g, .81, .23, .052, .034, "#fbe7ad");
     g.restore();
   }
-  path(g, "M0-.80Q.37-.64.48-.06Q.54.25.37.54Q0 .73-.37.54Q-.54.25-.48-.06Q-.37-.64 0-.80Z", linha(g, -.8, .6, "#ffffff", "#f6dffb", "#b2a1dd"));
+  path(g, "M0-.92Q.57-.91.62-.17Q.68.29.40.56Q0 .76-.40.56Q-.68.29-.62-.17Q-.57-.91 0-.92Z", linha(g, -.92, .63, "#ffffff", "#f6dffb", "#b2a1dd"));
   g.save();
-  const vidro = new Path2D("M0-.63Q.28-.53.36-.12Q.37.17.23.24Q0 .36-.23.24Q-.37.17-.36-.12Q-.28-.53 0-.63Z");
+  const vidro = new Path2D("M0-.81Q.49-.78.52-.18Q.53.11.39.28Q0 .45-.39.28Q-.53.11-.52-.18Q-.49-.78 0-.81Z");
   g.clip(vidro);
-  oval(g, 0, -.15, .39, .55, linha(g, -.65, .3, "#6485ac", "#251e48"));
-  oval(g, -.02, .16, .28, .13, "#f7efff");
-  oval(g, -.02, -.19, .237, .25, "#221a37");
-  oval(g, .004, -.17, .157, .16, "#fae3e3");
-  path(g, "M-.18-.24Q-.17-.47.08-.40Q.20-.37.20-.21L.11-.24 .11-.20 .02-.24-.02-.21-.09-.25-.16-.20Z", "#261d36");
-  path(g, "M-.15-.27Q-.1-.4.06-.38L.10-.34Q-.05-.36-.15-.27Z", "#635371");
-  oval(g, -.049, -.165, .018, .025, "#2c213c");
-  oval(g, .069, -.163, .018, .025, "#2c213c");
-  oval(g, .104, -.128, .026, .013, "#eaa7be");
-  oval(g, -.085, -.128, .026, .013, "#eaa7be");
-  path(g, "M.004-.115Q.026-.099.047-.116Q.027-.080.004-.115Z", "#96566f");
-  path(g, "M-.4-.24Q-.24-.65.0-.64Q-.10-.54-.31-.21ZM.2-.57Q.37-.44.4-.27L.37-.27Q.31-.43.2-.57Z", "#def8ff6b");
+  oval(g, 0, -.18, .54, .69, linha(g, -.78, .41, "#9ce2ff", "#4b5198", "#281e58"));
+  g.save();
+  g.translate(0, -.18);
+  g.scale(.8, .80);
+  paola(g, tempo, expressao, inclinacao);
+  g.restore();
+  path(g, "M-.53-.29Q-.40-.75-.05-.80Q-.31-.72-.46-.27ZM.28-.70Q.49-.56.54-.22L.49-.22Q.43-.55.28-.70Z", "#def8ff90");
   g.restore();
   g.strokeStyle = "#fff5ff89";
   g.lineWidth = .018;
@@ -161,8 +185,28 @@ function sentinela(g, x, y, r, chefe, tempo) {
   g.restore();
 }
 
-export function criarArte(canvas, reduzido) {
+function pintarRetrato(g, tempo, expressao) {
+  g.setTransform(48, 0, 0, 48, 48, 48);
+  oval(g, 0, 0, 1, 1, linha(g, -1, 1, "#ffe0f8", "#8e7be5", "#464695"));
+  estrela(g, .72, -.38, .16, "#fff7d0");
+  estrela(g, -.72, -.12, .09, "#fff7d0");
+  paola(g, tempo, expressao, 0);
+}
+
+function rocha(g, x, y, r, tom) {
+  g.save();
+  g.translate(x, y);
+  g.scale(r, r);
+  path(g, "M-.93-.18-.36-.62.31-.56.9-.2.68.39.13.7-.58.47Z", linha(g, -.62, .7, tom, "#63539a", "#282548"));
+  path(g, "M-.93-.18-.36-.62.31-.56.9-.2.3.02-.14-.13-.53.06Z", "#e5d7ff55");
+  path(g, "M.3.02.9-.2.68.39.13.7Z", "#34214f83");
+  path(g, "M-.53.06-.14-.13.3.02.13.7-.12.38Z", "#b3a3dd59");
+  g.restore();
+}
+
+export function criarArte(canvas, retrato, reduzido) {
   const g = canvas.getContext("2d");
+  const retratoCtx = retrato.getContext("2d");
   const faixa = galaxia();
   const estrelas = Array.from({ length: 260 }, (_, i) => ({
     x: (i * .61803398875) % 1, y: (i * .41421356237) % 1,
@@ -186,22 +230,23 @@ export function criarArte(canvas, reduzido) {
     const camY = reduzido.matches ? 0 : (s.y - .5);
     const { modo, particulas, ondas, tremor } = visual;
     g.setTransform(densidade, 0, 0, densidade, 0, 0);
-    g.fillStyle = linha(g, 0, h, "#08091f", fase.ceu, "#171232");
+    g.fillStyle = linha(g, 0, h, "#0c102f", fase.ceu, "#23165c", "#100b2d");
     g.fillRect(0, 0, w, h);
-    brilho(g, w * (.67 - camX * .07), h * .36, Math.max(w, h) * .52, "#b5aef846");
-    brilho(g, w * (.33 - camX * .16), h * .69, Math.max(w, h) * .38, "#e399d343");
+    brilho(g, w * (.67 - camX * .07), h * .36, Math.max(w, h) * .52, "#7b88f76c");
+    brilho(g, w * (.33 - camX * .16), h * .69, Math.max(w, h) * .38, "#d078e668");
+    brilho(g, w * (.48 - camX * .09), h * .42, Math.max(w, h) * .30, "#74e7fb42");
     const faixaW = w * 1.34;
     const faixaH = Math.max(h * .86, w * .66);
     g.drawImage(faixa, w * (-.17 - camX * .07), (h - faixaH) * .48 + Math.sin(movimento * .15) * 14 - camY * 17, faixaW, faixaH);
 
     for (const e of estrelas) {
-      const velocidade = e.plano ** 2;
-      const x = ((e.x - camX * velocidade * .027 + 1) % 1) * w;
-      const y = ((e.y + movimento * velocidade * .006 - camY * velocidade * .018 + 1) % 1) * h;
+      const velocidade = [0, 1, 5, 16][e.plano];
+      const x = ((e.x - camX * velocidade * .019 + 1) % 1) * w;
+      const y = ((e.y + movimento * velocidade * .006 - camY * velocidade * .014 + 1) % 1) * h;
       const r = .35 + e.brilho * e.plano * .62;
-      g.globalAlpha = .28 + (.5 + Math.sin(movimento * (1 + e.brilho) + e.x * 49) * .5) * .55;
+      g.globalAlpha = (.24 + (.5 + Math.sin(movimento * (1 + e.brilho) + e.x * 49) * .5) * .58) * (.40 + e.plano * .20);
       if (e.plano === 3 && e.brilho > .87) estrela(g, x, y, r * 3, "#fff9ff");
-      else oval(g, x, y, r, r, e.plano === 1 ? "#dedaff" : "#fffaff");
+      else oval(g, x, y, r, r, e.plano === 1 ? "#aabaff" : e.plano === 2 ? "#cbdfff" : "#fffaff");
     }
     g.globalAlpha = 1;
     const centro = w < 570 ? .76 : .83;
@@ -214,6 +259,14 @@ export function criarArte(canvas, reduzido) {
       const y = h * (.37 + .56 * p - camY * .2 * p);
       g.globalAlpha = p * .49;
       estrela(g, x, y, escala * p * (.008 + i % 3 * .003), fase.cor);
+    }
+    for (let i = 0; i < 10; i++) {
+      const p = (movimento * .052 + i * .29) % 1;
+      const lado = i % 2 ? 1 : -1;
+      const x = w * (.5 + lado * (.28 + p * .32) - camX * .13 * p);
+      const y = h * (.38 + (i % 3 - .4) * (.125 + p * .31) - camY * .18 * p);
+      g.globalAlpha = Math.sin(p * Math.PI / 2) * .66;
+      rocha(g, x, y, escala * (.02 + p ** 2 * .15), i % 2 ? "#9a9bd8" : "#d89bde");
     }
     g.globalAlpha = 1;
 
@@ -235,10 +288,11 @@ export function criarArte(canvas, reduzido) {
     g.globalAlpha = 1;
 
     if (modo === "title") {
-      const compacto = w < 570;
-      const x = w * (compacto ? .66 : .76);
-      const y = h * (compacto ? .27 : .53) + Math.sin(movimento * 1.75) * 7;
-      nave(g, x, y, escala * (compacto ? .22 : .255), .27, movimento, "#fff3c4");
+      const compacto = w < 610;
+      const x = w * (compacto ? .51 : .34);
+      const y = h * (compacto ? .47 : .63) + Math.sin(movimento * 1.75) * 6;
+      nave(g, x, y, escala * (compacto ? .37 : .33), .23, movimento, "#fff3c4", "feliz");
+      if (!compacto) sentinela(g, w * .77, h * .52, escala * .16, true, movimento);
     } else {
       for (const e of s.inimigos) sentinela(g, e.px * w, e.py * h, e.raio * h, e.chefe, movimento);
       for (const c of s.cristais) {
@@ -253,12 +307,23 @@ export function criarArte(canvas, reduzido) {
         brilho(g, a.x * w, a.y * h, 10, "#98d5ffc4");
         oval(g, a.x * w, a.y * h, 2, 8, "#f1f8ff");
       }
+      const expressao = !s.vida || s.invencivel > .75 ? "susto" : s.resultado === "completo" || visual.alegriaAte > t ? "feliz" : "normal";
+      pintarRetrato(retratoCtx, movimento, expressao);
       if (s.vida) {
-        if (s.invencivel) g.globalAlpha = reduzido.matches ? .72 : .55 + Math.sin(t * 27) * .32;
-        nave(g, s.x * w, s.y * h, escala * .063, visual.inclinacao, movimento, fase.cor);
+        if (s.invencivel && !reduzido.matches) g.globalAlpha = .84 + Math.sin(t * 27) * .15;
+        nave(g, s.x * w, s.y * h, Math.min(escala * .13, 67), visual.inclinacao, movimento, fase.cor, expressao);
       }
     }
     g.restore();
+    for (let i = 0; i < 5; i++) {
+      const p = (movimento * .40 + i * .225) % 1;
+      const lado = i % 2 ? 1 : -1;
+      const x = w * (.5 + lado * (.43 + p ** 2 * .23) - camX * .09 * p);
+      const y = h * (.31 + p ** 2 * .64 - camY * .28 * p);
+      g.globalAlpha = p * .72;
+      rocha(g, x, y, escala * (.01 + p ** 2 * .18), "#d9a7ee");
+    }
+    g.globalAlpha = 1;
   }
   medir();
   return { medir, desenhar, proporcao: () => w / h };

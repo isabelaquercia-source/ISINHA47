@@ -16,13 +16,14 @@ export const GRUPOS = [
 export const PORTAIS = [
   {
     id: "voo-da-aurora",
-    nome: "Voo da Aurora",
+    nome: "Space Flight",
     grupo: "arena",
     grupos: ["arena"],
     tipo: "Aventura espacial",
     encaixa: "Três setores, guardiões e recorde local.",
-    resumo: "Pilote a Aurora pela Via Láctea, desvie de disparos e recolha cristais.",
+    resumo: "Voe com a Paola pela Via Láctea, desvie de disparos e recolha cristais.",
     href: "../voo-da-aurora/",
+    capa: "../voo-da-aurora/cover.svg",
     icone: "rocket",
   },
   {
@@ -34,6 +35,7 @@ export const PORTAIS = [
     encaixa: "Três canteiros em tabuleiros de tamanhos diferentes.",
     resumo: "Acenda todas as lanternas alternando as luzes vizinhas.",
     href: "../jardim-das-lanternas/",
+    capa: "../jardim-das-lanternas/cover.svg",
     icone: "lantern",
   },
   {
@@ -45,6 +47,7 @@ export const PORTAIS = [
     encaixa: "Cinco rodadas, com um sinal novo a cada rodada.",
     resumo: "Observe os sinais da Lua e repita a ordem.",
     href: "../ecos-da-lua/",
+    capa: "../ecos-da-lua/cover.svg",
     icone: "moon",
   },
   {
