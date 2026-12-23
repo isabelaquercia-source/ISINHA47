@@ -61,9 +61,20 @@ try{
    if(game==='memory'){assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));assert.equal(await evaluate('document.querySelectorAll(".mem-illustration svg").length'),12,'Vector memory artwork');}
    if(game==='drawing'){
     const blank=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
-    await click('[data-brush=star]');
     await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
     const p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+    // Draw immediately with the default brush, without first focusing any tools.
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    const firstStroke=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    assert(firstStroke!==blank,'Default brush draws the first stroke');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:2});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:2});
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Ctrl+Z undoes the first default brush stroke');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Ctrl+Shift+Z redoes the first default brush stroke');
+    await click('[data-tool=undo]');await click('[data-brush=star]');
     await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
     await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
     const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');

@@ -634,7 +634,7 @@ function mountDrawing(body){
  var panel=document.createElement('div');panel.className='studio-panel';
  panel.innerHTML='<div class="studio-heading"><span>UM MUNDO NA PONTA DO PINCEL</span><b>Hoje, a artista é você.</b></div><div class="studio-tools" role="group" aria-label="Ferramentas de desenho"></div><div class="studio-colors" role="group" aria-label="Cores"></div><label class="studio-size">Ponta do pincel <input type="range" min="4" max="44" value="12" aria-label="Tamanho da ponta"><output>12</output></label><div class="studio-papers" role="group" aria-label="Escolher papel ou desenho para colorir"></div>';
  body.appendChild(panel);
- var st=mkStage(body,'drawing-stage studio-stage'),c=document.createElement('canvas');c.width=800;c.height=700;c.setAttribute('aria-label','Folha de desenho. Use o dedo, caneta ou mouse.');st.appendChild(c);
+ var st=mkStage(body,'drawing-stage studio-stage'),c=document.createElement('canvas');c.width=800;c.height=700;c.tabIndex=0;c.setAttribute('aria-label','Folha de desenho. Use o dedo, caneta ou mouse.');st.appendChild(c);
  var ctx=c.getContext('2d'),ink=document.createElement('canvas');ink.width=800;ink.height=700;var pen=ink.getContext('2d',{willReadFrequently:true});
  var tool='brush',color='#9b71d2',size=12,paper='blank',history=[],future=[],hasInk=false,active=null,previous=null,queued=[],frame=0,disposed=false;
  var actions=document.createElement('div');actions.className='studio-actions';actions.innerHTML='<button class="btn ghost" data-tool="undo" disabled>↶ Desfazer</button><button class="btn ghost" data-tool="redo" disabled>↷ Refazer</button><button class="btn ghost" data-tool="clear">Limpar</button><button class="btn" data-tool="save">↓ Guardar desenho</button>';body.appendChild(actions);
@@ -682,7 +682,7 @@ function mountDrawing(body){
   }
   active=null;previous=null;
  }
- c.addEventListener('pointerdown',function(e){if(active!==null||e.isPrimary===false||e.button>0)return;e.preventDefault();remember(true);active=e.pointerId;previous=point(e);hasInk=true;try{c.setPointerCapture(e.pointerId);}catch(err){}dab(previous);render();});
+ c.addEventListener('pointerdown',function(e){if(active!==null||e.isPrimary===false||e.button>0)return;e.preventDefault();c.focus({preventScroll:true});remember(true);active=e.pointerId;previous=point(e);hasInk=true;try{c.setPointerCapture(e.pointerId);}catch(err){}dab(previous);render();});
  c.addEventListener('pointermove',function(e){if(e.pointerId!==active)return;var events=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!events.length)events=[e];events.forEach(function(p){queued.push(point(p));});if(!frame)frame=requestAnimationFrame(flush);});
  ['pointerup','pointercancel','lostpointercapture'].forEach(function(name){c.addEventListener(name,function(e){if(e.pointerId===active)endStroke();});});
  actions.querySelector('[data-tool=undo]').onclick=function(){endStroke();if(history.length){future.push(capture());restore(history.pop());}};
