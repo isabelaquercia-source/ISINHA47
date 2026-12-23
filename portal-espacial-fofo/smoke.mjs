@@ -76,7 +76,17 @@ try{
     await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
     await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
     assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Ctrl+Shift+Z redoes the first default brush stroke');
-    await click('[data-tool=undo]');await click('[data-brush=star]');
+    const press=async(key,code,vk,modifiers=0)=>{await cmd('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:vk,modifiers,...(key==='Enter'?{text:'\r'}:{})});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:vk,modifiers});};
+    await evaluate('document.querySelector("[data-tool=undo]").focus()');await press('Enter','Enter',13);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Focused toolbar Undo removes the last mark');
+    await press('Z','KeyZ',90,10);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Keyboard Redo works after toolbar Undo disables itself');
+    await press('z','KeyZ',90,2);
+    await evaluate('document.querySelector("[data-tool=redo]").focus()');await press('Enter','Enter',13);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Focused toolbar Redo restores the last mark');
+    await press('z','KeyZ',90,2);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Keyboard Undo works after toolbar Redo disables itself');
+    await click('[data-brush=star]');
     await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
     await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
     const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
