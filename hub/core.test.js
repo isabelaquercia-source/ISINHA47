@@ -20,9 +20,9 @@ import {
 } from "./core.js";
 
 describe("catálogo", () => {
-  it("tem dez grupos e treze portais", () => {
+  it("tem dez grupos e quatorze portais", () => {
     assert.equal(GRUPOS.length, 10);
-    assert.equal(PORTAIS.length, 13);
+    assert.equal(PORTAIS.length, 14);
   });
 
   it("cada portal aponta para uma pasta do repo", () => {
@@ -80,7 +80,8 @@ describe("widgets", () => {
 describe("portais", () => {
   it("filtra por grupo e busca sem acento", () => {
     const arena = filtrarPortais({ grupo: "arena" });
-    assert.equal(arena.length, 5);
+    assert.equal(arena.length, 6);
+    assert.equal(arena.find((portal) => portal.id === "labirinto-fofo")?.href, "../labirinto-fofo/");
     const corpo = filtrarPortais({ busca: "anatomico" });
     assert.ok(corpo.some((p) => p.id === "manual-anatomico"));
     const vazio = filtrarPortais({ busca: "xyz-inexistente" });
