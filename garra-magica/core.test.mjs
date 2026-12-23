@@ -99,6 +99,18 @@ test('elapsed time is independent of clamped simulation and direction button nud
   assert.deepEqual(tick(round, .05, {}, undefined, ROUND_SECONDS), ['end']);
 });
 
+test('an expired drop is rejected before the next frame updates the timer', () => {
+  const round = start();
+  round.time = .03;
+  assert.equal(drop(round, .03), false);
+  assert.equal(drop(round, .04), false);
+  assert.equal(round.credits, BEARS.length);
+  assert.equal(round.phase, 'aim');
+  assert.equal(round.time, .03);
+  assert.equal(drop(round, .02), true);
+  assert.deepEqual(playTurn(round).events, ['grab', 'win', 'end']);
+});
+
 test('gesture recognition mirrors horizontal steering and identifies a closing hand', () => {
   const points = Array.from({ length: 21 }, () => ({ x: .3, y: .65 }));
   points[0] = { x: .3, y: .85 };

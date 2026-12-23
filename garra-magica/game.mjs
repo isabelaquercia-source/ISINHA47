@@ -29,6 +29,10 @@ let musicIndex = 0;
 let toastUntil = 0;
 let lastFrame;
 
+function elapsedSinceFrame(now) {
+  return lastFrame === undefined ? 0 : Math.max(0, (now - lastFrame) / 1000);
+}
+
 function play(notes, volume = .075, type = 'sine') {
   if (muted || !audio || audio.state !== 'running') return;
   for (const [i, hz] of notes.entries()) {
@@ -127,7 +131,7 @@ async function beginWithCamera() {
 }
 
 function tryDrop() {
-  if (!drop(round)) return;
+  if (!drop(round, elapsedSinceFrame(performance.now()))) return;
   unlockAudio();
   play([349, 262], .05, 'triangle');
 }
@@ -262,10 +266,11 @@ try {
 }
 
 function frame(now) {
-  const elapsed = lastFrame === undefined ? 0 : Math.max(0, (now - lastFrame) / 1000);
+  const elapsed = elapsedSinceFrame(now);
+  const movement = moveInput(now);
   lastFrame = Math.max(lastFrame ?? now, now);
   const sec = now / 1000;
-  for (const event of tick(round, Math.min(.05, elapsed), moveInput(now), undefined, elapsed)) onEvent(event, sec);
+  for (const event of tick(round, Math.min(.05, elapsed), movement, undefined, elapsed)) onEvent(event, sec);
   if (sec > toastUntil) toast.hidden = true;
   if (round.phase === 'aim' && sec > nextNote) {
     const melody = [392, 523, 659, 587, 523, 440, 349, 440, 523, 587, 659, 523, 392, 494, 587, 523];

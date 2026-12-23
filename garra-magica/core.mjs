@@ -42,8 +42,8 @@ export function target(game) {
   return closest && { bear: closest, distance };
 }
 
-export function drop(game) {
-  if (game.phase !== 'aim' || game.credits === 0) return false;
+export function drop(game, elapsed = 0) {
+  if (game.phase !== 'aim' || game.credits === 0 || game.time <= elapsed) return false;
   game.credits--;
   game.aim = target(game);
   game.phase = 'down';
