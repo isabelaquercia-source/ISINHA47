@@ -229,3 +229,25 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
   :is(.garden, .moon) .actions button { padding-inline: .5rem; font-size: .875rem; }
   :is(.garden, .moon) .hint { grid-area: hint; margin: 0; }
 }
+
+@media (orientation: landscape) and (max-height: 460px) and (max-width: 650px) {
+  .garden .arcade {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "back title sound" "game game game";
+    align-items: center;
+    gap: .4rem .65rem;
+  }
+  .garden :is(.layout, .masthead) { display: contents; }
+  .garden .back { grid-area: back; }
+  .garden #sound { grid-area: sound; }
+  .garden .intro { grid-area: title; }
+  .garden .intro h1 { font-size: clamp(1.1rem, 3.4vw, 1.5rem); }
+  .garden .intro :is(.tag, p) { display: none; }
+  .garden .cabinet {
+    grid-area: game;
+    grid-template-columns: 236px minmax(0, 1fr);
+    padding: .4rem;
+  }
+  .garden .board { width: 100%; gap: 4px; }
+}
