@@ -14,10 +14,16 @@ Abra `http://127.0.0.1:8768/portal-espacial-fofo/`.
 
 ## Brincadeiras
 
-São 14 atividades: os 12 jogos do portal original, agora em português,
-mais **Ateliê das cores** (com desfazer e download PNG) e **Ligue as estrelas**.
+São 15 atividades: os 12 jogos do portal original, agora em português,
+mais **Ateliê das cores** (com desfazer e download PNG), **Ligue as estrelas**
+e **Confeitaria Lunar**.
 Perguntas e palavras foram adaptadas para crianças pequenas; um adulto pode ler
 as instruções junto. Favoritos e categorias ajudam a escolher a brincadeira.
+
+Na **Confeitaria Lunar**, escolha a massa, gire o prato arrastando ou usando
+os botões de seta, e coloque o creme e os enfeites. Sirva o bolo ao Mochi
+para marcar pontos; preencher todos os espaços e usar os três tipos de
+enfeite rende 100 pontos. Não há cronômetro.
 
 A abertura animada pode ser pulada ou revista pelo rodapé. O som começa
 desligado em novos navegadores; o botão no topo liga os efeitos.
@@ -66,11 +72,12 @@ node portal-espacial-fofo/smoke.mjs
 
 Se necessário, defina `CHROME_PATH` com o executável do navegador. O teste abre
 um Chromium **headless** isolado, com servidor e perfil temporários, valida os
-14 jogos em desktop, tablet, celular, tela de 320 px e paisagem, com densidades
+15 atividades em desktop, tablet, celular, tela de 320 px e paisagem, com densidades
 1/2/3, confere nitidez do canvas, imagens, ausência de rolagem horizontal, foco
 e retorno da surpresa, além de erros de console. Também abre o
-HTML diretamente por `file://`. Não é uma simulação de partidas completas de
-todos os jogos.
+HTML diretamente por `file://` e faz a receita completa da Confeitaria Lunar
+em cada tamanho de tela. Para salvar as prévias desktop e celular da confeitaria,
+defina `CAKE_SCREENSHOT_DIR` com um diretório existente.
 
 ## Edição
 
