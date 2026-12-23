@@ -89,7 +89,8 @@ try{
  };
  const click=selector=>evalPage('document.querySelector('+JSON.stringify(selector)+').click()');
  const load=async page=>{
-  await cmd('Page.navigate',{url:page});
+  const {errorText}=await cmd('Page.navigate',{url:page});
+  assert(!errorText,'Could not load '+page+': '+errorText);
   await waitFor('document.readyState==="complete"&&document.querySelectorAll(".card").length===12');
  };
  const center=async selector=>evalPage('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()');
@@ -117,6 +118,7 @@ try{
  const solve=()=>evalPage('(()=>{for(const piece of [...document.querySelectorAll(".piece")]){piece.click();document.querySelector("[data-slot=\\""+piece.dataset.piece+"\\"]").click();}})()');
  await Promise.all([cmd('Page.enable'),cmd('Runtime.enable'),cmd('Log.enable')]);
  await cmd('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await waitFor('location.href==="about:blank"&&document.readyState==="complete"');
  await load(url);
  assert.equal(await evalPage('document.documentElement.lang'),'pt-BR');
  const names=['Ela','Bichinho','Sereia','Viajando','Emilly Vick','Corinthians','Cachorrinho pompom','Chocolate','Ovelhinha','Espaço','Unicórnio','Doces'];
@@ -176,11 +178,37 @@ try{
   assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'Mobile victory overflow at '+width);
   await click('#closeVictory');
  }
+ const narrowViewports=[[320,568],[375,667],[568,320],[667,375]];
+ for(const [width,height] of narrowViewports){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await waitFor('innerWidth==='+width+'&&innerHeight==='+height);
+  await click('[data-theme="6"]');
+  await click('[data-size="5"]');
+  assert(await evalPage('document.documentElement.scrollWidth<=innerWidth'),'No horizontal overflow at '+width+'x'+height);
+  assert(await evalPage('[...document.querySelectorAll(".piece,#hint,#reset")].every(button=>button.getBoundingClientRect().height>=44)'),'Touch targets at '+width+'x'+height);
+  if(width>height){
+   assert(await evalPage('board.getBoundingClientRect().right<tray.getBoundingClientRect().left'),'Side-by-side landscape layout at '+width);
+  }
+ }
+ await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
+ await waitFor('innerWidth===320&&innerHeight===568');
+ await evalPage('window.scrollBy(0,tray.getBoundingClientRect().top-110)');
+ const from=await center('[data-piece="0"]');
+ assert((await center('[data-slot="0"]')).y<0,'Destination starts above the viewport');
+ const beforeScroll=await evalPage('scrollY');
+ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
+ await cmd('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from.x,y:14}]});
+ await waitFor('scrollY<'+beforeScroll+'&&board.querySelector(".slot").getBoundingClientRect().top>50');
+ const to=await center('[data-slot="0"]');
+ await cmd('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[to]});
+ await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal(await evalPage('document.querySelectorAll(".slot.filled").length'),1,'Touch drop after edge scrolling');
+ assert(await evalPage('!document.querySelector(".ghost")'),'Drag ghost removed after drop');
  await load(file.href);
  assert.equal(await evalPage('document.querySelectorAll(".piece").length'),9);
  assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({passed:true,themes:names.length,grids:[3,4,5],mouseDrag:true,touchWidths:[390,320],recordsPersist:true,fileProtocol:true,externalAssets:0,consoleErrors:errors.length}));
+ console.log(JSON.stringify({passed:true,themes:names.length,grids:[3,4,5],mouseDrag:true,touchWidths:[390,320],narrowViewports,touchEdgeScroll:true,recordsPersist:true,fileProtocol:true,externalAssets:0,consoleErrors:errors.length}));
 }finally{
  ws?.close();
  child.kill();

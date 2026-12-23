@@ -102,6 +102,17 @@ dialog p{position:relative;font-size:.9rem;color:var(--mute)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:760px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-deco{right:2%;width:110px}.subtitle{max-width:30rem}}
 @media(max-width:590px){.wrap{width:calc(100% - 26px)}.site-top{padding-block:12px}.hero{padding-block:25px 20px}.hero-deco{display:none}.game{grid-template-columns:minmax(0,1fr);border-radius:20px}.game-right{display:contents}.level-section{grid-row:1}.stats{margin:0}.tray-section{margin-top:-5px}.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gallery{padding-block:27px}.game-left{grid-row:2}}
+@media(max-width:760px) and (pointer:coarse){.hint,.reset,.action{min-height:44px}.tray-section{padding:9px}.tray{gap:5px}}
+@media(min-width:540px) and (max-width:760px) and (max-height:440px) and (orientation:landscape){
+ .wrap{width:calc(100% - 26px)}
+ .game{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);padding:10px;gap:12px}
+ .game-left{grid-row:auto}
+ .game-right{display:block}
+ .headline{margin-bottom:7px}
+ .board-frame{padding:6px}
+ .stats{margin-block:8px}
+ .tray-section{margin-top:0}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.confetti{display:none}}
 </style>
 </head>
@@ -132,16 +143,16 @@ dialog p{position:relative;font-size:.9rem;color:var(--mute)}
 <div class="level-section">
 <div class="level-head"><p class="eyebrow">Dificuldade</p><p class="best" id="best"></p></div>
 <div class="levels" role="group" aria-label="Dificuldade">
-<button type="button" class="level" data-size="3" aria-pressed="true">3 × 3<small>Leve</small></button>
+<button type="button" class="level" data-size="3" aria-pressed="true">3 × 3<small>Fácil</small></button>
 <button type="button" class="level" data-size="4" aria-pressed="false">4 × 4<small>Médio</small></button>
-<button type="button" class="level" data-size="5" aria-pressed="false">5 × 5<small>Desafio</small></button>
+<button type="button" class="level" data-size="5" aria-pressed="false">5 × 5<small>Difícil</small></button>
 </div></div>
 <div class="stats">
 <div class="stat"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg><div><b id="time">0:00</b><span>Tempo</span></div></div>
 <div class="stat"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 7 4-4 4 4M7 3v14m14 0-4 4-4-4m4 4V7"/></svg><div><b id="moves">0</b><span>Jogadas</span></div></div>
 </div>
 <div class="tray-section"><div class="tray-head"><h3>Pecinhas</h3><button type="button" class="reset" id="reset">↻ Recomeçar</button></div>
-<p class="instructions" id="instructions">Arraste uma peça ou toque nela e depois em um quadrado do tabuleiro.</p>
+<p class="instructions" id="instructions">Arraste uma peça até o tabuleiro ou toque na peça e, depois, no quadrado certo.</p>
 <div id="tray" class="tray" role="group" aria-label="Peças disponíveis" aria-describedby="instructions"></div></div>
 </div>
 </section>
@@ -251,7 +262,7 @@ const themes=[
  path('M151 103h19v109l-19-22zm79 0h19v87l-19 22z','#f1f2f8')+
  rect(140,132,120,49,7,'#242631')+label(200,167,'TIMÃO','#fff',28)+
  group(200,278,1,circle(0,0,29,'#fff','stroke="#242631" stroke-width="3"')+path('M0-12 11-4 7 10H-7l-4-14ZM-16-23l3 8-10 9-5-3ZM16-23l-3 8 10 9 5-3ZM-22 17l11 1 5 10h-9ZM22 17l-11 1-5 10h9Z','#242631')+line('M0-12v-15m-11 23-12-4m34 4 12-4M7 10l7 10M-7 10l-7 10','#242631',2))+
- label(200,377,'Vai Corinthians!','#fff',26)
+ label(200,377,'Vai, Corinthians!','#fff',26)
  },
  {id:'pompom',name:'Cachorrinho pompom',accent:'#c9e8ca',art:
  scenery('#91cbb1','#cceccd')+circle(304,83,34,'#fff4bd')+cloud(83,101,.9,'#effbf0')+
@@ -385,8 +396,9 @@ function select(piece){
 }
 function clearDrag(){
  if(!drag)return;
- const {piece,id,ghost}=drag;
+ const {piece,id,ghost,scrollFrame}=drag;
  drag=null;
+ cancelAnimationFrame(scrollFrame);
  ghost?.remove();
  piece.classList.remove('dragging');
  if(piece.hasPointerCapture(id))piece.releasePointerCapture(id);
@@ -494,6 +506,17 @@ function attempt(piece,slot,moveFocus=false){
 function placeGhost(event){
  drag.ghost.style.transform='translate('+(event.clientX-drag.dx)+'px,'+(event.clientY-drag.dy)+'px)';
 }
+function scrollDrag(){
+ if(!drag)return;
+ drag.scrollFrame=0;
+ const edge=36;
+ const y=drag.pointerY;
+ const distance=y<edge?y-edge:y>innerHeight-edge?y-innerHeight+edge:0;
+ if(!distance)return;
+ const before=window.scrollY;
+ window.scrollBy(0,Math.sign(distance)*Math.min(18,Math.ceil(Math.abs(distance)/2)));
+ if(window.scrollY!==before)drag.scrollFrame=requestAnimationFrame(scrollDrag);
+}
 function nearestSlot(x,y,piece){
  const bounds=board.getBoundingClientRect();
  const target=board.querySelector('[data-slot="'+piece.dataset.piece+'"]');
@@ -511,7 +534,7 @@ tray.addEventListener('pointerdown',event=>{
  suppressClick=null;
  const from=piece.getBoundingClientRect();
  const cell=board.querySelector('.slot').getBoundingClientRect();
- drag={piece,id:event.pointerId,x:event.clientX,y:event.clientY,dx:(event.clientX-from.left)*cell.width/from.width,dy:(event.clientY-from.top)*cell.height/from.height,w:cell.width,h:cell.height,ghost:null};
+ drag={piece,id:event.pointerId,x:event.clientX,y:event.clientY,dx:(event.clientX-from.left)*cell.width/from.width,dy:(event.clientY-from.top)*cell.height/from.height,w:cell.width,h:cell.height,ghost:null,pointerY:event.clientY,scrollFrame:0};
  piece.setPointerCapture(event.pointerId);
 });
 tray.addEventListener('pointermove',event=>{
@@ -530,6 +553,10 @@ tray.addEventListener('pointermove',event=>{
   drag.piece.classList.add('dragging');
  }
  placeGhost(event);
+ if(event.pointerType==='touch'){
+  drag.pointerY=event.clientY;
+  if(!drag.scrollFrame)drag.scrollFrame=requestAnimationFrame(scrollDrag);
+ }
 });
 tray.addEventListener('pointerup',event=>{
  if(drag?.id!==event.pointerId)return;
