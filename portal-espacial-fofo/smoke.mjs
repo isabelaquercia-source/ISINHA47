@@ -64,7 +64,7 @@ try{
    if(game==='drawing'){
     const blank=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
     await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
-    const p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+    let p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
     // Draw immediately with the default brush, without first focusing any tools.
     await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
     await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
@@ -87,6 +87,9 @@ try{
     await press('z','KeyZ',90,2);
     assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Keyboard Undo works after toolbar Redo disables itself');
     await click('[data-brush=star]');
+    // Focusing the toolbar can scroll it into view; refresh pointer coordinates.
+    await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
+    p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
     await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
     await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
     const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
