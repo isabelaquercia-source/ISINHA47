@@ -2141,7 +2141,7 @@ function mountWord(body){
     var html='<div class="q-num">Word '+(idx+1)+' of '+list.length+'</div>'+
       '<p class="q-text" style="font-size:15px;color:var(--muted);font-weight:700;margin-bottom:14px">'+item.h+'</p>'+
       '<div class="word-slots" id="slots">';
-    for(var s=0;s<word.length;s++) html+='<div class="slot" data-i="'+s+'"></div>';
+    for(var s=0;s<word.length;s++) html+='<button type="button" class="slot" data-i="'+s+'" aria-label="Posição '+(s+1)+' vazia" disabled></button>';
     html+='</div><div class="letters" id="letters">';
     letters.forEach(function(ch,k){ html+='<button class="letter" data-k="'+k+'" data-ch="'+ch+'">'+ch+'</button>'; });
     html+='</div><div class="word-hint" id="whint">'+word.length+' letras</div>';
@@ -2160,6 +2160,8 @@ function mountWord(body){
     Array.prototype.forEach.call(slots,function(sl,i){
       sl.textContent=answer[i]||'';
       sl.classList.toggle('filled',!!answer[i]);
+      sl.disabled=!answer[i];
+      sl.setAttribute('aria-label',answer[i]?'Retirar letra '+answer[i]+' na posição '+(i+1):'Posição '+(i+1)+' vazia');
     });
   }
   function addLetter(btn){
@@ -2232,7 +2234,9 @@ function mountWord(body){
 function mountReaction(body){
   var T=mkTimers(), dead=false;
   var stage=mkStage(body);
-  var zone=document.createElement('div'); zone.className='react-zone';
+  var zone=document.createElement('button'); zone.type='button'; zone.className='react-zone';
+  zone.style.width='100%'; zone.style.color='inherit'; zone.style.font='inherit';
+  zone.setAttribute('aria-label','Jogo de reação: toque, Enter ou Espaço para começar e responder quando ficar verde');
   zone.innerHTML='<div><div class="react-orb" id="orb">🌙</div>'+
     '<div class="react-msg" id="rmsg">Prepare-se…</div>'+
     '<div class="react-sub" id="rsub">Toque no planeta quando ele ficar verde.</div>'+
