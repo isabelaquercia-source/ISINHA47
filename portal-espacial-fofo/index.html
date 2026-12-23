@@ -644,7 +644,7 @@ function mountDrawing(body){
  [['blank','Livre','✎'],['sky','Céu','✧'],['rainbow','Arco-íris','⌒'],['rocket','Foguete','↑']].forEach(function(v,i){var b=document.createElement('button');b.className='studio-paper';b.dataset.paper=v[0];b.type='button';b.innerHTML='<span aria-hidden="true">'+v[2]+'</span>'+v[1];b.setAttribute('aria-pressed',String(i===0));b.onclick=function(){endStroke();if(paper===v[0])return;remember();paper=v[0];sync();render();hint.textContent='Papel '+v[1]+'. Seu desenho foi mantido; a borracha só apaga o que você desenhou.';};panel.querySelector('.studio-papers').appendChild(b);});
  var range=panel.querySelector('input');range.oninput=function(){endStroke();size=Number(range.value);panel.querySelector('output').textContent=size;};
  function capture(){return {pixels:pen.getImageData(0,0,800,700),paper:paper,hasInk:hasInk};}
- function remember(){history.push(capture());if(history.length>10)history.shift();future=[];sync();}
+ function remember(pending){history.push(capture());if(pending)return;if(history.length>10)history.shift();future=[];sync();}
  function restore(s){pen.putImageData(s.pixels,0,0);paper=s.paper;hasInk=s.hasInk;sync();render();}
  function sync(){actions.querySelector('[data-tool=undo]').disabled=!history.length;actions.querySelector('[data-tool=redo]').disabled=!future.length;panel.querySelectorAll('[data-paper]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.paper===paper));});}
  function shape(target,name,x,y,r,fill){
@@ -671,8 +671,18 @@ function mountDrawing(body){
   else {queued.forEach(function(p){pen.lineWidth=size*(tool==='eraser'?2:1)*(p.p+previous.p)/2;pen.beginPath();pen.moveTo(previous.x,previous.y);pen.lineTo(p.x,p.y);pen.stroke();previous=p;});}
   pen.restore();queued=[];render();
  }
- function endStroke(){flush();active=null;previous=null;}
- c.addEventListener('pointerdown',function(e){if(active!==null||e.isPrimary===false||e.button>0)return;e.preventDefault();remember();active=e.pointerId;previous=point(e);hasInk=true;try{c.setPointerCapture(e.pointerId);}catch(err){}dab(previous);render();});
+ function endStroke(){
+  flush();
+  if(active!==null){
+   // A no-op stroke must not consume undo history or discard the redo branch.
+   var before=history[history.length-1],data=pen.getImageData(0,0,800,700).data,changed=false;
+   for(var i=0;i<data.length;i++){if(data[i]!==before.pixels.data[i]){changed=true;break;}}
+   if(changed){if(history.length>10)history.shift();future=[];}else{history.pop();hasInk=before.hasInk;}
+   sync();
+  }
+  active=null;previous=null;
+ }
+ c.addEventListener('pointerdown',function(e){if(active!==null||e.isPrimary===false||e.button>0)return;e.preventDefault();remember(true);active=e.pointerId;previous=point(e);hasInk=true;try{c.setPointerCapture(e.pointerId);}catch(err){}dab(previous);render();});
  c.addEventListener('pointermove',function(e){if(e.pointerId!==active)return;var events=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!events.length)events=[e];events.forEach(function(p){queued.push(point(p));});if(!frame)frame=requestAnimationFrame(flush);});
  ['pointerup','pointercancel','lostpointercapture'].forEach(function(name){c.addEventListener(name,function(e){if(e.pointerId===active)endStroke();});});
  actions.querySelector('[data-tool=undo]').onclick=function(){endStroke();if(history.length){future.push(capture());restore(history.pop());}};

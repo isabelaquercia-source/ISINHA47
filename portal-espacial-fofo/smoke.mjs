@@ -69,10 +69,21 @@ try{
     const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
     assert(blank!==stamped,'Stamp draws on paper');
     await click('[data-tool=undo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Undo restores image');
+    await click('[data-brush=eraser]');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    assert(await evaluate('!document.querySelector("[data-tool=redo]").disabled'),'Erasing blank paper must preserve redo');
     await click('[data-tool=redo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'Redo restores image');
     const ink=await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]');
     await click('[data-paper=sky]');
     assert.deepEqual(await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]'),ink,'Paper change keeps drawing');
+    await click('[data-tool=undo]');
+    const q=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width*.1,y:r.top+r.height*.1};})()');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...q,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...q,button:'left',clickCount:1});
+    assert(await evaluate('!document.querySelector("[data-tool=redo]").disabled'),'Erasing an empty area of existing artwork must preserve redo');
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'No-op eraser keeps artwork');
+    await click('[data-tool=redo]');assert(await evaluate('document.querySelector("[data-paper=sky]").getAttribute("aria-pressed")==="true"'),'Redo restores paper after a no-op eraser');
    }
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
