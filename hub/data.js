@@ -114,6 +114,17 @@ export const PORTAIS = [
     icone: "shield",
   },
   {
+    id: "quebra-cabeca-temas",
+    nome: "Mundo em Peças",
+    grupo: "arena",
+    grupos: ["arena"],
+    tipo: "Quebra-cabeça",
+    encaixa: "Jogo de encaixe com três dificuldades.",
+    resumo: "Doze temas ilustrados para montar peça por peça.",
+    href: "../quebra-cabeca-temas/",
+    icone: "path",
+  },
+  {
     id: "camera-distante",
     nome: "Câmera Distante",
     grupo: "playground",

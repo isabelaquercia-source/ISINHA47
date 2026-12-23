@@ -18,7 +18,8 @@ button:disabled{cursor:default}
 .svg-icon{width:1.1em;height:1.1em;vertical-align:-.16em;flex:none}
 .wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
 .site-top{padding-block:19px;border-bottom:1px solid #ede3f5;background:#fffcffad}
-.top-inner{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.top-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.top-nav{display:flex;flex-wrap:wrap;gap:8px 14px}
 .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:850;letter-spacing:-.035em}
 .brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#633ec2;color:white;font-size:22px;box-shadow:0 3px 0 #4a2b9e}
 .top-link{color:#593d97;font-size:.85rem;font-weight:750;text-decoration:none}
@@ -108,7 +109,10 @@ dialog p{position:relative;font-size:.9rem;color:var(--mute)}
 <body id="inicio">
 <header class="site-top"><div class="wrap top-inner">
 <a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h6V3a3 3 0 0 1 6 0v1h6v6h-1a3 3 0 0 0 0 6h1v6h-6v-1a3 3 0 0 0-6 0v1H3v-6h1a3 3 0 0 0 0-6H3z"/></svg></span>Mundo em Peças</a>
+<nav class="top-nav" aria-label="Navegação">
+<a class="top-link" href="../hub/">← Voltar à Central</a>
 <a class="top-link" href="#temas">Explorar temas ↓</a>
+</nav>
 </div></header>
 <main class="wrap">
 <section class="hero" aria-labelledby="title">
