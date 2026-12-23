@@ -114,6 +114,17 @@ export const PORTAIS = [
     icone: "shield",
   },
   {
+    id: "labirinto-fofo",
+    nome: "Labirinto Fofo",
+    grupo: "arena",
+    grupos: ["arena"],
+    tipo: "Quebra-cabeça",
+    encaixa: "Seis fases com labirintos cada vez maiores.",
+    resumo: "Ajude o bichinho verde a encontrar uma estrela em cada fase.",
+    href: "../labirinto-fofo/",
+    icone: "path",
+  },
+  {
     id: "camera-distante",
     nome: "Câmera Distante",
     grupo: "playground",
