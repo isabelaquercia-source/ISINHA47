@@ -1,9 +1,11 @@
 import { alternar, CANTEIROS, iniciar } from "./core.mjs";
+import { criarSom } from "../hub/arcade-sound.mjs";
 
 const $ = id => document.getElementById(id);
 const board = $("board");
 const status = $("status");
 const next = $("next");
+const tocarSom = criarSom($("sound"), "isinha-jardim-som");
 let fase = 0;
 let luzes, botoes, jogadas, ganhou;
 
@@ -24,8 +26,10 @@ function jogar(i) {
   luzes = alternar(luzes, CANTEIROS[fase].lado, i);
   jogadas++;
   ganhou = luzes.every(Boolean);
+  tocarSom([luzes[i] ? 660 : 392]);
   mostrar();
   if (ganhou) {
+    tocarSom([523, 659, 784, 1047], .26);
     status.textContent = fase + 1 === CANTEIROS.length ? "Você acendeu os três canteiros!" : "Canteiro aceso! O próximo está esperando.";
     next.focus({ preventScroll: true });
   } else {

@@ -13,7 +13,7 @@
   <main class="arcade">
     <header class="masthead">
       <a class="back" href="../hub/#arena">← Voltar à Arena</a>
-      <span class="tag">Arena · 03</span>
+      <button type="button" id="sound" aria-pressed="true">Som: ligado</button>
     </header>
     <div class="layout">
       <section class="intro" aria-labelledby="title">
@@ -34,7 +34,10 @@
           <button type="button" class="note" aria-disabled="true"><span aria-hidden="true">◎</span><span>4 · Órbita</span></button>
         </div>
         <p class="status" id="status" role="status">Comece para ver a primeira sequência.</p>
-        <div class="actions"><button type="button" class="primary" id="start">Começar partida</button></div>
+        <div class="actions">
+          <button type="button" class="primary" id="start">Começar partida</button>
+          <button type="button" id="replay" disabled>Rever sinais</button>
+        </div>
         <p class="hint">Quando for sua vez, toque nos sinais ou use as teclas 1, 2, 3 e 4.</p>
       </section>
     </div>

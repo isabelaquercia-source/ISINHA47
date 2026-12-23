@@ -187,3 +187,14 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
   .intro .tag, .intro h1, .intro p { grid-column: 1; }
   .cover { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; }
 }
+
+@media (max-width: 480px) {
+  .garden .arcade { padding-block: .6rem 1rem; }
+  .garden .masthead { padding-bottom: .45rem; }
+  .garden .layout { gap: .75rem; }
+  .garden .intro h1 { font-size: clamp(2rem, 9vw, 2.5rem); }
+  .garden .intro p { margin-top: .4rem; }
+  .garden .board { width: min(100%, clamp(14rem, 32dvh, 25rem)); }
+  .garden .actions { justify-content: flex-start; gap: .35rem; }
+  .garden .actions button { padding-inline: .55rem; font-size: .875rem; }
+}
