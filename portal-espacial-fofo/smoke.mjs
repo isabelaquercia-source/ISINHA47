@@ -1,0 +1,96 @@
+// Dependency-free regression smoke. Node 22+, Chromium (CHROME_PATH overrides).
+// Opens its own headless browser/profile and server; never touches the user's browser.
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {readFile,mkdtemp,rm,access} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const folder=fileURLToPath(new URL('.',import.meta.url));
+let chrome;
+for(const candidate of [process.env.CHROME_PATH,'C:/devin/chrome/chrome-win64/chrome.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/chromium','/usr/bin/google-chrome'].filter(Boolean)){
+ try{await access(candidate);chrome=candidate;break;}catch{}
+}
+assert(chrome,'Set CHROME_PATH to a Chromium executable');
+const html=await readFile(join(folder,'index.html'));
+const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url=`http://127.0.0.1:${server.address().port}/`;
+const profile=await mkdtemp(join(tmpdir(),'portal-headless-'));
+const child=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let browserWs;
+let stderr='';
+const ready=new Promise((resolve,reject)=>{child.stderr.on('data',d=>{stderr+=d;const m=stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){browserWs=m[1];resolve();}});child.on('error',reject);child.on('exit',code=>reject(new Error(`Chromium exited: ${code}`)));});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+let ws;
+const errors=[],results=[];
+try{
+ await Promise.race([ready,delay(15000).then(()=>{throw Error('Chromium startup timed out');})]);
+ const endpoint=new URL(browserWs);const targets=await fetch(`http://${endpoint.host}/json/list`).then(r=>r.json());
+ ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+ let id=0;const pending=new Map();
+ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);}else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error'){errors.push(m.params.entry.text);}});
+ const cmd=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
+ const evaluate=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+ const waitFor=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression);};
+ const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+ await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
+ for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['tablet',768,1024,true],['phone',390,844,true],['small-phone',320,740,true]]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+  await cmd('Page.navigate',{url});
+  await waitFor('document.querySelectorAll(".world-open").length===14');
+  await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
+  assert.equal(await evaluate('document.documentElement.lang'),'pt-BR');
+  await click('#skipIntro');
+  await delay(500);
+  assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: horizontal overflow`);
+  assert((await evaluate('document.getElementById("welcomeTitle").innerText')).replace(/\s+/g,' ').includes('brincar entre'),`${name}: headline word spacing`);
+  const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
+  for(const game of ids){
+   await click(`[data-game="${game}"]`);
+   assert(await evaluate('document.querySelector("#screen-play").classList.contains("is-active")'),`${name}: ${game} open`);
+   assert(await evaluate('document.querySelector("#gBody").children.length>0'),`${name}: ${game} mounted`);
+   await delay(100);
+   if(game==='clicker'){await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
+   if(game==='memory')assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));
+   if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
+   if(game==='trivia')await click('.opt');
+   if(game==='reaction'){
+    await evaluate('document.querySelector(".react-zone").focus()');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await evaluate('document.getElementById("rmsg").textContent'),'Espere a luz verde…');
+   }
+   if(game==='word'){
+    await click('.letter');await evaluate('document.querySelector(".slot").focus()');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await evaluate('document.querySelectorAll(".letter.used").length'),0,'Keyboard undo');
+    await evaluate(`(()=>{const answers={'Ela aparece no céu da noite.':'LUA','Ele ilumina o nosso dia.':'SOL','É o planeta onde moramos.':'TERRA','Um veículo que viaja pelo espaço.':'NAVE','Nosso amiguinho roxo e fofinho.':'MOCHI','Um pontinho brilhante no céu.':'ESTRELA','Saturno tem vários ao seu redor.':'ANEL','O planeta vermelho.':'MARTE'};const word=answers[document.querySelector('.q-text').textContent];for(const ch of word){[...document.querySelectorAll('.letter:not(.used)')].find(b=>b.dataset.ch===ch).click();}const score=document.getElementById('gScore').textContent;document.querySelector('.slot:last-child').click();[...document.querySelectorAll('.letter')].forEach(b=>b.click());if(document.getElementById('gScore').textContent!==score)throw Error('Word awarded twice');})()`);
+    assert.equal(await evaluate('document.getElementById("gScore").textContent'),'120');
+    await delay(850);
+    assert.equal(await evaluate('document.querySelector(".q-num").textContent'),'Palavra 2 de 8','Solved feedback must advance only once');
+   }
+   await click('#backBtn');
+   assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),14);
+  }
+  // Replaying from the footer must return a visible keyboard focus to the hero.
+  await evaluate('window.scrollTo(0,document.body.scrollHeight)');await click('#replayIntro');await click('#skipIntro');
+  assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'heroPlay');
+  assert.equal(errors.length,0,errors.join('\n'));
+  results.push({viewport:name,width,height,games:ids.length,consoleErrors:errors.length});
+ }
+ // Confirm the delivered file works without a server, including embedded artwork.
+ await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});
+ await waitFor('document.querySelectorAll(".world-open").length===14');
+ await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');await click('#skipIntro');
+ assert.equal(errors.length,0,errors.join('\n'));
+ // No remotely hosted assets; all functionality is embedded.
+ assert(!/\b(?:src|href)=["']https?:/i.test(html.toString()),'Unexpected external asset');
+ console.log(JSON.stringify({passed:true,browser:await cmd('Browser.getVersion'),viewports:results,fileProtocol:true,externalAssets:0,consoleErrors:errors.length},null,2));
+}finally{
+ ws?.close();child.kill();await new Promise(r=>server.close(r));await delay(300);
+ await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
+}
