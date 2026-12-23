@@ -339,7 +339,10 @@
   const keys = {};
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if ((k === ' ' || k === 'enter') && e.target.closest?.('button')) return;
+    if (k === ' ' || k === 'enter') {
+      if (modalActive && e.repeat) { e.preventDefault(); return; }
+      if (e.target.closest?.('button')) return;
+    }
     keys[k] = true;
     sfx.ensure();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {

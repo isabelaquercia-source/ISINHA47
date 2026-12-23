@@ -19,7 +19,11 @@ function hub(code){
   }
   return elements.get(id);
  },querySelectorAll:()=>[],documentElement:{dataset:{}}};
- const window={innerWidth:1280,innerHeight:720,addEventListener(){}};
+ const windowListeners={};
+ const window={innerWidth:1280,innerHeight:720,
+  addEventListener(type,callback){windowListeners[type]=callback;},
+  emit(type,event){windowListeners[type](event);}
+ };
  return runInNewContext(source.replace(/\}\)\(\);\s*$/,`sfx.muted=true; ${code} })();`),{window,document,setTimeout(){}});
 }
 
@@ -79,5 +83,27 @@ test('Gamepad: a held action does not dismiss results; a new press can select ei
  assert.equal(result.remainedOpen,true);
  assert.equal(result.next,1);
  assert.equal(result.currentMode,'hub');
+ assert.equal(result.modalActive,false);
+});
+
+test('Keyboard: repeating Enter cannot dismiss results, but a fresh press can',()=>{
+ const result=hub(`
+  function pressEnter(repeat,target){
+   let prevented=false;
+   window.emit('keydown',{key:'Enter',repeat,target,preventDefault(){prevented=true;}});
+   if(!prevented&&target===modalPrimary)modalPrimary.click();
+  }
+  let next=0;
+  pressEnter(false,{});
+  showModal({onPrimary:()=>next++});
+  modalPrimary.closest=()=>modalPrimary;
+  pressEnter(true,modalPrimary);
+  const remainedOpen=modalActive;
+  window.emit('keyup',{key:'Enter'});
+  pressEnter(false,modalPrimary);
+  return {remainedOpen,next,modalActive};
+ `);
+ assert.equal(result.remainedOpen,true);
+ assert.equal(result.next,1);
  assert.equal(result.modalActive,false);
 });
