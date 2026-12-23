@@ -183,7 +183,7 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
   font-size: .77rem;
   font-weight: 750;
 }
-.actions button:hover, .actions button[aria-pressed="true"] { background: rgb(189 166 255 / .23); }
+.actions button:not(.primary):hover, .actions button[aria-pressed="true"] { background: rgb(189 166 255 / .23); }
 .actions .primary {
   flex: 1 0 100%;
   color: var(--deep);
