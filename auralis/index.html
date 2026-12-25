@@ -46,11 +46,12 @@
       </div>
       <div id="objective" role="status"></div>
     </div>
-    <aside class="map"><canvas id="minimap" width="148" height="148" aria-label="Minimapa"></canvas><strong id="location"></strong></aside>
-    <p id="notice" role="status" aria-live="polite"></p>
+    <div class="hud-messages">
+      <p id="notice" role="status" aria-live="polite"></p>
+      <p id="prompt"></p>
+    </div>
     <div id="aim" aria-hidden="true">✦</div>
     <div id="damage" aria-hidden="true"></div>
-    <p id="prompt"></p>
     <div id="pad" aria-label="Joystick de movimento"><i></i></div>
     <div class="actions">
       <button id="act"><kbd>E</kbd><span>Ação</span></button>
@@ -60,7 +61,10 @@
       <button id="ult"><kbd>R</kbd><span>Suprema</span></button>
     </div>
     <p class="controls">WASD mover &nbsp;·&nbsp; Arraste o mouse para olhar &nbsp;·&nbsp; Clique ou E para interagir</p>
-    <button id="menu" title="Salvar e voltar à seleção" aria-label="Salvar e voltar à seleção">☰</button>
+    <div class="map-tools">
+      <aside class="map"><canvas id="minimap" width="148" height="148" aria-label="Minimapa"></canvas><strong id="location"></strong></aside>
+      <button id="menu" title="Salvar e voltar à seleção" aria-label="Salvar e voltar à seleção">☰</button>
+    </div>
   </section>
   <dialog id="talk">
     <p class="eyebrow">✦ &nbsp; AURALIS</p>
