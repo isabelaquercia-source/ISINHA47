@@ -1,5 +1,15 @@
 # ISINHA47
 
+## Abrir no celular (importante)
+
+No GitHub, a página do `index.html` **sempre** mostra código. Não tem botão Play.
+
+- **Agora (sem configurar nada):** use o link **JOGAR** de cada seção abaixo (abre no Safari).
+- **Definitivo (1 vez):** Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.  
+  Depois o padrão é: `https://isabelaquercia-source.github.io/ISINHA47/nome-da-pasta/`
+
+Atalho de demos: [Abrir hub de demos](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/hub.html)
+
 ## Garra Mágica — Clube dos Ursinhos
 
 Máquina de garra 3D com nove ursinhos de pelúcia colecionáveis e rodadas de três
@@ -173,8 +183,17 @@ Jogo completo em um único HTML + Three.js, inspirado em Dragon Quest Heroes:
 seleção de classe (Paladino, Arqueiro, Mago), mapa aberto, combate e Arena
 central com ondas de inimigos.
 
+**No celular / PC sem servidor:**  
+[JOGAR Crônicas da Arena](https://htmlpreview.github.io/?https://raw.githubusercontent.com/isabelaquercia-source/ISINHA47/main/dq-heroes-jrpg/index.html)  
+O Three.js vai junto na pasta (`vendor/three.min.js`), então o preview não depende do CDN.
+
+**Depois do GitHub Pages:**  
+[github.io/dq-heroes-jrpg](https://isabelaquercia-source.github.io/ISINHA47/dq-heroes-jrpg/)
+
+No computador (opcional):
+
 ```bash
-python3 -m http.server 8769 --bind 127.0.0.1 --directory dq-heroes-jrpg
+python3 -m http.server 8771 --bind 127.0.0.1 --directory dq-heroes-jrpg
 ```
 
-Depois acesse `http://127.0.0.1:8769`.
+Depois acesse http://127.0.0.1:8771.
