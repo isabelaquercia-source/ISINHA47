@@ -34,11 +34,11 @@ try{
  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);}else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error'){errors.push(m.params.entry.text);}});
  const cmd=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
  const evaluate=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
- const waitFor=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression);};
+ const waitFor=async expression=>{for(let n=0;n<200;n++){if(await evaluate(expression))return;await delay(50);}throw Error('Timeout: '+expression+'; '+errors.join('; '));};
  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
  await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Log.enable');
- for(const [name,width,height,mobile] of [['desktop',1440,1000,false],['tablet',768,1024,true],['phone',390,844,true],['small-phone',320,740,true]]){
-  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+ for(const [name,width,height,mobile,dpr] of [['desktop',1440,1000,false,1],['tablet',768,1024,true,2],['phone',390,844,true,3],['small-phone',320,740,true,3],['landscape',844,390,true,2]]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile});
   await cmd('Page.navigate',{url});
   await waitFor('document.querySelectorAll(".world-open").length===14');
   await waitFor('[...document.querySelectorAll("[data-art]")].every(i=>i.complete&&i.naturalWidth>0)');
@@ -47,19 +47,76 @@ try{
   await delay(500);
   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: horizontal overflow`);
   assert((await evaluate('document.getElementById("welcomeTitle").innerText')).replace(/\s+/g,' ').includes('brincar entre'),`${name}: headline word spacing`);
+  assert(await evaluate('!document.getElementById("surpriseStar")&&!document.getElementById("mochiSurprise")'),'No separate surprise trigger or old boxed scene');
   const ids=await evaluate('[...document.querySelectorAll("[data-game]")].map(b=>b.dataset.game)');
   for(const game of ids){
    await click(`[data-game="${game}"]`);
    assert(await evaluate('document.querySelector("#screen-play").classList.contains("is-active")'),`${name}: ${game} open`);
    assert(await evaluate('document.querySelector("#gBody").children.length>0'),`${name}: ${game} mounted`);
    await delay(100);
-   if(game==='clicker'){await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
-   if(game==='memory')assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));
+   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'),`${name}: ${game} horizontal overflow`);
+   if(['runner','platform','pong','brick','flappy','snake'].includes(game)){
+    assert(await evaluate('(()=>{const c=document.querySelector(".arcade-stage canvas");return c.width>=c.getBoundingClientRect().width*devicePixelRatio-6;})()'),`${name}: ${game} backing canvas is sharp at display density`);
+   }
+   if(game==='merge')assert(await evaluate('document.querySelectorAll(".tile.has .cast-art").length===2'),'Merge uses illustrated characters');
+   if(game==='clicker'){assert(await evaluate('!!document.querySelector(".pet svg #pk1")&&!document.querySelector(".pet img")'),'Original pet artwork');await click('.pet');await click('.feed-btn');assert.equal(await evaluate('document.getElementById("gScore").textContent'),'9');}
+   if(game==='memory'){assert((await evaluate('document.querySelector(".mem-card").getAttribute("aria-label")')).includes('virada para baixo'));assert.equal(await evaluate('document.querySelectorAll(".mem-illustration svg").length'),12,'Vector memory artwork');}
+   if(game==='drawing'){
+    const blank=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
+    let p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+    // Draw immediately with the default brush, without first focusing any tools.
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    const firstStroke=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    assert(firstStroke!==blank,'Default brush draws the first stroke');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:2});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:2});
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Ctrl+Z undoes the first default brush stroke');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Z',code:'KeyZ',windowsVirtualKeyCode:90,modifiers:10});
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Ctrl+Shift+Z redoes the first default brush stroke');
+    const press=async(key,code,vk,modifiers=0)=>{await cmd('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:vk,modifiers,...(key==='Enter'?{text:'\r'}:{})});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:vk,modifiers});};
+    await evaluate('document.querySelector("[data-tool=undo]").focus()');await press('Enter','Enter',13);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Focused toolbar Undo removes the last mark');
+    await press('Z','KeyZ',90,10);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Keyboard Redo works after toolbar Undo disables itself');
+    await press('z','KeyZ',90,2);
+    await evaluate('document.querySelector("[data-tool=redo]").focus()');await press('Enter','Enter',13);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===firstStroke,'Focused toolbar Redo restores the last mark');
+    await press('z','KeyZ',90,2);
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Keyboard Undo works after toolbar Redo disables itself');
+    await click('[data-brush=star]');
+    // Focusing the toolbar can scroll it into view; refresh pointer coordinates.
+    await evaluate('document.querySelector(".studio-stage canvas").scrollIntoView({block:"center"})');await delay(100);
+    p=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    const stamped=await evaluate('document.querySelector(".studio-stage canvas").toDataURL()');
+    assert(blank!==stamped,'Stamp draws on paper');
+    await click('[data-tool=undo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===blank,'Undo restores image');
+    await click('[data-brush=eraser]');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+    assert(await evaluate('!document.querySelector("[data-tool=redo]").disabled'),'Erasing blank paper must preserve redo');
+    await click('[data-tool=redo]');assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'Redo restores image');
+    const ink=await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]');
+    await click('[data-paper=sky]');
+    assert.deepEqual(await evaluate('[...document.querySelector(".studio-stage canvas").getContext("2d").getImageData(400,350,1,1).data]'),ink,'Paper change keeps drawing');
+    await click('[data-tool=undo]');
+    const q=await evaluate('(()=>{const r=document.querySelector(".studio-stage canvas").getBoundingClientRect();return {x:r.left+r.width*.1,y:r.top+r.height*.1};})()');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...q,button:'left',clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...q,button:'left',clickCount:1});
+    assert(await evaluate('!document.querySelector("[data-tool=redo]").disabled'),'Erasing an empty area of existing artwork must preserve redo');
+    assert((await evaluate('document.querySelector(".studio-stage canvas").toDataURL()'))===stamped,'No-op eraser keeps artwork');
+    await click('[data-tool=redo]');assert(await evaluate('document.querySelector("[data-paper=sky]").getAttribute("aria-pressed")==="true"'),'Redo restores paper after a no-op eraser');
+   }
    if(game==='constellation'){for(let n=1;n<=6;n++)await click(`.connect-star:nth-of-type(${n})`);assert.equal(await evaluate('document.getElementById("gScore").textContent'),'100');}
    if(game==='trivia')await click('.opt');
    if(game==='reaction'){
     await evaluate('document.querySelector(".react-zone").focus()');
     await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13,autoRepeat:true});
     await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     assert.equal(await evaluate('document.getElementById("rmsg").textContent'),'Espere a luz verde…');
    }
@@ -75,12 +132,21 @@ try{
    }
    await click('#backBtn');
    assert.equal(await evaluate('document.querySelectorAll(".world-open").length'),14);
+   if(game===ids[0]){
+    assert(await evaluate('!document.getElementById("moonVisit").hidden&&document.getElementById("app").inert'),'Returning from the first game starts the moon visit');
+    assert.equal(await evaluate('document.querySelectorAll("#moonVisit button,#moonVisit h2,#moonVisit p").length'),0,'Visit has no buttons or visible copy');
+    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await waitFor('document.getElementById("moonVisit").hidden&&!document.getElementById("app").inert');
+    assert.equal(await evaluate('document.activeElement.dataset.game'),game,'Visit dismissal restores focus');
+   }else assert(await evaluate('document.getElementById("moonVisit").hidden'),'Cooldown prevents repeated interruptions');
   }
   // Replaying from the footer must return a visible keyboard focus to the hero.
   await evaluate('window.scrollTo(0,document.body.scrollHeight)');await click('#replayIntro');await click('#skipIntro');
-  assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'heroPlay');
+  assert.equal(await evaluate('scrollY'),0);assert.equal(await evaluate('document.activeElement.id'),'exploreBtn');
+  assert.equal(await evaluate('!!document.getElementById("heroPlay")'),false,'Mochi play CTA removed');
   assert.equal(errors.length,0,errors.join('\n'));
-  results.push({viewport:name,width,height,games:ids.length,consoleErrors:errors.length});
+  results.push({viewport:name,width,height,dpr,games:ids.length,consoleErrors:errors.length});
  }
  // Confirm the delivered file works without a server, including embedded artwork.
  await cmd('Page.navigate',{url:pathToFileURL(join(folder,'index.html')).href});
