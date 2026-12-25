@@ -19,9 +19,9 @@ import {
 } from "./core.js";
 
 describe("catálogo", () => {
-  it("tem dez grupos e onze portais", () => {
+  it("tem dez grupos e doze portais", () => {
     assert.equal(GRUPOS.length, 10);
-    assert.equal(PORTAIS.length, 11);
+    assert.equal(PORTAIS.length, 12);
   });
 
   it("cada portal aponta para uma pasta do repo", () => {
@@ -79,8 +79,9 @@ describe("widgets", () => {
 describe("portais", () => {
   it("filtra por grupo e busca sem acento", () => {
     const arena = filtrarPortais({ grupo: "arena" });
-    assert.equal(arena.length, 3);
+    assert.equal(arena.length, 4);
     assert.equal(arena.find((portal) => portal.id === "labirinto-fofo")?.href, "../labirinto-fofo/");
+    assert.equal(arena.find((portal) => portal.id === "lago-dos-sinos")?.href, "../lago-dos-sinos/");
     const corpo = filtrarPortais({ busca: "anatomico" });
     assert.ok(corpo.some((p) => p.id === "manual-anatomico"));
     const vazio = filtrarPortais({ busca: "xyz-inexistente" });

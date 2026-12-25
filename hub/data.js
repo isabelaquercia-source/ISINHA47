@@ -125,6 +125,17 @@ export const PORTAIS = [
     icone: "path",
   },
   {
+    id: "lago-dos-sinos",
+    nome: "Lago dos Sinos",
+    grupo: "arena",
+    grupos: ["arena"],
+    tipo: "Quebra-cabeça",
+    encaixa: "Quatro lagos para explorar sem pressa.",
+    resumo: "Gire espelhos para guiar a luz do sol e despertar os lótus.",
+    href: "../lago-dos-sinos/",
+    icone: "wave",
+  },
+  {
     id: "camera-distante",
     nome: "Câmera Distante",
     grupo: "playground",
